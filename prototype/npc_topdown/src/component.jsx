@@ -428,6 +428,8 @@ function trActor(id, expr, pose, onBad, bad) {
   return <div style={{ position: 'absolute', left, top, width: W, height: H }}>
     <img src={trUrl(P.src)} alt="" onError={() => onBad(trUrl(P.src))} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
     {layer(trWear(id, c, P), 'w')}{layer(f, 'f')}{layer(P.over, 'o')}{shade}
+    {/* 미리 받기: 이 인물의 다른 표정 조각을 숨긴 채 함께 불러 두어, 표정이 바뀔 때 기다리지 않게 한다 */}
+    <div style={{ display: 'none' }}>{Object.values(P.faces || {}).map(F => <img key={F.src} src={trUrl(F.src)} alt="" />)}</div>
   </div>;
 }
 // 임시 실루엣: 머리색·옷색과 자세(팔 모양), 표정(눈·입)을 대충 그려 그림 없이도 연출을 확인한다.
@@ -884,9 +886,16 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
       <div className="tr-ns-dots">{ph.lines.map((L, i) => <i key={i} className={i === li ? 'on' : ''} onClick={() => setG({ li: i, sh: 0 })}>{trNpc(L.who).name}</i>)}</div>
       <div className="tr-ns-gun" ref={nsGun}>
         {ph.absorb ? <div className="tr-ns-mode"><button className={mode === 'fire' ? 'on' : ''} onClick={() => setG({ mode: 'fire', hint: '' })}>발사</button><button className={mode === 'take' ? 'on take' : ''} onClick={() => setG({ mode: 'take', hint: '빛나는 구절을 눌러 회수한다' })}>회수</button></div> : null}
-        <div className="tr-ns-mag">{bullets.map(b => <button key={b.key} className={'tr-blade' + (b.k === 'w' ? ' word' : '') + (g.sel === b.key ? ' on' : '')} onClick={() => setG({ sel: b.key, mode: 'fire', hint: '' })}>{b.t}</button>)}
-          {!bullets.length ? <span className="tr-mut">쓸 수 있는 탄환이 없다</span> : null}</div>
-        <div className="tr-ns-hint">{g.hint || (sel ? '장전: ' + sel.t + ' — 빛나는 말을 눌러 쏜다' : '탄환을 고른 뒤, 흐르는 증언의 빛나는 말을 누른다')}</div>
+        {(() => { // 탄창: 탄환이 많으면 3줄씩 쪽으로 나눈다(아래가 잘려 보이지 않게). 폭은 글자 수로 어림.
+          const MW = 318, est = t => Math.min(MW, Array.from(t).length * 11.5 + 44), pages = [[]]; let rows = 1, w = 0;
+          for (const b of bullets) { const e = est(b.t); if (w && w + 5 + e > MW) { rows++; w = 0; } if (rows > 3) { pages.push([]); rows = 1; w = 0; } pages[pages.length - 1].push(b); w += (w ? 5 : 0) + e; }
+          const n = pages.length, pg = Math.min(g.pg || 0, n - 1), go = d => e => { e.stopPropagation(); setG({ pg: (pg + d + n) % n }); };
+          return <>
+            <div className="tr-ns-mag">{pages[pg].map(b => <button key={b.key} className={'tr-blade' + (b.k === 'w' ? ' word' : '') + (g.sel === b.key ? ' on' : '')} onClick={() => setG({ sel: b.key, mode: 'fire', hint: '' })}>{b.t}</button>)}
+              {!bullets.length ? <span className="tr-mut">쓸 수 있는 탄환이 없다</span> : null}</div>
+            <div className="tr-ns-hint"><span>{g.hint || (sel ? '장전: ' + sel.t + ' — 빛나는 말을 눌러 쏜다' : '탄환을 고른 뒤, 흐르는 증언의 빛나는 말을 누른다')}</span>
+              {n > 1 ? <span className="tr-ns-pg"><button onClick={go(-1)}>‹</button><b>{pg + 1}/{n}</b><button onClick={go(1)}>›</button></span> : null}</div>
+          </>; })()}
       </div>
       {S ? <div className={'tr-bul ' + S.kind + (S.back ? ' back' : '') + (S.ok ? ' ok' : '')} style={{ '--x0': S.x0 + 'px', '--y0': S.y0 + 'px', '--x1': S.x1 + 'px', '--y1': S.y1 + 'px', '--rot': (S.kind === 'fire' ? Math.atan2(S.y1 - S.y0, S.x1 - S.x0) * 180 / Math.PI : 0) + 'deg' }}><span className={'tr-blade' + (S.kind === 'take' || (sel && sel.k === 'w') ? ' word' : '')}>{S.t}</span></div> : null}
     </div>;
@@ -1166,6 +1175,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
     const crack = ['모순!'].includes(tv.fx);
     return <div className="tr-out" ref={outRef} style={{ height: TR_H * scale }}><style>{TN_CSS}</style>
       <div className="tr-card tr-court" style={{ transform: `scale(${scale})` }}>
+        <div style={{ display: 'none' }}>{TN_WORLD.npcs.map(n => { const P = (((TR_A.chars || {})[n.id] || {}).poses || {}).default; return P ? [P.src, ((P.faces || {})[P.def || '기본'] || {}).src].filter(Boolean).map(u => <img key={u} src={trUrl(u)} alt="" />) : null; })}</div>
         {/* 무대: 말하는 사람의 모습(표정 조각)과 재판 참가자 자리 */}
         <div key={T.phase + '-' + speakerId + '-' + (stageFx || (cur && cur.cut) ? tv.idx : '') + (tv.reply ? 'r' : '')} className={'tr-stage' + (mini ? ' mini' : '') + (split ? ' split' : '') + (stageFx ? ' fx-' + stageFx : '')}>
           {trBgOf(TR.stage || '재판장') ? <img src={trUrl(trBgOf(TR.stage || '재판장'))} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: .6 }} /> : <div className="tr-spot-light" />}
@@ -1479,6 +1489,8 @@ function trLocateCam(o) {
         <rect x={W - 104} y={H - 36} width="92" height="22" rx="2" fill="none" stroke="#ff4d4d" strokeWidth="2" />
         <text x={W - 58} y={H - 20} textAnchor="middle" fontSize="12" fontWeight="900" fill="#ff4d4d" letterSpacing="2">LOCATED</text></g>}
     </svg>
+    {(TR_A.sd || {})[o.id] ? (() => { const z = sm ? 22 : 34, sx = Math.min(Math.max(lx < px ? px + 8 : px - z - 8, 2), W - z - 2), top0 = sm ? 16 : 26, sy = Math.min(py - z - 6 >= top0 ? py - z - 6 : py + 8, H - z - 2);   // 맨 위 글자(REC·시각)와 겹치면 점 아래로
+      return <div className="tr-cam-sd" style={{ left: sx, top: sy, width: z, height: z }}>{trSd(o.id, z - 4)}</div>; })() : null}
   </div>;
 }
 // 전체 지도: 층을 골라 보고, 내 위치(빨간 점)와 방 이름을 표시한다. 지도 그림이 있으면 그것을, 없으면 칸 색을 그린다.

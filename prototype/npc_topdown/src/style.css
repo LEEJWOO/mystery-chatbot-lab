@@ -339,7 +339,11 @@
 .tr-blade.word{color:#2a1205;background:linear-gradient(180deg,#fff6dc 0%,#ffd88a 30%,#f0a63a 68%,#b8641a 100%);text-shadow:0 1px 0 #ffffff70}
 .tr-blade.word::before{background:linear-gradient(180deg,#e9b9a0,#a0503a 55%,#5a2414)}
 .tr-blade.on{opacity:1;filter:drop-shadow(0 0 4px #9fe6ff) drop-shadow(0 0 1px #fff)}.tr-blade.word.on{filter:drop-shadow(0 0 4px #ffb547) drop-shadow(0 0 1px #fff)}
-.tr-ns-hint{font-size:11px;color:#bfb39b;min-height:15px}
+.tr-ns-hint{font-size:11px;color:#bfb39b;min-height:15px;display:flex;align-items:center;gap:6px}
+.tr-ns-hint>span:first-child{flex:1}
+.tr-ns-pg{display:flex;align-items:center;gap:4px;flex:none}
+.tr-ns-pg b{font-size:11px;color:#f2d7a0;min-width:26px;text-align:center}
+.tr-card .tr-ns-pg button{height:22px;min-width:26px;padding:0 6px;font-size:14px;border-color:#8a7550}
 .tr-bul{position:absolute;left:0;top:0;z-index:5;pointer-events:none;transform:translate(var(--x1),var(--y1))}
 .tr-bul .tr-blade{position:absolute;transform:translate(-50%,-50%);opacity:1;filter:drop-shadow(0 0 6px #fff)}
 .tr-bul.fire{animation:trbul .3s cubic-bezier(.5,0,.9,.4) both}
@@ -563,6 +567,9 @@
 .tr-cam.still .tr-cam-map,.tr-cam.still .tr-cam-v,.tr-cam.still .tr-cam-h,.tr-cam.still .tr-cam-aim,.tr-cam.still .tr-cam-ret,.tr-cam.still .tr-cam-dot,.tr-cam.still .tr-cam-done,.tr-cam.still .tr-cam-tag,.tr-cam.still .tr-cam-stamp{animation:none}
 .tr-cam.still .tr-cam-ping{animation-delay:0s}.tr-cam.still .tr-cam-ping.b{animation-delay:.8s}
 @media (prefers-reduced-motion:reduce){.tr-cam-sweep,.tr-cam-seek{display:none}.tr-cam-map,.tr-cam-v,.tr-cam-h,.tr-cam-aim,.tr-cam-ret,.tr-cam-dot,.tr-cam-done,.tr-cam-tag,.tr-cam-stamp,.tr-cam-ping,.tr-cam-sec{animation:none}.tr-cam-sec:first-of-type{opacity:1}}
+.tr-cam-sd{position:absolute;padding:2px;background:#fff;border-radius:50%;box-shadow:0 0 0 1.5px #ff5a5a,0 2px 6px #000a;overflow:hidden;animation:trCamIn .3s 1.9s both}
+.tr-cam-sd img{border-radius:50%}
+.tr-cam.still .tr-cam-sd,.tr-cam-sd.still{animation:none}
 .tr-camwrap{position:absolute;left:0;right:0;top:94px;display:flex;justify-content:center;z-index:3;pointer-events:none}
 .tr-camwrap.pip{left:8px;right:auto;top:220px}
 .tr-camwrap.pip .tr-cam{box-shadow:0 0 0 1px #ff5a5a88,0 4px 12px #000c}
@@ -580,3 +587,7 @@
 @keyframes trCamSec{0%,16.5%{opacity:1}16.7%,100%{opacity:0}}
 @keyframes trCamSeek{0%,92%{opacity:1}100%{opacity:0}}
 @keyframes trCamStamp{from{transform:scale(2.4) rotate(-14deg);opacity:0}to{transform:rotate(-6deg);opacity:1}}
+
+.tr-card button.tr-blade{height:26px;padding:0 26px 0 25px;border:0;border-radius:3px 55% 55% 3px/3px 50% 50% 3px;color:#062232;line-height:26px;background:linear-gradient(180deg,#f6fcff 0%,#cdeefa 30%,#79c3de 68%,#3d86a6 100%)}
+.tr-card button.tr-blade.word{color:#2a1205;background:linear-gradient(180deg,#fff6dc 0%,#ffd88a 30%,#f0a63a 68%,#b8641a 100%)}
+.tr-ns-mag{max-height:none;overflow:visible}
