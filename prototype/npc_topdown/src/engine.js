@@ -521,11 +521,11 @@ const TroemereiNPC = (() => {
   function persAdd(w,s,d){if(!d)return;const P=s.player.pers||(s.player.pers={}),M=(w.pers&&w.pers.max)||50;
     for(const k in d){const a=persAxis(w,k);if(!a)continue;const sg=k===a.r?-1:1;P[a.id]=Math.max(-M,Math.min(M,(P[a.id]|0)+sg*(d[k]|0)));}}
   function persLevel(w,s,id){const v=(((s.player||{}).pers||{})[id])|0,T=(w.pers&&w.pers.tiers)||[10,30],a=Math.abs(v),lv=a>=T[1]?2:a>=T[0]?1:0;return v<0?-lv:lv;}
-  // AI의 p='감정+ 질서+': 정해진 극 이름(또는 축 id)만, 축마다 한 번에 aiStep점까지만
+  // AI의 p='감정+2 질서+1': 극 이름(또는 축 id)+부호+무게(1~5, 없으면 1). 축마다 한 번, 무게는 aiMax까지
   function applyPers(w,state,code){
     const out={state,changed:{}};if(!code||!persAxes(w).length)return out;
-    const s=clone(state),step=(w.pers&&w.pers.aiStep)||3,d={},re=/([A-Za-z가-힣]+)\s*([+-])/g;let m;
-    while((m=re.exec(String(code)))){const a=persAxis(w,m[1]);if(!a||d[a.id]!==undefined)continue;const toR=m[1]===a.r;d[a.id]=((m[2]==='+')!==toR?1:-1)*step;}
+    const s=clone(state),cap=(w.pers&&w.pers.aiMax)||5,d={},re=/([A-Za-z가-힣]+)\s*([+-])\s*(\d?)/g;let m;
+    while((m=re.exec(String(code)))){const a=persAxis(w,m[1]);if(!a||d[a.id]!==undefined)continue;const toR=m[1]===a.r,n=Math.max(1,Math.min(cap,+m[3]||1));d[a.id]=((m[2]==='+')!==toR?1:-1)*n;}
     const before=JSON.stringify(s.player.pers||{});persAdd(w,s,d);
     if(JSON.stringify(s.player.pers||{})!==before)out.changed=d;out.state=s;return out;
   }

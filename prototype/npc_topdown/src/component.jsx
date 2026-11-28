@@ -89,13 +89,17 @@ const AV = {
   oc: [['남색', '#2f3f5f'], ['먹색', '#3a3a3a'], ['베이지', '#e3dccd'], ['와인', '#7a2f3a'], ['초록', '#3f6a4f'], ['흰색', '#f2f2f2'], ['파랑', '#4a6ab0'], ['겨자', '#c48a3a']],
   ac: ['없음', '둥근 안경', '각진 안경', '머리핀', '리본', '귀걸이'],
 };
-// 체크인 문진(첫 체크인에만): 답마다 그 축으로 한 단계(15점) 기운 채 시작한다. 0 = '글쎄요'.
+// 체크인 문진(첫 체크인에만): 문항마다 5지선다(왼쪽 극 +2 … 0 … 오른쪽 극 −2). 처음 값 = 그 축 답의 평균 × 7
+// (전부 끝까지 한쪽이면 ±14 → 첫 단계(10)를 넘어 첫 장면부터 한 단계 기운 대사를 본다. 더 기우는 건 플레이로). o[0] = 왼쪽 극 문장, o[1] = 오른쪽 극 문장.
 const TR_CK_Q = [
   { ax: 'e', q: '두 손님이 언성을 높이며 다투고 있습니다. 귀하께서는…', o: [['상한 쪽의 마음부터 살핀다', 1], ['누구 말이 맞는지부터 따진다', -1]] },
   { ax: 'b', q: '잠긴 문 너머에서 이상한 소리가 납니다.', o: [['직접 문을 열어 본다', 1], ['사람을 불러 함께 확인한다', -1]] },
   { ax: 'h', q: '모두를 안심시키려면 작은 거짓말이 필요한 상황입니다.', o: [['그래도 있는 그대로 말한다', 1], ['필요하다면 연기한다', -1]] },
   { ax: 'o', q: '호텔 규칙 가운데 하나가 납득되지 않습니다.', o: [['납득이 안 되면 따르지 않는다', 1], ['이유가 있겠지, 일단 지킨다', -1]] },
 ];
+const trCkInit = ans => { const d = {}; for (const a of TR_PERS) { if (ans['@' + a.id] !== undefined) { d[a.id] = ans['@' + a.id] * 7; continue; }
+  const qs = TR_CK_Q.filter(q => q.ax === a.id && ans[q.ax + q.q.length] !== undefined).map(q => ans[q.ax + q.q.length]); if (qs.length) d[a.id] = Math.round(qs.reduce((x, y) => x + y, 0) / qs.length * 7); } return d; };
+const trCkLv = v => v >= 2 ? 2 : v <= -2 ? -2 : Math.round(v); // 처음 경향 표시용(평균 답 → −2~+2)
 const AV_DEFAULT = { g: 0, hf: 1, hb: 0, hc: 0, eye: 0, ec: 0, sk: 0, of: 0, oc: 0, ac: 0, name: '' };
 const avC = (k, i) => typeof i === 'string' ? i : (AV[k][i] || AV[k][0])[1]; // 인물 데이터는 색을 직접(#hex) 줄 수도 있다
 const avShade = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
@@ -848,7 +852,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
     const first = !state.player.look, pages = first && TR_PERS.length ? 4 : 2, pg = Math.min(ckPg, pages - 1), last = pg === pages - 1;
     const signed = !first || ckSig.reduce((n, st) => n + st.length, 0) >= 8;
     const done = () => { if (!signed || ckFx) return; const look = { ...L, name: String(L.name || '').trim().slice(0, 12) || '손님' };
-      const apply = v => { const x = TroemereiNPC.clone(v); x.player.look = look; if (first) { const d = {}; for (const q of TR_CK_Q) if (ckAns[q.ax]) d[q.ax] = ckAns[q.ax] * 15; TroemereiNPC.persAdd(TN_WORLD, x, d); } x.revision++; return x; };
+      const apply = v => { const x = TroemereiNPC.clone(v); x.player.look = look; if (first) TroemereiNPC.persAdd(TN_WORLD, x, trCkInit(ckAns)); x.revision++; return x; };
       const end = () => { setState(apply); setCk(null); setCkPg(0); setCkSig([]); setCkFx(''); setToast(look.name + ' 님, 체크인을 마쳤습니다.'); };
       if (first) { setCkFx(look.name); setTimeout(end, 2800); } else end(); };
     const sigPt = e => { const r = e.currentTarget.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 160 / r.width), Math.round((e.clientY - r.top) * 52 / r.height)]; };
@@ -886,12 +890,12 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
             <div className="ck-terms">※ 용모·복장은 체크인 후에도 프런트(설정)에서 고치실 수 있습니다.</div></> : null}
           {pg === 2 ? <>{sec('TEMPERAMENT', '성향 문진')}
             <div className="ck-terms" style={{ marginTop: 2 }}>※ 편하신 대로 답해 주십시오. 답에 따라 처음 성향이 정해지며, 이후 언행에 따라 달라집니다.</div>
-            {TR_CK_Q.map((q, qi) => <div key={q.ax} className="ck-q"><div className="ck-qt"><i>Q{qi + 1}.</i> {q.q}</div><div className="ck-qo">{[...q.o, ['글쎄요', 0]].map(([t, v]) =>
-              <button key={t} className={'ck-opt' + ((ckAns[q.ax] || 0) === v && (v !== 0 || ckAns[q.ax] !== undefined) ? ' on' : '')} onClick={() => setCkAns(o => ({ ...o, [q.ax]: v }))}>{t}</button>)}</div></div>)}</> : null}
+            {TR_CK_Q.map((q, qi) => { const key = q.ax + q.q.length, cur = ckAns[key]; return <div key={key} className="ck-q"><div className="ck-qt"><i>Q{qi + 1}.</i> {q.q}</div>
+              <div className="ck-lk"><span className="l">{q.o[0][0]}</span><div className="ck-lk5">{[2, 1, 0, -1, -2].map(v => <button key={v} className={'ck-dot' + (cur === v ? ' on' : '') + (v === 0 ? ' mid' : '')} title={['확실히 왼쪽', '조금 왼쪽', '어느 쪽도 아님', '조금 오른쪽', '확실히 오른쪽'][2 - v]} onClick={() => setCkAns(o => { const n = { ...o, [key]: v }; delete n['@' + q.ax]; return n; })} />)}</div><span className="r">{q.o[1][0]}</span></div></div>; })}</> : null}
           {pg === 3 ? <>{sec('DECLARATION', '서약')}
             <div className="ck-decl"><div><i>성함</i><b>{String(L.name || '').trim() || '손님'}</b></div><div><i>성별</i><b>{AV.g[L.g]}</b></div><div><i>입실</i><b>DAY 1 · {TroemereiNPC.clock(state.clock).slice(0, 5)}</b></div></div>
-            {TR_PERS.length ? <div className="ck-lean"><div className="ck-qt"><i>성향</i> 문진에 따른 처음 경향입니다. 고치셔도 됩니다.</div>{TR_PERS.map(a => <div key={a.id} className="ck-qo">{[[a.l + ' 쪽', 1], ['치우치지 않음', 0], [a.r + ' 쪽', -1]].map(([t, v]) =>
-              <button key={t} className={'ck-opt' + ((ckAns[a.id] || 0) === v ? ' on' : '')} onClick={() => setCkAns(o => ({ ...o, [a.id]: v }))}>{t}</button>)}</div>)}</div> : null}
+            {TR_PERS.length ? <div className="ck-lean"><div className="ck-qt"><i>성향</i> 문진에 따른 처음 경향입니다. 고치셔도 됩니다.</div>{TR_PERS.map(a => { const init = trCkInit(ckAns)[a.id] || 0, lv = trCkLv(init / 7); return <div key={a.id} className="ck-qo ck-adj"><b>{a.l}</b>{[2, 1, 0, -1, -2].map(v =>
+              <button key={v} className={'ck-opt' + (lv === v ? ' on' : '')} onClick={() => setCkAns(o => ({ ...o, ['@' + a.id]: v }))}>{v === 0 ? '·' : (Math.abs(v) > 1 ? '◀◀' : '◀').replace(/◀/g, v > 0 ? '◀' : '▶')}</button>)}<b>{a.r}</b></div>; })}</div> : null}
             <div className="ck-oath">본인은 위에 기재한 사항이 사실임을 확인하며, 호텔 레브리의 숙박 규정과 안내에 따를 것을 서약합니다. 숙박 중 지급되는 팔찌는 체크아웃할 때까지 풀지 않겠습니다.</div>
             <div className="ck-terms">※ 오른쪽 아래 서명란에 손가락이나 마우스로 서명해 주십시오.</div></> : null}
         </div>

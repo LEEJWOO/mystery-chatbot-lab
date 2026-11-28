@@ -587,12 +587,12 @@ test('1장 재판(K1) 데이터: 인물·표정(36종)·증거·정답 위치·�
   const C = w.trials.find(t => t.code === 'J1'); assert.deepEqual(C.then, [{ code: 'K1' }]); C.phases.find(p => p.type === 'investigate').grant.forEach(g => assert.ok(items.has(g), '조사 지급 ' + g));
 });
 
-test('성향: 극 이름·축 id로 기울고, 단계(10·30)·한계(±50), AI p는 축마다 한 번 aiStep, 상태 코드 왕복', () => {
+test('성향: 극 이름·축 id로 기울고, 단계(10·30)·한계(±50), AI p는 축마다 한 번·무게 1~5, 상태 코드 왕복', () => {
   const w = require('../src/world_ch1.json'); let s = E.createWorld(w);
   assert.deepEqual(s.player.pers, { e: 0, b: 0, h: 0, o: 0 });
   E.persAdd(w, s, { '감정': 12, '신중': 31, o: -60 }); assert.deepEqual(s.player.pers, { e: 12, b: -31, h: 0, o: -50 });
   assert.equal(E.persLevel(w, s, 'e'), 1); assert.equal(E.persLevel(w, s, 'b'), -2); assert.equal(E.persLevel(w, s, 'h'), 0); assert.equal(E.persLevel(w, s, 'o'), -2);
-  const r = E.applyPers(w, s, '이성+ 이성+ 대담+ 없는축+'); assert.deepEqual(r.state.player.pers, { e: 9, b: -28, h: 0, o: -50 }); assert.deepEqual(r.changed, { e: -3, b: 3 });
+  const r = E.applyPers(w, s, '이성+3 이성+ 대담+9 없는축+'); assert.deepEqual(r.state.player.pers, { e: 9, b: -26, h: 0, o: -50 }); assert.deepEqual(r.changed, { e: -3, b: 5 });
   const back = C.unpack(w, C.pack(w, r.state)); assert.deepEqual(back.player.pers, r.state.player.pers);
 });
 
