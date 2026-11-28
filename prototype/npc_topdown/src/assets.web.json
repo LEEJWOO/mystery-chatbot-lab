@@ -1148,9 +1148,9 @@
   "h": 648
  },
  "sprites": {
-  "src": "bef10ec518aa.webp",
+  "src": "3b3b32531eda.webp",
   "w": 432,
-  "h": 918,
+  "h": 1188,
   "ids": [
    "suzune",
    "mei",
@@ -1168,7 +1168,12 @@
    "suzune@light",
    "mei@light",
    "ruoxi@light",
-   "seoha@light"
+   "seoha@light",
+   "varun@light",
+   "justin@light",
+   "freddie@light",
+   "killian@light",
+   "karim@light"
   ],
   "cw": 36,
   "ch": 54,
