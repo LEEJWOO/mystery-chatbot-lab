@@ -28,9 +28,13 @@ const makeJsx = assets => [
 ].join('\n')
   // 등록용 출력에서는 내부 객체 이름을 소문자로 바꿔, UUMMAI 컴포넌트 목록에 Troemerei 하나만 보이게 한다.
   .replace(/\bTroemereiNPC\b/g, 'trNPC').replace(/\bTroemereiCodec\b/g, 'trCodec').replace(/\bTroemereiTalk\b/g, 'trTalk');
-const jsx = makeJsx(assets);
+// 압축본(_min): 공백·주석을 지우고 문법만 짧게(이름은 바꾸지 않음 — Troemerei·호스트 함수 이름 그대로). 글자 수 약 16% 절약.
+const HEAD = 3;   // 맨 위 안내 주석 3줄은 남긴다
+const minify = j => { const ls = j.split('\n'); return ls.slice(0, HEAD).join('\n') + '\n' + transformSync(ls.slice(HEAD).join('\n'), { loader: 'jsx', jsx: 'preserve', charset: 'utf8', minifyWhitespace: true, minifySyntax: true }).code; };
+const jsx = makeJsx(assets), jsxMin = minify(jsx);
 fs.mkdirSync(new URL('./dist/', import.meta.url), { recursive: true });
 fs.writeFileSync(new URL('./dist/Troemerei' + SUF + '.jsx', import.meta.url), jsx);
+fs.writeFileSync(new URL('./dist/Troemerei' + SUF + '_min.jsx', import.meta.url), jsxMin);
 
 // 문법 검사 겸 브라우저 시험본 생성
 const makeHtml = jsx => { const js = transformSync(jsx, { loader: 'jsx', jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment' }).code;
@@ -55,9 +59,11 @@ if (process.env.OFFLINE_DIR) {
     off.spritesExtra = (ex.spritesExtra || []).map(s => ({ ...s, src: 'data:image/png;base64,' + fs.readFileSync(s.file).toString('base64'), file: undefined }));
   }
   fs.writeFileSync(new URL('./dist/Troemerei' + SUF + '_Offline.html', import.meta.url), makeHtml(makeJsx(off)));
+  if (process.env.MIN) fs.writeFileSync(new URL('./dist/Troemerei' + SUF + '_min_Offline.html', import.meta.url), makeHtml(minify(makeJsx(off))));   // 압축본 시험(로컬 전용)
   console.log('오프라인 시험본 생성(로컬 전용)');
 }
 console.log('Troemerei' + SUF + '.jsx', jsx.length, '자 /', Buffer.byteLength(jsx), '바이트');
+console.log('Troemerei' + SUF + '_min.jsx', jsxMin.length, '자 /', Buffer.byteLength(jsxMin), '바이트');
 
 // 기억 코드 로어북(본편 비밀은 채팅에 보이지 않게 코드로 보내고, 내용은 로어북에 둔다). 코드는 사실마다 고정(world.facts[].code).
 const codes = world.facts.map(f => f.code);

@@ -143,14 +143,19 @@ CASE = {'id': 'J1', 'flag': 'justin_dead', 'spot': 'rock_edge',   # 바위 끝�
 
 CASE_TRIAL = {'id': 'case_j1', 'code': 'J1', 'kind': 'case', 'title': '바위틈의 저스틴', 'stage': '전망 바위', 'hp': 5, 'evidence': [], 'issues': [], 'then': [{'code': 'K1'}],
               'phases': [{'type': 'talk', 'lines': [
-                  {'who': 'varun', 'text': '(초안) 비켜. 내가 내려간다— ……밀물이다. 이미 늦었어.', 'face': '절망', 'here': True},
-                  {'who': 'ruoxi', 'text': '(초안) 맥이 없습니다. 체온도 낮습니다. 물에 잠긴 지 꽤 됐어요.', 'face': '진지', 'here': True},
-                  {'who': 'suzune', 'text': '(초안) 저스틴 씨……? 저스틴 씨!', 'face': '충격', 'here': True},
-                  {'who': 'killian', 'text': '(초안) 스즈네 씨, 너무 가까이 가지 마세요. 바위 끝이에요.', 'face': '곤란', 'here': True},
+                  # Claude 초안(화면 표시 없음): ① 바위 끝에서 본 것 → ② 바룬이 내려가 확인 → ③ (루오시가 있으면) 의사 소견은 추정까지만
+                  {'who': '', 'text': '손전등 불빛이 전망 바위 끝 아래, 바다 쪽 바위틈을 훑는다. 차오른 물 위로 붉은 머리카락과 재킷 어깨가 떠 있다. 움직임이 없다.'},
+                  {'who': 'suzune', 'text': '저스틴 씨……? 저스틴 씨! 대답해 주세요!', 'face': '충격', 'here': True},
+                  {'who': 'varun', 'text': '비켜. 내가 내려간다. 불 계속 비춰.', 'face': '진지', 'here': True},
+                  {'who': 'killian', 'text': '비추고 있어요. 바룬 씨, 발밑 조심하세요. ……스즈네 씨, 너무 가까이 가지 마세요. 바위 끝이에요.', 'face': '곤란', 'here': True},
+                  {'who': '', 'text': '바룬이 바위틈 벽을 딛고 내려가 허리까지 차는 물에 선다. 저스틴의 어깨를 받쳐 얼굴을 물 밖으로 들어 올린다.', 'if': {'here': 'varun'}},
+                  {'who': 'varun', 'text': '……차갑다. 숨이 없어. 늦었다.', 'face': '절망', 'here': True},
+                  {'who': 'ruoxi', 'text': '바룬 씨, 그대로 받쳐 주세요. 제가 내려갈게요.', 'face': '진지', 'here': True, 'if': {'here': 'varun'}},
+                  {'who': 'ruoxi', 'text': '……맥이 안 잡혀요. 몸도 많이 식었고요. 물속에 있던 시간이 짧지 않아요. 자세한 건 위로 올리고 나서 다시 볼게요.', 'face': '진지', 'here': True, 'if': {'here': 'varun'}},
                   {'who': 'host', 'text': '손님 여러분. [[저스틴 트루먼 님]]의 시신이 발견되었습니다.', 'fx': 'flash',
                    'alt': [{'if': {'not': {'allHere': True}}, 'text': '모이신 분들부터 말씀드리지요. [[저스틴 트루먼 님]]의 시신이 발견되었습니다.'}]},
                   {'who': 'host', 'text': '지금부터 조사 시간입니다. 23시에 지하 재판장을 열겠습니다. 그 전에 준비가 끝나셨다면 말씀해 주십시오.', 'speed': 0.85},
-                  {'who': 'seoha', 'text': '(초안) ……23시. 그쪽, 같이 볼 거면 서둘러.', 'face': '진지', 'here': True},
+                  {'who': 'seoha', 'text': '……23시. 그쪽, 같이 볼 거면 서둘러.', 'face': '진지', 'here': True},
               ]},
                   {'type': 'investigate', 'grant': [], 'declare': True, 'until': '22:55'},
                   {'type': 'talk', 'lines': [{'who': 'host', 'text': '시간이 되었습니다. 손님 여러분, 지하 재판장으로 모여 주십시오.', 'fx': 'flash', 'speed': 0.8}]}]}
