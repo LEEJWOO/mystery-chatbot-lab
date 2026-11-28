@@ -521,6 +521,8 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
   const [badImg, setBadImg] = useState({}); // 불러오지 못한 그림은 임시 그림으로 대체
   const rbRef = useRef(null);
   const nsBox = useRef(null), nsGun = useRef(null), nsRef = useRef(null);
+  // 엇갈린 증언: 탄창 높이(안내 줄이 두 줄이 되는 때 포함)를 재서, 대사 띠가 그 위에 붙게 한다 — 긴 대사가 탄창 뒤로 숨지 않게
+  useEffect(() => { const g = nsGun.current, bx = nsBox.current; if (g && bx) bx.style.setProperty('--gunH', g.offsetHeight + 'px'); });
   const outRef = useRef(null), padRef = useRef(null), svgRef = useRef(null), farRef = useRef([0, 0]), heardRef = useRef(null);
   // 걷기 연출: 인물별 직전 칸·방향·걸음 수. 칸이 바뀌면 그쪽을 보고 한 걸음 걷는다(우는 좌 그림을 뒤집음).
   const animRef = useRef({}), movedRef = useRef(false), roomRef = useRef(-1);
@@ -886,16 +888,10 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
       <div className="tr-ns-dots">{ph.lines.map((L, i) => <i key={i} className={i === li ? 'on' : ''} onClick={() => setG({ li: i, sh: 0 })}>{trNpc(L.who).name}</i>)}</div>
       <div className="tr-ns-gun" ref={nsGun}>
         {ph.absorb ? <div className="tr-ns-mode"><button className={mode === 'fire' ? 'on' : ''} onClick={() => setG({ mode: 'fire', hint: '' })}>발사</button><button className={mode === 'take' ? 'on take' : ''} onClick={() => setG({ mode: 'take', hint: '빛나는 구절을 눌러 회수한다' })}>회수</button></div> : null}
-        {(() => { // 탄창: 탄환이 많으면 3줄씩 쪽으로 나눈다(아래가 잘려 보이지 않게). 폭은 글자 수로 어림.
-          const MW = 318, est = t => Math.min(MW, Array.from(t).length * 11.5 + 44), pages = [[]]; let rows = 1, w = 0;
-          for (const b of bullets) { const e = est(b.t); if (w && w + 5 + e > MW) { rows++; w = 0; } if (rows > 3) { pages.push([]); rows = 1; w = 0; } pages[pages.length - 1].push(b); w += (w ? 5 : 0) + e; }
-          const n = pages.length, pg = Math.min(g.pg || 0, n - 1), go = d => e => { e.stopPropagation(); setG({ pg: (pg + d + n) % n }); };
-          return <>
-            <div className="tr-ns-mag">{pages[pg].map(b => <button key={b.key} className={'tr-blade' + (b.k === 'w' ? ' word' : '') + (g.sel === b.key ? ' on' : '')} onClick={() => setG({ sel: b.key, mode: 'fire', hint: '' })}>{b.t}</button>)}
-              {!bullets.length ? <span className="tr-mut">쓸 수 있는 탄환이 없다</span> : null}</div>
-            <div className="tr-ns-hint"><span>{g.hint || (sel ? '장전: ' + sel.t + ' — 빛나는 말을 눌러 쏜다' : '탄환을 고른 뒤, 흐르는 증언의 빛나는 말을 누른다')}</span>
-              {n > 1 ? <span className="tr-ns-pg"><button onClick={go(-1)}>‹</button><b>{pg + 1}/{n}</b><button onClick={go(1)}>›</button></span> : null}</div>
-          </>; })()}
+        {/* 탄창: 두 줄로 쌓아 가로로 민다(체험판 방식). 더 있으면 오른쪽 끝이 흐려지고 개수가 보인다 */}
+        <div className={'tr-ns-mag' + (bullets.length > 4 ? ' more' : '')}>{bullets.map(b => <button key={b.key} className={'tr-blade' + (b.k === 'w' ? ' word' : '') + (g.sel === b.key ? ' on' : '')} onClick={() => setG({ sel: b.key, mode: 'fire', hint: '' })}>{b.t}</button>)}
+          {!bullets.length ? <span className="tr-mut">쓸 수 있는 탄환이 없다</span> : null}</div>
+        <div className="tr-ns-hint"><span>{g.hint || (sel ? '장전: ' + sel.t + ' — 빛나는 말을 눌러 쏜다' : '탄환을 고른 뒤, 흐르는 증언의 빛나는 말을 누른다')}</span>{bullets.length > 4 ? <i className="tr-ns-cnt">{bullets.length}발 · 밀기 ⇆</i> : null}</div>
       </div>
       {S ? <div className={'tr-bul ' + S.kind + (S.back ? ' back' : '') + (S.ok ? ' ok' : '')} style={{ '--x0': S.x0 + 'px', '--y0': S.y0 + 'px', '--x1': S.x1 + 'px', '--y1': S.y1 + 'px', '--rot': (S.kind === 'fire' ? Math.atan2(S.y1 - S.y0, S.x1 - S.x0) * 180 / Math.PI : 0) + 'deg' }}><span className={'tr-blade' + (S.kind === 'take' || (sel && sel.k === 'w') ? ' word' : '')}>{S.t}</span></div> : null}
     </div>;

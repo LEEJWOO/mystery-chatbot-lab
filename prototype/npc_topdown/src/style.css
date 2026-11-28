@@ -315,6 +315,9 @@
 .tr-ns-guide{position:absolute;left:0;right:0;top:28px;font-size:11px;color:#c9bfa9;text-shadow:0 1px 3px #000}
 .tr-ns-say{position:absolute;left:-6px;right:-6px;top:200px;padding:8px 18px 10px;background:linear-gradient(90deg,transparent,#06040cd0 12%,#06040cd0 88%,transparent);animation:trnsin .5s ease-out,trnsdrift 9s linear .5s forwards}
 .tr-ns-say.alt{top:214px}
+/* 대사 띠는 아래(탄창 위)를 기준으로 붙여, 긴 대사는 위로 자라게 한다 — 글자가 탄창 뒤로 숨지 않게 */
+.tr-ns-say{top:auto;bottom:calc(var(--gunH,110px) + 26px)}
+.tr-ns-say.alt{top:auto;bottom:calc(var(--gunH,110px) + 12px)}
 .tr-ns-say>b{font-size:12px;text-shadow:0 1px 2px #000}
 .tr-ns-text{margin-top:2px;font-size:17px;line-height:27px;font-weight:700;color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000;word-break:keep-all}
 @keyframes trnsin{from{opacity:0}to{opacity:1}}
@@ -341,9 +344,7 @@
 .tr-blade.on{opacity:1;filter:drop-shadow(0 0 4px #9fe6ff) drop-shadow(0 0 1px #fff)}.tr-blade.word.on{filter:drop-shadow(0 0 4px #ffb547) drop-shadow(0 0 1px #fff)}
 .tr-ns-hint{font-size:11px;color:#bfb39b;min-height:15px;display:flex;align-items:center;gap:6px}
 .tr-ns-hint>span:first-child{flex:1}
-.tr-ns-pg{display:flex;align-items:center;gap:4px;flex:none}
-.tr-ns-pg b{font-size:11px;color:#f2d7a0;min-width:26px;text-align:center}
-.tr-card .tr-ns-pg button{height:22px;min-width:26px;padding:0 6px;font-size:14px;border-color:#8a7550}
+
 .tr-bul{position:absolute;left:0;top:0;z-index:5;pointer-events:none;transform:translate(var(--x1),var(--y1))}
 .tr-bul .tr-blade{position:absolute;transform:translate(-50%,-50%);opacity:1;filter:drop-shadow(0 0 6px #fff)}
 .tr-bul.fire{animation:trbul .3s cubic-bezier(.5,0,.9,.4) both}
@@ -590,4 +591,7 @@
 
 .tr-card button.tr-blade{height:26px;padding:0 26px 0 25px;border:0;border-radius:3px 55% 55% 3px/3px 50% 50% 3px;color:#062232;line-height:26px;background:linear-gradient(180deg,#f6fcff 0%,#cdeefa 30%,#79c3de 68%,#3d86a6 100%)}
 .tr-card button.tr-blade.word{color:#2a1205;background:linear-gradient(180deg,#fff6dc 0%,#ffd88a 30%,#f0a63a 68%,#b8641a 100%)}
-.tr-ns-mag{max-height:none;overflow:visible}
+.tr-ns-mag{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,26px);grid-auto-columns:max-content;gap:5px 6px;overflow-x:auto;overflow-y:hidden;max-height:none;padding:2px 0 6px;flex-wrap:nowrap;scroll-snap-type:x proximity}
+.tr-ns-mag>button{scroll-snap-align:start}
+.tr-ns-mag.more{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent)}
+.tr-ns-cnt{flex:none;font-style:normal;font-size:10.5px;color:#f2d7a0}
