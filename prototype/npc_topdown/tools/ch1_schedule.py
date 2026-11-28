@@ -9,9 +9,13 @@
 ROOMS = {'suzune': '객실 202', 'mei': '객실 203', 'ruoxi': '객실 204', 'seoha': '객실 205', 'clara': '객실 206', 'odile': '객실 207',
          'varun': '객실 208', 'justin': '객실 209', 'freddie': '객실 210', 'killian': '객실 211', 'karim': '객실 212'}
 # 조별 낮 시간 머무는 곳(번갈아 감)
-HANG = {'varun': ['수영장', '해변'], 'suzune': ['수영장', '해변'], 'karim': ['주방', '라운지 바'], 'clara': ['라운지 바', '로비'],
-        'killian': ['라운지 바', '로비'], 'odile': ['로비', '앞마당'], 'mei': ['정원', '로비'], 'freddie': ['정원', '휴게 코너'],
-        'ruoxi': ['휴게 코너', '1층 복도'], 'seoha': ['1층 복도', '휴게 코너'], 'justin': ['로비', '앞마당']}
+# 2026-11-29: 로비 쏠림을 줄이고 인물별 선호를 반영(로비 단골은 사교적인 오딜·메이벨과 면담하는 저스틴만).
+#  오후의 해안 산책로·바위 쪽은 사건 목격 판정에 걸리므로 넣지 않는다.
+HANG = {'varun': ['수영장', '해변'], 'suzune': ['정원', '수영장'], 'karim': ['주방', '연회장'], 'clara': ['라운지 바', '연회장'],
+        'killian': ['연회장', '라운지 바'], 'odile': ['로비', '앞마당'], 'mei': ['로비', '정원'], 'freddie': ['정원', '휴게 코너'],
+        'ruoxi': ['라운지 바', '1층 복도'], 'seoha': ['1층 계단홀', '휴게 코너'], 'justin': ['로비', '앞마당']}
+# 방 안에서 가운데보다 가장자리·구석을 고르는 인물(칸 번호를 크게 → 방 가운데에서 먼 칸). 서하는 조용히 전체를 내려다보는 자리.
+CORNER = {'freddie': 40, 'killian': 30, 'seoha': 36, 'varun': 22}
 SPOT = {k: i for i, k in enumerate(ROOMS)}
 AVOID = {'justin': ['이끼 비탈']}   # 저스틴은 비탈에 자국을 남기지 않으려고 비탈을 피한다   # 같은 방에 모일 때 서로 다른 칸
 
@@ -29,7 +33,7 @@ def common(id_):
             (2, '19:40', '20:10', '바위 해안', 15, 60, {'spot': s}),              # 팔찌 발견 뒤 수색
             (2, '22:30', '23:59', '재판장 앞', 30, 40, {'spot': s})]
     for d, a, b in ((1, '20:30', '22:00'), (2, '08:00', '19:00')):
-        for k, h in enumerate(HANG[id_]): rows.append((d, a, b, h, 10, 20, {'spot': s + k}))   # 짧게 끊어야 정해진 일이 제때 끼어든다
+        for k, h in enumerate(HANG[id_]): rows.append((d, a, b, h, 10, 20, {'spot': s + k + CORNER.get(id_, 0)}))   # 짧게 끊어야 정해진 일이 제때 끼어든다
     return rows
 
 
@@ -139,7 +143,15 @@ ITEMS = [{'id': 'justin_band', 'name': '저스틴의 팔찌와 전지 5개', 'at
 CASE = {'id': 'J1', 'flag': 'justin_dead', 'spot': 'rock_edge',   # 바위 끝에서 내려다볼 때 발견(바위틈은 다른 구역이라 보는 판정은 바위 끝 기준)
          'from': '20:20', 'watchers': ['varun', 'suzune', 'killian'], 'trial': 'J1', 'wait': 600,
         'notice': '전망 바위 끝에서 손전등으로 내려다보던 수색대가 바위틈의 저스틴을 발견했다.',
-        'task': {'id': 'gather_J1', 'kind': 'visit', 'area': '전망 바위', 'durationSeconds': 1800, 'priority': 300, 'weight': 1, 'interruptible': False, 'once': True}}
+        'task': {'id': 'gather_J1', 'kind': 'visit', 'area': '전망 바위', 'durationSeconds': 1800, 'priority': 300, 'weight': 1, 'interruptible': False, 'once': True},
+        # 재판장 소집(조사 마감 공지 뒤): 모두 재판장으로, 플레이어가 재판장에 들어가야 재판 시작. 안 오면 마중·지배인 지목 공지 3번 → 강제로 모셔 감(재판 체력 −1).
+        'gather': {'area': '재판장', 'trial': 'K1', 'victim': 'justin', 'flag': 'court_open',
+                   'task': {'id': 'gather_K1', 'kind': 'visit', 'area': '재판장', 'durationSeconds': 7200, 'priority': 310, 'weight': 1, 'interruptible': False, 'once': True},
+                   'fetchTask': {'id': 'fetch_K1', 'kind': 'visit', 'targetPlayer': True, 'fetch': True, 'durationSeconds': 40, 'priority': 400, 'weight': 1, 'interruptible': False},
+                   'fetchAfter': 180, 'fetchGap': 120, 'fetchMax': 3,
+                   'calls': [360, 600, 900], 'callFlags': ['court_call1', 'court_call2', 'court_call3'], 'forceAfter': 120, 'forceFlag': 'court_force', 'penalty': 1,
+                   # 마중 순위 = 가중치 + 애정(0~100) + 0.6 × 신뢰(0~100) — 친한 정도가 우선, 가중치는 같은 관계일 때의 순서
+                   'weights': {'suzune': 30, 'killian': 27, 'karim': 24, 'mei': 21, 'odile': 18, 'varun': 15, 'ruoxi': 12, 'clara': 9, 'freddie': 6, 'seoha': 3}}}
 
 CASE_TRIAL = {'id': 'case_j1', 'code': 'J1', 'kind': 'case', 'title': '바위틈의 저스틴', 'stage': '전망 바위', 'hp': 5, 'evidence': [], 'issues': [], 'then': [{'code': 'K1'}],
               'phases': [{'type': 'talk', 'lines': [

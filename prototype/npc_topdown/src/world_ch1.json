@@ -3330,7 +3330,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "수영장",
+     "area": "정원",
      "spot": 0,
      "cooldownSeconds": 60
     },
@@ -3344,7 +3344,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "해변",
+     "area": "수영장",
      "spot": 1,
      "cooldownSeconds": 60
     },
@@ -3358,7 +3358,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "수영장",
+     "area": "정원",
      "spot": 0,
      "cooldownSeconds": 60
     },
@@ -3372,7 +3372,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "해변",
+     "area": "수영장",
      "spot": 1,
      "cooldownSeconds": 60
     },
@@ -3527,7 +3527,27 @@
      }
     ]
    ],
-   "knows": []
+   "knows": [],
+   "fetch": [
+    [
+     {
+      "text": "{me} 씨, 여기 계셨네요. ……다들 재판장으로 내려갔어요. 같이 가실래요?",
+      "face": "미소"
+     }
+    ],
+    [
+     {
+      "text": "{me} 씨, 혹시 어디 불편하세요? 저, 기다릴게요. 그래도 너무 늦으면 안 될 것 같아서요.",
+      "face": "곤란"
+     }
+    ],
+    [
+     {
+      "text": "{me} 씨……! 지배인이 계속 이름을 부르고 있어요. 제발 같이 가요.",
+      "face": "슬픔"
+     }
+    ]
+   ]
   },
   {
    "id": "mei",
@@ -3706,7 +3726,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "정원",
+     "area": "로비",
      "spot": 1,
      "cooldownSeconds": 60
     },
@@ -3720,7 +3740,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "로비",
+     "area": "정원",
      "spot": 2,
      "cooldownSeconds": 60
     },
@@ -3734,7 +3754,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "정원",
+     "area": "로비",
      "spot": 1,
      "cooldownSeconds": 60
     },
@@ -3748,7 +3768,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "로비",
+     "area": "정원",
      "spot": 2,
      "cooldownSeconds": 60
     },
@@ -3842,7 +3862,27 @@
      }
     ]
    ],
-   "short": "메이"
+   "short": "메이",
+   "fetch": [
+    [
+     {
+      "text": "당신, 여기서 뭐 하는데스와? 다들 재판장으로 내려간데스와.",
+      "face": "의심"
+     }
+    ],
+    [
+     {
+      "text": "아직도 여기 있는데스와? ……걱정해서 온 거 아닌데스와. 지나가다 본 거데스와.",
+      "face": "부끄러움"
+     }
+    ],
+    [
+     {
+      "text": "야, 빨리 가자니까! ……크흠, 지배인이 화내기 전에 가는 게 좋은데스와.",
+      "face": "격노"
+     }
+    ]
+   ]
   },
   {
    "id": "ruoxi",
@@ -4013,7 +4053,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "휴게 코너",
+     "area": "라운지 바",
      "spot": 2,
      "cooldownSeconds": 60
     },
@@ -4041,7 +4081,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "휴게 코너",
+     "area": "라운지 바",
      "spot": 2,
      "cooldownSeconds": 60
     },
@@ -4150,7 +4190,27 @@
      }
     ]
    ],
-   "knows": []
+   "knows": [],
+   "fetch": [
+    [
+     {
+      "text": "어머, 여기 있었네. 다들 재판장이야. 혹시 일부러 늦게 가는 작전?",
+      "face": "미소"
+     }
+    ],
+    [
+     {
+      "text": "아직도? 뭐 찾는 거 있으면 같이 찾아 줄까. 대신 재판장 가는 길에.",
+      "face": "하라구로"
+     }
+    ],
+    [
+     {
+      "text": "{me}, 농담 그만하고 가자. 지배인이 네 이름 부르는 거, 나 별로 안 좋아.",
+      "face": "진지"
+     }
+    ]
+   ]
   },
   {
    "id": "seoha",
@@ -4321,8 +4381,8 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "1층 복도",
-     "spot": 3,
+     "area": "1층 계단홀",
+     "spot": 39,
      "cooldownSeconds": 60
     },
     {
@@ -4336,7 +4396,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "휴게 코너",
-     "spot": 4,
+     "spot": 40,
      "cooldownSeconds": 60
     },
     {
@@ -4349,8 +4409,8 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "1층 복도",
-     "spot": 3,
+     "area": "1층 계단홀",
+     "spot": 39,
      "cooldownSeconds": 60
     },
     {
@@ -4364,7 +4424,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "휴게 코너",
-     "spot": 4,
+     "spot": 40,
      "cooldownSeconds": 60
     },
     {
@@ -4459,7 +4519,27 @@
      }
     ]
    ],
-   "knows": []
+   "knows": [],
+   "fetch": [
+    [
+     {
+      "text": "그쪽, 재판장 안 가?",
+      "face": "기본"
+     }
+    ],
+    [
+     {
+      "text": "아직 여기서 뭐 해? 볼 게 남았으면 말해. 같이 보고 내려가게.",
+      "face": "의심"
+     }
+    ],
+    [
+     {
+      "text": "그쪽 이름 세 번째야. 가자.",
+      "face": "진지"
+     }
+    ]
+   ]
   },
   {
    "id": "clara",
@@ -4644,7 +4724,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "로비",
+     "area": "연회장",
      "spot": 5,
      "cooldownSeconds": 60
     },
@@ -4672,7 +4752,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "로비",
+     "area": "연회장",
      "spot": 5,
      "cooldownSeconds": 60
     },
@@ -4782,7 +4862,27 @@
      }
     ]
    ],
-   "knows": []
+   "knows": [],
+   "fetch": [
+    [
+     {
+      "text": "{me} 씨, 재판장에 모두 모였습니다. 함께 가시겠습니까?",
+      "face": "기본"
+     }
+    ],
+    [
+     {
+      "text": "{me} 씨, 늦으시는 이유가 있다면 말씀해 주십시오. 기다리는 쪽도 사정을 알아야 합니다.",
+      "face": "진지"
+     }
+    ],
+    [
+     {
+      "text": "{me} 씨, 지금 가셔야 합니다. 더 늦으면 모두에게 불공정합니다.",
+      "face": "불만"
+     }
+    ]
+   ]
   },
   {
    "id": "odile",
@@ -5092,6 +5192,26 @@
       "pose": "crossed"
      }
     ]
+   ],
+   "fetch": [
+    [
+     {
+      "text": "아핫, 관객님 발견임다! 재판장 쪽 무대가 곧 열린다는데 안 가심까?",
+      "face": "웃음"
+     }
+    ],
+    [
+     {
+      "text": "관객님, 혹시 길 잃으셨슴까? 제가 안내해 드릴 수 있슴다☆",
+      "face": "미소"
+     }
+    ],
+    [
+     {
+      "text": "……관객님, 이건 진짜 장난 아님다. 다들 기다리고 있슴다.",
+      "face": "진지"
+     }
+    ]
    ]
   },
   {
@@ -5250,7 +5370,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "수영장",
-     "spot": 6,
+     "spot": 28,
      "cooldownSeconds": 60
     },
     {
@@ -5264,7 +5384,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "해변",
-     "spot": 7,
+     "spot": 29,
      "cooldownSeconds": 60
     },
     {
@@ -5278,7 +5398,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "수영장",
-     "spot": 6,
+     "spot": 28,
      "cooldownSeconds": 60
     },
     {
@@ -5292,7 +5412,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "해변",
-     "spot": 7,
+     "spot": 29,
      "cooldownSeconds": 60
     },
     {
@@ -5400,7 +5520,27 @@
      }
     ]
    ],
-   "knows": []
+   "knows": [],
+   "fetch": [
+    [
+     {
+      "text": "{me}. 재판장이다. 다들 내려갔어.",
+      "face": "기본"
+     }
+    ],
+    [
+     {
+      "text": "아직 여기 있었어? ……같이 가자. 혼자 다니면 위험해.",
+      "face": "진지"
+     }
+    ],
+    [
+     {
+      "text": "{me}, 이번엔 진짜 가야 해. 지배인이 계속 부르고 있어.",
+      "face": "진지"
+     }
+    ]
+   ]
   },
   {
    "id": "justin",
@@ -6198,7 +6338,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "정원",
-     "spot": 8,
+     "spot": 48,
      "cooldownSeconds": 60
     },
     {
@@ -6212,7 +6352,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "휴게 코너",
-     "spot": 9,
+     "spot": 49,
      "cooldownSeconds": 60
     },
     {
@@ -6226,7 +6366,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "정원",
-     "spot": 8,
+     "spot": 48,
      "cooldownSeconds": 60
     },
     {
@@ -6240,7 +6380,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "휴게 코너",
-     "spot": 9,
+     "spot": 49,
      "cooldownSeconds": 60
     },
     {
@@ -6322,7 +6462,27 @@
      }
     ]
    ],
-   "knows": []
+   "knows": [],
+   "fetch": [
+    [
+     {
+      "text": "……재판장. 다들 갔어.",
+      "face": "기본"
+     }
+    ],
+    [
+     {
+      "text": "……안 가?",
+      "face": "기본"
+     }
+    ],
+    [
+     {
+      "text": "……가자. 네 이름 계속 나와.",
+      "face": "곤란"
+     }
+    ]
+   ]
   },
   {
    "id": "killian",
@@ -6493,8 +6653,8 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "라운지 바",
-     "spot": 9,
+     "area": "연회장",
+     "spot": 39,
      "cooldownSeconds": 60
     },
     {
@@ -6507,8 +6667,8 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "로비",
-     "spot": 10,
+     "area": "라운지 바",
+     "spot": 40,
      "cooldownSeconds": 60
     },
     {
@@ -6521,8 +6681,8 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "라운지 바",
-     "spot": 9,
+     "area": "연회장",
+     "spot": 39,
      "cooldownSeconds": 60
     },
     {
@@ -6535,8 +6695,8 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "로비",
-     "spot": 10,
+     "area": "라운지 바",
+     "spot": 40,
      "cooldownSeconds": 60
     },
     {
@@ -6617,7 +6777,27 @@
      }
     ]
    ],
-   "knows": []
+   "knows": [],
+   "fetch": [
+    [
+     {
+      "text": "{me} 씨, 재판장 쪽으로 다들 모였어요. 아직 시간은 있으니까, 천천히 같이 내려가요.",
+      "face": "미소"
+     }
+    ],
+    [
+     {
+      "text": "{me} 씨, 혹시 뭘 더 확인하고 계신 거예요? 순서대로 정리해 보면 재판장에서도 할 수 있어요.",
+      "face": "진지"
+     }
+    ],
+    [
+     {
+      "text": "{me} 씨, 이제 정말 가야 해요. 늦으면 모두가 곤란해져요.",
+      "face": "곤란"
+     }
+    ]
+   ]
   },
   {
    "id": "karim",
@@ -6802,7 +6982,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "라운지 바",
+     "area": "연회장",
      "spot": 11,
      "cooldownSeconds": 60
     },
@@ -6830,7 +7010,7 @@
      "priority": 20,
      "weight": 1,
      "interruptible": true,
-     "area": "라운지 바",
+     "area": "연회장",
      "spot": 11,
      "cooldownSeconds": 60
     },
@@ -6898,13 +7078,37 @@
      }
     ]
    ],
-   "knows": []
+   "knows": [],
+   "fetch": [
+    [
+     {
+      "text": "{me}, 여기 있었구나. 다들 지하로 내려갔어. ……솔직히 나도 혼자 내려가긴 좀 무서워서. 같이 갈래?",
+      "face": "곤란"
+     }
+    ],
+    [
+     {
+      "text": "{me}, 괜찮아? 얼굴이 안 좋은데. 내려가서 앉아 있자, 응?",
+      "face": "곤란"
+     }
+    ],
+    [
+     {
+      "text": "{me}! 지배인이 네 이름 부르는 거 들었지? 괘, 괜찮아. 같이 가 줄게.",
+      "face": "패닉"
+     }
+    ]
+   ]
   }
  ],
  "onComplete": [],
  "flagNames": [
   "band_thrown",
   "brooch_gone",
+  "court_call1",
+  "court_call2",
+  "court_call3",
+  "court_force",
   "court_open",
   "court_over",
   "court_warn1",
@@ -6954,7 +7158,11 @@
   "j_checked",
   "justin_fell",
   "band_thrown",
-  "justin_dead"
+  "justin_dead",
+  "court_call1",
+  "court_call2",
+  "court_call3",
+  "court_force"
  ],
  "facts": [
   {
@@ -7245,7 +7453,8 @@
    "issues": [],
    "then": [
     {
-     "code": "K1"
+     "code": "K1",
+     "defer": true
     }
    ],
    "phases": [
@@ -7388,7 +7597,10 @@
         "text": "(발밑이 미끄럽다. 그래도 내 눈으로 봐야 한다.)"
        }
       }
-     ],
+     ]
+    },
+    {
+     "type": "investigate",
      "grant": [
       "body_spot",
       "justin_band",
@@ -7397,11 +7609,7 @@
       "suzune_sketch",
       "slope_prints",
       "freddie_log"
-     ]
-    },
-    {
-     "type": "investigate",
-     "grant": [],
+     ],
      "declare": true,
      "until": "22:55"
     },
@@ -9271,6 +9479,60 @@
     "weight": 1,
     "interruptible": false,
     "once": true
+   },
+   "gather": {
+    "area": "재판장",
+    "trial": "K1",
+    "victim": "justin",
+    "flag": "court_open",
+    "task": {
+     "id": "gather_K1",
+     "kind": "visit",
+     "area": "재판장",
+     "durationSeconds": 7200,
+     "priority": 310,
+     "weight": 1,
+     "interruptible": false,
+     "once": true
+    },
+    "fetchTask": {
+     "id": "fetch_K1",
+     "kind": "visit",
+     "targetPlayer": true,
+     "fetch": true,
+     "durationSeconds": 40,
+     "priority": 400,
+     "weight": 1,
+     "interruptible": false
+    },
+    "fetchAfter": 180,
+    "fetchGap": 120,
+    "fetchMax": 3,
+    "calls": [
+     360,
+     600,
+     900
+    ],
+    "callFlags": [
+     "court_call1",
+     "court_call2",
+     "court_call3"
+    ],
+    "forceAfter": 120,
+    "forceFlag": "court_force",
+    "penalty": 1,
+    "weights": {
+     "suzune": 30,
+     "killian": 27,
+     "karim": 24,
+     "mei": 21,
+     "odile": 18,
+     "varun": 15,
+     "ruoxi": 12,
+     "clara": 9,
+     "freddie": 6,
+     "seoha": 3
+    }
    }
   }
  ],

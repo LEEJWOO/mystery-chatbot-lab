@@ -317,8 +317,9 @@ function trDebugTalk(st, id) {
 }
 // 비켜 달라는 대사: 인물 데이터 block[부탁 차례] (없으면 공통 한 줄). 관계에 따라 alt.
 function trBlockLines(st, b) {
-  const spec = trNpcRaw(b.npc) || {}, name = trNpc(b.npc).name, set = spec.block || [[{ text: '저기, 거기 잠깐만 비켜 주시겠어요?', face: '곤란' }]];
-  return set[Math.min(b.n, set.length) - 1].map(x => { const L = trLineOf(st, { who: b.npc, ...x }); return { speaker: name, expression: L.face || '', pose: L.pose || '', fx: L.fx || '', text: L.text, narration: false }; });
+  const spec = trNpcRaw(b.npc) || {}, name = trNpc(b.npc).name, me = (st.player.look && st.player.look.name) || '손님';
+  const set = b.kind === 'fetch' ? (spec.fetch || [[{ text: '{me}, 다들 재판장으로 내려갔어. 같이 가자.', face: '곤란' }]]) : (spec.block || [[{ text: '저기, 거기 잠깐만 비켜 주시겠어요?', face: '곤란' }]]);
+  return set[Math.min(b.n, set.length) - 1].map(x => { const L = trLineOf(st, { who: b.npc, ...x }); return { speaker: name, expression: L.face || '', pose: L.pose || '', fx: L.fx || '', text: String(L.text).replace(/\{me\}/g, me), narration: false }; });
 }
 // 진행자·나의 실루엣(얼굴 그림 없이)
 function trHostSil() {
@@ -579,8 +580,26 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   // 걷는 인물이 있으면 걷기 칸이 넘어가도록 짧게 다시 그린다(걸음이 끝나면 멈춤).
   // 비켜 달라는 말(엔진 state.block): AI 없이 그 인물의 대본 대사를 재판 대화처럼 흘려 보여 주고, 끝나면 맵으로 돌아온다.
   const blockSeen = useRef('');
+  const callSeen = useRef(null);
+  useEffect(() => {
+    const c = (TN_WORLD.cases || []).find(c => c.gather), st = c && state && (state.cases || {})[c.id]; if (!st || st[0] !== 3 || state.trial) { callSeen.current = null; return; }
+    const G = c.gather, n = G.callFlags.filter(f => state.flags[f]).length, forced = !!state.flags[G.forceFlag], key = n + (forced ? 'F' : '');
+    if (callSeen.current === null) { callSeen.current = key; if (!n && !forced) return; } else if (callSeen.current === key) return; callSeen.current = key;
+    const me = (state.player.look && state.player.look.name) || '손님', here = trArea(state.player.x, state.player.y);
+    const door = TN_WORLD.map.landmarks.find(l => l.id === 'court_door'), path = door ? TroemereiNPC.route(TN_WORLD, state, state.player, door, { ignorePlayer: true }) : [];
+    const names = []; for (const q of path) { const a = trArea(q.x, q.y); if (a !== '통로' && a !== names[names.length - 1] && a !== here) names.push(a); }
+    const way = names.length ? '혹시 길을 모르셔서 못 오시는 거라면, 지금 계신 ' + here + '에서 ' + names.join(' → ') + ' 순서로 오시면 됩니다.' : '';
+    const L = forced ? ['기다리게 해 드려 송구합니다만, ' + me + ' 님. 이제 제가 직접 모시겠습니다.', '재판에 늦으신 만큼의 책임은 지셔야 합니다.']
+      : [['손님 여러분께 안내 말씀 드립니다. ' + me + ' 님, 다른 손님들께서는 ' + G.area + '으로 모이고 계십니다.', me + ' 님께서 오셔야 재판을 시작할 수 있습니다.'],
+         [me + ' 님. 다시 한번 말씀드립니다. 손님 모두가 모이셨습니다. ' + me + ' 님만 오시면 됩니다.'],
+         [me + ' 님, 마지막으로 안내해 드립니다. 잠시 뒤에도 오지 않으시면 제가 직접 모시겠습니다.']][Math.min(n, 3) - 1] || [];
+    const lines = [...L, ...(forced ? [] : [way])].filter(Boolean).map(t => ({ speaker: TR_HOST.name, expression: '', text: t, narration: false }));
+    setTalk({ npc: null, local: TroemereiTalk.paginate(lines), idx: 0, shown: 0, fresh: false, done: false, block: TR_HOST.name + ' · ' + G.area + ' 호출',
+      news: { kind: 'me', look: state.player.look, head: forced ? '모셔 가겠습니다' : me + ' 님 호출', sub: forced ? me + ' 님' : '재판 소집 · ' + (forced ? '' : n + '번째 안내'), t: trHM(state.clock), place: '지하 ' + G.area, ticker: me + ' 님, ' + G.area + '으로 와 주십시오 · 모든 손님이 모여야 재판을 시작할 수 있습니다' } });
+    setSheet(''); setMenu(null);
+  }, [state ? JSON.stringify((TN_WORLD.cases || []).filter(c => c.gather).map(c => [((state.cases || {})[c.id] || [])[0], c.gather.callFlags.map(f => !!state.flags[f]), !!state.flags[c.gather.forceFlag]])) : '']);
   useEffect(() => { const b = state && state.block; if (!b || state.trial) return; const key = b.npc + '@' + b.at; if (blockSeen.current === key) return; blockSeen.current = key;
-    setTalk({ npc: b.npc, local: TroemereiTalk.paginate(trBlockLines(state, b)), idx: 0, shown: 0, fresh: false, done: false, block: trNpc(b.npc).name + ' · ' + b.reason }); setSheet(''); setMenu(null);
+    setTalk({ npc: b.npc, local: TroemereiTalk.paginate(trBlockLines(state, b)), idx: 0, shown: 0, fresh: false, done: false, block: trNpc(b.npc).name + ' · ' + b.reason, fetch: b.kind === 'fetch' ? b.npc : '' }); setSheet(''); setMenu(null);
   }, [state && state.block ? state.block.npc + '@' + state.block.at : '']);
   useEffect(() => { if (!movedRef.current) return; movedRef.current = false; const id = setTimeout(() => setTick(v => v + 1), TR_FRAME_MS); return () => clearTimeout(id); });
 
@@ -760,6 +779,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   }
   function heardToast() { const h = heardRef.current; if (h && h.accepted.length) setToast('단서 추가: ' + trNpc(boot.base.pend).name + '의 증언 ' + h.accepted.length + '건'); }
   function endTalk() {
+    if (talk && talk.fetch) { setState(v => TroemereiNPC.dispatch(TN_WORLD, v, { type: 'FETCH_REPLY', npcId: talk.fetch, go: false })); setTalk(null); return; } // 마중을 넘기고 닫으면 '조금만 있다 갈게'
     if (talk && talk.block) { setToast(talk.block); setTalk(null); return; } // 비켜 달라는 대본 대화는 AI 응답과 무관
     if (!consumed) { const nx = applyReply('T'); setState(nx); setConsumed(true); heardToast(); }
     setTalk(null); setText(''); setDrop(false); setPres('');
@@ -1326,11 +1346,12 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
           </div>
           {line && line.fx === 'flash' ? <div key={'fl' + talk.idx} className="tr-flash" /> : null}
           {line && line.fx === 'crack' ? <div key={'cr' + talk.idx}>{trShards()}</div> : null}
+          {talk.news ? <div className="tr-newswrap">{trNews(talk.news)}</div> : null}
           {debug && talk.npc && !sent ? <div className="tr-dbgrow">{talk.local ? <button onClick={() => setTalk(v => ({ ...v, local: null, fresh: true, idx: 0, shown: 0 }))}>■ 시험 끝</button> : null}
             {trDebugTalk(state, talk.npc).map((b, i) => <button key={i} onClick={() => setTalk(v => ({ ...v, local: TroemereiTalk.paginate(b.lines), idx: 0, shown: 0, fresh: false, done: false }))}>{b.label}</button>)}</div> : null}
           <div className="tr-hud"><span className="tr-pill">{def.name} · {trArea(n ? n.x : state.player.x, n ? n.y : state.player.y)}</span><span style={{ flex: 1 }} /><span className="tr-pill tr-time">{TroemereiNPC.clock(state.clock)}</span></div>
           <div className="tr-toast" style={{ right: 'auto' }}>{closed ? '조사 시간이 끝났다 · 대화를 마치면 재판으로' : toast || (n ? TR_IMP[n.mode] : '행동의 결과')}</div>
-          {line ? <div className="tr-box" data-adv="1" style={{ bottom: boxBottom }} onClick={() => { if (talk.cut) return; if (!full) setTalk(v => ({ ...v, shown: chars.length })); else if (!lastLine) setTalk(v => ({ ...v, idx: v.idx + 1, shown: 0 })); else if (talk.block) { setToast(talk.block); setTalk(null); } }}>
+          {line ? <div className="tr-box" data-adv="1" style={{ bottom: boxBottom }} onClick={() => { if (talk.cut) return; if (!full) setTalk(v => ({ ...v, shown: chars.length })); else if (!lastLine) setTalk(v => ({ ...v, idx: v.idx + 1, shown: 0 })); else if (talk.fetch) return; else if (talk.block) { setToast(talk.block); setTalk(null); } }}>
             <div className="tr-name"><b style={{ color: sp ? sp.color : '#b9c9d6' }}>{line.narration ? '서술' : line.speaker}{line.expression ? ' · ' + line.expression : ''}</b><span>{talk.local && !talk.block ? '시험 · ' : ''}{talk.idx + 1}/{tlines.length}{talk.cut ? ' · 멈춤' : full ? ' ▼' : ''}</span></div>
             <div className={'tr-line' + (line.narration ? ' narr' : '')}>{trTyped(segsL, talk.shown)}</div>
             <div className="tr-ctl" onClick={e => e.stopPropagation()}>
@@ -1338,9 +1359,12 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
               <button disabled={lastLine || talk.cut} onClick={() => setTalk(v => ({ ...v, idx: v.idx + 1, shown: 0 }))}>›</button>
               <button disabled={talk.cut} onClick={() => setTalk(v => ({ ...v, shown: 0 }))}>↺</button>
               <span style={{ flex: 1 }} />
-              {!(lastLine && full) && !talk.cut ? <button disabled={busy} onClick={() => { setTalk(v => ({ ...v, cut: true })); setText(''); }}>끼어들기</button> : null}
+              {!(lastLine && full) && !talk.cut && !talk.block ? <button disabled={busy} onClick={() => { setTalk(v => ({ ...v, cut: true })); setText(''); }}>끼어들기</button> : null}
               {talk.cut ? <button onClick={() => setTalk(v => ({ ...v, cut: false }))}>끼어들기 취소</button> : null}
-              <button disabled={busy || talk.cut} onClick={endTalk}>{lastLine && full ? '대화 끝' : '넘기고 닫기'}</button>
+              {talk.fetch && lastLine && full ? <>
+                <button className="gold" onClick={() => { setState(v => TroemereiNPC.dispatch(TN_WORLD, v, { type: 'FETCH_REPLY', npcId: talk.fetch, go: true })); setToast(trNpc(talk.fetch).name + '이(가) 곁에서 함께 간다 — 재판장으로 직접 걸어가자'); setTalk(null); }}>같이 가자</button>
+                <button onClick={() => { setState(v => TroemereiNPC.dispatch(TN_WORLD, v, { type: 'FETCH_REPLY', npcId: talk.fetch, go: false })); setToast(trNpc(talk.fetch).name + '이(가) 먼저 내려갔다'); setTalk(null); }}>조금만 있다 갈게</button></>
+                : <button disabled={busy || talk.cut} onClick={endTalk}>{lastLine && full ? '대화 끝' : '넘기고 닫기'}</button>}
             </div></div> : null}
           {canInput ? <div className="tr-in">
             {drop && n ? <div className="tr-drop">
@@ -1530,10 +1554,11 @@ function trNews(o) {
   return <div className={'tr-news ' + (o.kind || '')}>
     <div className="tr-news-top"><b className="tr-news-urg">긴급</b><span>호텔 레브리 · 안내 방송</span><i className="tr-news-live"><u />LIVE</i><time>{o.t || ''}</time></div>
     <div className="tr-news-body">
-      {dead && o.id ? <div className="tr-news-frame"><div className="tr-news-ph">{trPortrait(o.id, 92, 118)}</div>
+      {o.kind === 'me' ? <div className="tr-news-frame me"><div className="tr-news-me">{o.look ? (TR_A.parts ? trAvatarImg(o.look, .47, { left: -15, top: -23 }) : trAvatar(o.look, { position: 'absolute', left: -10, top: -3, width: 110, height: 165 })) : null}</div></div>
+      : dead && o.id ? <div className="tr-news-frame"><div className="tr-news-ph">{trPortrait(o.id, 92, 118)}</div>
         <svg className="tr-news-rib" viewBox="0 0 40 40" aria-hidden="true"><path d="M0 0 L40 40 M14 0 L40 26" /></svg></div>
         : <svg className="tr-news-icon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="M20 44 L36 28 M30 22 l12 12 M26 26 l8 -8 l12 12 l-8 8 Z M14 50 h22" /></svg>}
-      <div className="tr-news-txt"><div className="tr-news-kick">{dead ? '사망 확인' : '안내'}</div><div className="tr-news-head">{o.head}</div>
+      <div className="tr-news-txt"><div className="tr-news-kick">{dead ? '사망 확인' : o.kind === 'me' ? '호출' : '안내'}</div><div className="tr-news-head">{o.head}</div>
         {o.sub ? <div className="tr-news-sub">{o.sub}</div> : null}{o.place ? <div className="tr-news-meta">{o.place}</div> : null}</div>
     </div>
     <svg className="tr-news-scan" aria-hidden="true"><defs><pattern id="trNewsScan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".22" /></pattern></defs><rect width="100%" height="100%" fill="url(#trNewsScan)" /></svg>

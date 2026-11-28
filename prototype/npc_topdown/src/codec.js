@@ -26,7 +26,7 @@ const TroemereiCodec = (() => {
     const add = t => { if (t && t.id && !list.some(x => x.id === t.id)) list.push(t); };
     for (const n of w.npcs) for (const t of n.agenda || []) add(t);
     for (const r of w.onComplete || []) add(r.queueTask);
-    for (const c of w.cases || []) add(c.task); // 사건 발견 시 모두 현장으로
+    for (const c of w.cases || []) { add(c.task); if (c.gather) { add(c.gather.task); add(c.gather.fetchTask); } } // 사건 발견 시 모두 현장으로 · 재판장 소집·마중
     return list;
   }
   function meta(w) {

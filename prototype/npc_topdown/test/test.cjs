@@ -555,8 +555,25 @@ test('1장 기본 루트 일정: 시간표 v2.1 순서대로 흘러가고, 20:10
   const K1 = w.trials.find(t => t.code === 'K1'); for (const e of w.trials.find(t => t.code === 'J1').phases.find(p => p.type === 'investigate').grant) assert.ok(s.player.items[e] !== undefined, '조사 시작 때 지급: ' + e);
   while (E.inInvestigation(w, s)) s = E.advance(w, s, 300);
   assert.ok(E.clock(s.clock) >= '22:55', '마감 전에 조사가 끝나면 안 됨');
-  s = E.trialStep(w, s, 'NEXT'); assert.ok(s.trial && w.trials[s.trial.i].code === 'K1' && s.trial.phase === 0, '마감 대사 뒤 K1 개정');
-  for (const e of K1.evidence) assert.ok(s.player.items[e] !== undefined, 'K1 증거 보유: ' + e);
+  s = E.trialStep(w, s, 'NEXT'); assert.ok(!s.trial && s.flags.court_open && s.cases.J1[0] === 3, '마감 대사 뒤 재판장 소집(문 열림, 모이는 중)');
+  // 소집 뒤 시뮬레이션: 플레이어가 안 오면 마중(친한 정도+가중치 1위) → 지목 공지 3번 → 강제로 모셔 감(체력 −1)
+  const G = w.cases[0].gather, sv = E.clone(s);
+  let t = E.clone(s), fetched = null, calls = 0;
+  for (let k = 0; k < 400 && !t.trial; k++) { t = E.advance(w, t, 10);
+    if (t.block && t.block.kind === 'fetch') { fetched = fetched || t.block.npc; t = E.dispatch(w, t, { type: 'FETCH_REPLY', npcId: t.block.npc, go: false }); }
+    calls = G.callFlags.filter(f => t.flags[f]).length; }
+  assert.equal(fetched, 'suzune', '관계가 같으면 가중치 1위(스즈네)가 마중');
+  assert.equal(calls, 3, '지목 공지 3번'); assert.ok(t.flags[G.forceFlag], '강제 집행');
+  assert.ok(t.trial && w.trials[t.trial.i].code === 'K1' && t.trial.hp === (K1.hp || 5) - 1, '강제로 모셔 간 뒤 K1 개정, 체력 −1');
+  // 관계가 바뀌면 마중 오는 사람도 바뀐다
+  let u = E.clone(sv); E.relAdd(w, u, 'seoha', { trust: 40, affection: 40 }); let who = null;
+  for (let k = 0; k < 60 && !who; k++) { u = E.advance(w, u, 10); if (u.block && u.block.kind === 'fetch') who = u.block.npc; }
+  assert.equal(who, 'seoha', '서하와 친하면 서하가 마중');
+  // 스스로 재판장에 들어가면 바로 개정(체력 그대로)
+  let v = E.clone(sv); const ct = w.map.areas.find(a => a.name === '재판장'); v.player.x = ct.x0 + 2; v.player.y = ct.y0 + 2; v = E.advance(w, v, 5);
+  assert.ok(v.trial && w.trials[v.trial.i].code === 'K1' && v.trial.hp === (K1.hp || 5), '재판장에 들어가면 K1 개정');
+  for (const e of K1.evidence) assert.ok(v.player.items[e] !== undefined, 'K1 증거 보유: ' + e);
+  assert.deepEqual(C.unpack(w, C.pack(w, t)).cases, t.cases);
 });
 
 test('1장 재판(K1) 데이터: 인물·표정(36종)·증거·정답 위치·보기·동선·반론 연결이 맞음', () => {
@@ -584,7 +601,7 @@ test('1장 재판(K1) 데이터: 인물·표정(36종)·증거·정답 위치·�
   });
   T.issues.filter(i => i.confirmAt !== undefined).forEach(i => assert.equal(T.phases[i.confirmAt].type, 'crystal'));
   for (const [k, ev] of Object.entries(w.events)) { const TT = w.trials.find(t => t.code === ev.trial); assert.equal(TT.phases[ev.phase].type, 'rebut', k); }
-  const C = w.trials.find(t => t.code === 'J1'); assert.deepEqual(C.then, [{ code: 'K1' }]); C.phases.find(p => p.type === 'investigate').grant.forEach(g => assert.ok(items.has(g), '조사 지급 ' + g));
+  const C = w.trials.find(t => t.code === 'J1'); assert.deepEqual(C.then, [{ code: 'K1', defer: true }]); C.phases.find(p => p.type === 'investigate').grant.forEach(g => assert.ok(items.has(g), '조사 지급 ' + g));
 });
 
 test('성향: 극 이름·축 id로 기울고, 단계(10·30)·한계(±50), AI p는 축마다 한 번·무게 1~5, 상태 코드 왕복', () => {

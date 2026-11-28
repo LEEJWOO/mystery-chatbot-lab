@@ -85,11 +85,53 @@ const TroemereiNPC = (() => {
           n.queued=n.queued.filter(t=>t.id!==c.task.id);n.queued.unshift(clone(c.task));
           if(n.mode!=='busy'&&n.mode!=='paused'){n.intent=null;n.mode='idle';n.route=[];n.nextMoveAt=s.clock+2;}
         }
+      }else if(st[0]===3&&c.gather){gatherStep(w,s,c,st);
       }else if(st[0]===1&&!s.trial&&areaOf(w,s.player.x,s.player.y)===areaOf(w,l.x,l.y)){
         const room=areaOf(w,l.x,l.y),all=s.npcs.every(n=>n.mode==='accompany'||areaOf(w,n.x,n.y)===room);
         if(all||s.clock-st[1]>=(c.wait||600)){st[0]=2;openTrial(w,s,c.trial,false);}
       }
     }
+  }
+  // ---------- 재판장 소집: 모두 재판장으로 → 플레이어가 들어가야 재판. 안 오면 마중(친한 사람) → 지배인 지목 공지 → 강제로 모셔 감 ----------
+  // c.gather = {area, trial, victim, flag, task(모이는 일정), fetchTask(마중), fetchAfter, fetchGap, fetchMax, calls:[초…], callFlags, forceAfter, forceFlag, penalty, weights}
+  function startGather(w,s,tr){
+    const c=(w.cases||[]).find(c=>c.trial===tr.code&&c.gather);if(!c)return;const G=c.gather;if(!s.cases)s.cases={};
+    s.cases[c.id]=[3,s.clock,((s.cases[c.id])||[0,0,0])[2]];s.flags[G.flag]=true;
+    for(const n of s.npcs){if(n.id===G.victim||n.mode==='accompany')continue;
+      n.queued=n.queued.filter(t=>t.id!==G.task.id);n.queued.unshift(clone(G.task));
+      if(n.mode!=='busy'&&n.mode!=='paused'){n.intent=null;n.mode='idle';n.route=[];n.nextMoveAt=s.clock+2;}}
+    addLog(w,s,'지배인이 손님들을 '+G.area+'으로 불렀다.','world');
+  }
+  function fetchScore(w,s,G,id){const r=((s.player.rel||{})[id])||{};return (G.weights[id]||0)+(r.affection||0)+0.6*(r.trust||0);}
+  function gatherStep(w,s,c,st){
+    const G=c.gather,A=w.map.areas.findIndex(a=>a.name===G.area);if(A<0)return;
+    if(s.trial)return;
+    if(areaOf(w,s.player.x,s.player.y)===A){ // 플레이어가 들어왔다 → 아직 못 온 사람은 자리로, 재판 시작
+      st[0]=4;s.block=null;
+      s.npcs.forEach((n,i)=>{if(n.id===G.victim)return;if(n.mode==='accompany'){n.mode='idle';}
+        if(areaOf(w,n.x,n.y)!==A){const p=areaCell(w,G.area,i+1);if(p){n.x=p.x;n.y=p.y;}}n.route=[];n.intent=null;n.mode='busy';n.busyUntil=s.clock+3600;n.nextMoveAt=n.busyUntil;});
+      const forced=!!s.flags[G.forceFlag];openTrial(w,s,G.trial,false);
+      if(forced&&s.trial){s.trial.hp=Math.max(1,s.trial.hp-(G.penalty||1));addLog(w,s,'늦게 도착한 탓에 재판 체력이 '+(G.penalty||1)+' 줄었다.','player');}
+      return;
+    }
+    const el=s.clock-st[1];
+    (G.calls||[]).forEach((t,i)=>{const f=G.callFlags[i];if(el>=t&&!s.flags[f]){s.flags[f]=true;addLog(w,s,'지배인이 당신을 지목해 '+G.area+'으로 오라고 알렸다('+(i+1)+'번째).','world');}});
+    const lastCall=(G.calls||[0]).slice(-1)[0];
+    if(G.forceFlag&&el>=lastCall+(G.forceAfter||120)&&!s.flags[G.forceFlag]){ // 마지막 공지 뒤에도 안 오면 지배인이 모셔 간다
+      s.flags[G.forceFlag]=true;const p=areaCell(w,G.area,0);if(p){s.player.x=p.x;s.player.y=p.y;s.player.route=[];s.player.nextMoveAt=0;}s.block=null;
+      for(const n of s.npcs)if(n.intent&&n.intent.fetch){finishCall(s,n);}
+      addLog(w,s,'지배인이 당신을 '+G.area+'으로 모셔 갔다.','world');return;
+    }
+    // 마중: 동행 중이거나 이미 누가 오는 중이면 기다린다
+    if(s.block||s.npcs.some(n=>n.mode==='accompany'||(n.intent&&n.intent.fetch)))return;
+    const fid=G.fetchTask.id;let cnt=0,last=st[1];
+    for(const n of s.npcs){cnt+=((n.asks||{})[fid])||0;const lc=(n.lastCompleted||{})[fid];if(lc!=null&&n.completed.includes(fid))last=Math.max(last,lc);}
+    if(cnt>=(G.fetchMax||3)||s.clock-last<(cnt===0?(G.fetchAfter||180):(G.fetchGap||120)))return;
+    let best=null,bs=-1;for(const n of s.npcs){const sp=w.npcs.find(x=>x.id===n.id);if(n.id===G.victim||!sp||sp.hidden||n.mode==='paused')continue;const v=fetchScore(w,s,G,n.id);if(v>bs){bs=v;best=n;}}
+    if(!best)return;
+    if(best.intent&&best.intent.id===G.task.id){best.queued=best.queued.filter(t=>t.id!==G.task.id);best.queued.unshift(clone(G.task));}
+    best.intent=clone(G.fetchTask);best.mode='moving';best.route=[];best.busyUntil=0;best.nextMoveAt=s.clock+1;
+    addLog(w,s,nm(w,s,best.id)+'이(가) 당신을 데리러 오는 듯하다.','npc',best);
   }
   function branchLetter(w,s){const b=(w.branches||[]).find(b=>!b.slot&&s.flags[b.flag]);return b?b.letter:'A';}
   // 목격 장면(앨범): 정해 둔 장면만 해금한다(목격 기록을 글로 쌓지 않는다).
@@ -245,6 +287,8 @@ const TroemereiNPC = (() => {
     // 머무는 시간은 그 일의 끝 시각(until)을 넘기지 않는다 — 다음 일정(식사·면담 등)에 늦지 않게
     const day0=Math.floor(s.clock/DAY)*DAY,uAbs=task.until?day0+secs(task.until):0;
     n.mode='busy';n.route=[];n.busyUntil=s.clock+(task.durationSeconds||30);if(uAbs>s.clock&&!task.targetNpc&&!task.targetPlayer)n.busyUntil=Math.min(n.busyUntil,uAbs);n.nextMoveAt=n.busyUntil;
+    if(task.targetPlayer&&task.fetch){if(!n.asks)n.asks={};const k=(n.asks[task.id]||0)+1;n.asks[task.id]=k;const c=(w.cases||[]).find(c=>c.gather&&c.gather.fetchTask&&c.gather.fetchTask.id===task.id);
+      s.block={npc:n.id,task:task.id,n:k,max:c?c.gather.fetchMax||3:3,kind:'fetch',at:s.clock,reason:'재판장에 같이 가자고 한다'};addLog(w,s,nm(w,s,spec.id)+'이(가) 다가와 재판장에 같이 가자고 했다.','call',n);return;}
     if(task.targetPlayer){addLog(w,s,nm(w,s,spec.id)+'이(가) 다가와 말을 걸었다.','call',n);return;}
     addLog(w,s,nm(w,s,spec.id)+'이(가) '+(task.kind==='meet'?'다른 인물과 대화를 시작했다.':'목적지에서 행동을 시작했다.'),'npc',n);
   }
@@ -355,8 +399,8 @@ const TroemereiNPC = (() => {
     addLog(w,s,nm(w,s,n.id)+'이(가) 다가와 비켜 달라고 말을 걸었다.','call',n);
   }
   // 먼저 말 걸기 일정 끝내기(대화를 받았거나, 거절했거나, 기다리다 지침)
-  function finishCall(s,n){const t=n.intent;if(t){n.completed.push(t.id);n.lastCompleted[t.id]=s.clock;n.lastTask=t.id;}n.mode='idle';n.intent=null;n.route=[];n.busyUntil=0;n.nextMoveAt=s.clock+5;}
-  function caller(w,s){return s.npcs.find(n=>n.mode==='busy'&&n.intent&&n.intent.targetPlayer&&manhattan(n,s.player)===1)||null;}
+  function finishCall(s,n){if(s.block&&s.block.npc===n.id&&s.block.kind==='fetch')s.block=null;const t=n.intent;if(t){n.completed.push(t.id);n.lastCompleted[t.id]=s.clock;n.lastTask=t.id;}n.mode='idle';n.intent=null;n.route=[];n.busyUntil=0;n.nextMoveAt=s.clock+5;}
+  function caller(w,s){return s.npcs.find(n=>n.mode==='busy'&&n.intent&&n.intent.targetPlayer&&!n.intent.fetch&&manhattan(n,s.player)===1)||null;} // 마중은 대본 대화(s.block)로 따로
   const isStepNext=(w,n,to)=>manhattan(n,to)===1||linked(w,n,to);
   function stepPlayer(w,s){
     if(!s.player.route.length)return;
@@ -563,7 +607,7 @@ const TroemereiNPC = (() => {
       if(tr.flag)s.flags[tr.flag]=true;s.trial=null;
       // 연쇄: 집합·조사 대본이 끝나면 갈래에 맞는 재판으로(then: [{if:플래그, code}, …], 처음 맞는 것)
       const nx=(tr.then||[]).find(t=>!t.if||s.flags[t.if]);
-      if(nx){openTrial(w,s,nx.code,false);return;}
+      if(nx){if(nx.defer){startGather(w,s,tr);return;}openTrial(w,s,nx.code,false);return;}
       addLog(w,s,(tr.kind==='case'?'사건 정리가 끝났다: ':'재판이 끝났다: ')+tr.title,'player');return;
     }
     enterPhase(w,s);
@@ -674,6 +718,11 @@ const TroemereiNPC = (() => {
       for(const it of found)s.player.items[it.id]=s.clock;
       addLog(w,s,found.length?l.name+'에서 '+josa(found.map(i=>i.name).join(', '),'을','를')+' 찾았다.':l.name+' 주변을 뒤졌지만 아무것도 없었다.','player');
       return s;
+    }else if(action.type==='FETCH_REPLY'){
+      // 마중 대답: go면 그 인물이 곁에서 함께 다닌다(플레이어가 직접 걸어가야 함), 아니면 먼저 가고 나중에 다시 온다.
+      const n=node(s,action.npcId);if(!n||!n.intent||!n.intent.fetch)return s;
+      if(action.go){n.completed.push(n.intent.id);n.lastCompleted[n.intent.id]=s.clock;n.mode='accompany';n.intent=null;n.route=[];n.busyUntil=0;n.nextMoveAt=0;s.block=null;addLog(w,s,nm(w,s,n.id)+'이(가) 곁에서 함께 가기로 했다.','player');}
+      else{finishCall(s,n);addLog(w,s,nm(w,s,n.id)+'이(가) 먼저 재판장 쪽으로 향했다.','player');}
     }else if(action.type==='DISMISS_CALL'){
       const n=node(s,action.npcId);
       if(n&&n.mode==='busy'&&n.intent&&n.intent.targetPlayer){finishCall(s,n);addLog(w,s,nm(w,s,n.id)+'이(가) 아쉬운 얼굴로 돌아갔다.','player');}
