@@ -595,3 +595,53 @@
 .tr-ns-mag>button{scroll-snap-align:start}
 .tr-ns-mag.more{-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent)}
 .tr-ns-cnt{flex:none;font-style:normal;font-size:10.5px;color:#f2d7a0}
+/* 체크인 여러 쪽·문진·서명·입장 연출 */
+.ck-pager{flex:1;display:flex;flex-direction:column;gap:1px}
+.ck-pager b{font:700 13px Georgia,serif;color:#5a4426}
+.ck-pager span{font-size:10px;color:#8a7250}
+.ck-next{height:30px;padding:0 14px;border:1px solid #8a6a3a;border-radius:3px;background:linear-gradient(#fbf5e7,#efe3c6);color:#5a4426;font-weight:700;font-size:12px}
+.ck-q{margin:7px 0 2px}
+.ck-qt{font-size:11.5px;color:#3a2a14;line-height:1.45;margin-bottom:4px}
+.ck-qt i{font-style:normal;font-weight:800;color:#7a2833}
+.ck-qo{display:flex;flex-wrap:wrap;gap:4px}
+.tr-card.tr-ck .ck-qo button.ck-opt{height:auto;min-height:24px;padding:3px 8px;line-height:1.3;white-space:normal;text-align:left}
+.ck-decl{display:grid;gap:3px;margin:6px 0;font-size:12px}
+.ck-decl div{display:flex;gap:8px;border-bottom:1px dotted #c8ad78;padding:2px 0}
+.ck-decl i{font-style:normal;width:34px;color:#8a7250;font-size:10.5px}
+.ck-decl b{color:#2a1d10}
+.ck-oath{margin-top:8px;font:13px/1.65 Georgia,"Noto Serif KR",serif;color:#2a1d10;padding:8px 10px;border:1px solid #c8ad78;background:#fffaf0aa}
+.ck-sign span u{margin-left:6px;cursor:pointer;color:#7a2833}
+.ck-sigpad{width:160px;height:52px;border-bottom:1px solid #6b5230;background:#fffdf6;cursor:crosshair}
+.ck-sigpad polyline{fill:none;stroke:#1d2a4a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ck-sigph{font:italic 12px Georgia,serif;fill:#c8b48e}
+.ck-seal.off{filter:grayscale(.8) opacity(.5)}
+.ck-fx{position:absolute;inset:0;z-index:20;background:#1a120ccc;display:grid;place-items:center;animation:ckfxbg .4s ease both;pointer-events:all}
+.ck-fx-stamp{position:absolute;top:150px;font:900 30px Georgia,serif;letter-spacing:4px;color:#c0302a;border:4px double #c0302a;padding:6px 14px;transform:rotate(-8deg);animation:ckstamp .45s cubic-bezier(.2,1.6,.4,1) .25s both;background:#fff6e4}
+.ck-fx-key{position:absolute;top:250px;width:150px;animation:ckkey .6s ease-out .9s both}
+.ck-fx-key rect{fill:#2a1d10;stroke:#d6b86e;stroke-width:2}
+.ck-fx-key text{fill:#d6b86e;font:700 11px Georgia,serif;letter-spacing:2px}
+.ck-fx-key text.k{font-size:9px;fill:#a89060}
+.ck-fx-key circle{fill:none;stroke:#d6b86e;stroke-width:2}
+.ck-fx-wel{position:absolute;top:370px;text-align:center;color:#f3e3c0;font:14px/1.7 Georgia,"Noto Serif KR",serif;animation:ckwel .6s ease 1.5s both}
+.ck-fx-wel b{display:block;font-size:20px;color:#ffe6a8}
+@keyframes ckfxbg{from{opacity:0}to{opacity:1}}
+@keyframes ckstamp{from{opacity:0;transform:scale(2.6) rotate(-16deg)}to{opacity:1;transform:rotate(-8deg)}}
+@keyframes ckkey{from{opacity:0;transform:translateX(80px) rotate(8deg)}to{opacity:1;transform:none}}
+@keyframes ckwel{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 수첩: 나의 성향 */
+.tr-me{display:grid;gap:4px;padding:8px 10px;border-radius:10px;background:#1a1622;border:1px solid #6a5a3a;margin-bottom:6px}
+.tr-me>b{font-size:13px;color:#f2d7a0}
+.tr-persrow{display:grid;grid-template-columns:34px 1fr 34px 86px;align-items:center;gap:5px;font-size:11px}
+.tr-persrow .l{text-align:right;color:#ffe9a0}.tr-persrow .r{color:#c8f5b0}
+.tr-persrow .bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,#d8c35a55,#3a3a46 50%,#8ad06a55)}
+.tr-persrow .bar i{position:absolute;top:-3px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 4px #fff}
+.tr-persrow em{font-style:normal;color:#cdbf9f;font-size:10.5px}
+/* 시험용: 관계·성향 때문에 바뀐 대사 색 */
+.dbg-lo{color:#ffb3c7!important}.dbg-hi{color:#9ad8ff!important}.dbg-y{color:#fff3a0!important}.dbg-g{color:#c4f5a8!important}
+/* 시험용 표식: 글자색 + 왼쪽 세로선 + 이유 글자 */
+.tr-ttext.dbg-lo,.tr-ttext.dbg-hi,.tr-ttext.dbg-y,.tr-ttext.dbg-g,.tr-ns-text.dbg-lo,.tr-ns-text.dbg-hi,.tr-ns-text.dbg-y,.tr-ns-text.dbg-g{border-left:3px solid currentColor;padding-left:6px}
+.tr-dbgchip{display:inline-block;margin-right:5px;padding:0 4px;border-radius:3px;font:700 9.5px/14px system-ui,sans-serif;font-style:normal;color:#14101c!important;vertical-align:2px}
+.tr-dbgchip.dbg-lo{background:#ffb3c7}.tr-dbgchip.dbg-hi{background:#9ad8ff}.tr-dbgchip.dbg-y{background:#fff3a0}.tr-dbgchip.dbg-g{background:#c4f5a8}
+.ck-lean{display:grid;gap:3px;margin:6px 0}
+.tr-card.tr-ck button.ck-next{height:30px;padding:0 14px;border:1px solid #8a6a3a;border-radius:3px;background:linear-gradient(#fbf5e7,#efe3c6);color:#5a4426;font-weight:700;font-size:12px;white-space:nowrap}
+.tr-card.tr-ck .ck-cancel{white-space:nowrap}

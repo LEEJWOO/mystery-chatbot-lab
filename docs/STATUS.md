@@ -149,3 +149,7 @@ UUMMAI 실기 시험: `dist/Troemerei_ch1.jsx` + 본문 프롬프트(`docs/promp
 - 표정 모음판: 완료 — 인물별 표정 조각을 한 장으로(tools/expr_atlas.py, assets.web.json poses.default.atlas, 표정마다 칸 번호 i). 화면은 모음판 칸을 잘라 보이고, 첫 등장 때 그 인물 판 1장만 받는다. 낱장 src는 대체용으로 남김.
 - 입 모션: 바룬 1명 표정 3종(기본·절망·눈 감음)으로 먼저 시험. 입 연 조각은 모음판에 같이 넣는다.
 - 단축 재판: 1장은 바룬의 사전 인정(docs/plan/TRIAL_CH1_K1.md 끝), 장기적으로 프레디 기록 단축도.
+
+## 2026-11-29 06시 — 성향(인격) 시스템 1장 도입
+- 설계·문법: docs/plan/PERSONALITY_SYSTEM.md. 엔진 persAdd/persLevel/applyPers, 상태 코드 v13(이전 코드는 읽지 못함), AI 태그 p, 체크인 4쪽+서명+입장 연출, 수첩 성향 막대, 시험용 대사 색 표식.
+- 정해지지 않은 것: 세 번째 축 이름·의미(정직↔기만 가칭), 견본 외 변형 대사 작성(동업자·Claude), 실제 문진 문항 다듬기.

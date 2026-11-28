@@ -550,9 +550,9 @@ test('1장 기본 루트 일정: 시간표 v2.1 순서대로 흘러가고, 20:10
   const re = w.map.landmarks.find(l => l.id === 'rock_edge'); s.player.x = re.x; s.player.y = re.y; s.player.route = [];
   for (let k = 0; k < 15 && !s.trial; k++) s = E.advance(w, s, 60);
   assert.ok(s.trial && w.trials[s.trial.i].code === 'J1', '바위 끝에 가면 집합 대본이 열림');
-  s = E.trialStep(w, s, 'NEXT'); assert.ok(E.inInvestigation(w, s), '집합 대사 뒤 조사');
+  s = E.trialStep(w, s, 'NEXT'); s = E.trialStep(w, s, 'NEXT'); assert.ok(E.inInvestigation(w, s), '집합 대사·자유 선택 뒤 조사');
   assert.equal(E.clock(s.trial.sub).slice(0, 5), '22:55', '조사 마감 22:55');
-  const K1 = w.trials.find(t => t.code === 'K1'); for (const e of w.trials.find(t => t.code === 'J1').phases[1].grant) assert.ok(s.player.items[e] !== undefined, '조사 시작 때 지급: ' + e);
+  const K1 = w.trials.find(t => t.code === 'K1'); for (const e of w.trials.find(t => t.code === 'J1').phases.find(p => p.type === 'investigate').grant) assert.ok(s.player.items[e] !== undefined, '조사 시작 때 지급: ' + e);
   while (E.inInvestigation(w, s)) s = E.advance(w, s, 300);
   assert.ok(E.clock(s.clock) >= '22:55', '마감 전에 조사가 끝나면 안 됨');
   s = E.trialStep(w, s, 'NEXT'); assert.ok(s.trial && w.trials[s.trial.i].code === 'K1' && s.trial.phase === 0, '마감 대사 뒤 K1 개정');
@@ -585,6 +585,15 @@ test('1장 재판(K1) 데이터: 인물·표정(36종)·증거·정답 위치·�
   T.issues.filter(i => i.confirmAt !== undefined).forEach(i => assert.equal(T.phases[i.confirmAt].type, 'crystal'));
   for (const [k, ev] of Object.entries(w.events)) { const TT = w.trials.find(t => t.code === ev.trial); assert.equal(TT.phases[ev.phase].type, 'rebut', k); }
   const C = w.trials.find(t => t.code === 'J1'); assert.deepEqual(C.then, [{ code: 'K1' }]); C.phases.find(p => p.type === 'investigate').grant.forEach(g => assert.ok(items.has(g), '조사 지급 ' + g));
+});
+
+test('성향: 극 이름·축 id로 기울고, 단계(10·30)·한계(±50), AI p는 축마다 한 번 aiStep, 상태 코드 왕복', () => {
+  const w = require('../src/world_ch1.json'); let s = E.createWorld(w);
+  assert.deepEqual(s.player.pers, { e: 0, b: 0, h: 0, o: 0 });
+  E.persAdd(w, s, { '감정': 12, '신중': 31, o: -60 }); assert.deepEqual(s.player.pers, { e: 12, b: -31, h: 0, o: -50 });
+  assert.equal(E.persLevel(w, s, 'e'), 1); assert.equal(E.persLevel(w, s, 'b'), -2); assert.equal(E.persLevel(w, s, 'h'), 0); assert.equal(E.persLevel(w, s, 'o'), -2);
+  const r = E.applyPers(w, s, '이성+ 이성+ 대담+ 없는축+'); assert.deepEqual(r.state.player.pers, { e: 9, b: -28, h: 0, o: -50 }); assert.deepEqual(r.changed, { e: -3, b: 3 });
+  const back = C.unpack(w, C.pack(w, r.state)); assert.deepEqual(back.player.pers, r.state.player.pers);
 });
 
 test('팔찌 전지: 시간·기능으로 줄고, 교체하면 새로, 0 뒤 1분이면 사망, 상태 코드에 남음', () => {

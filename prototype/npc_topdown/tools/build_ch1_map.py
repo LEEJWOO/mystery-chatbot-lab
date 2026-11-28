@@ -24,6 +24,10 @@ if __name__ == '__main__':
               'facts': [], 'events': {}, 'markers': [], 'items': [], 'notices': [], 'slots': [], 'branches': [], 'scenes': [],
               'trials': [], 'cases': [], 'debugTalk': [], 'onComplete': [], 'debugFlags': ['secret_linen', 'secret_wine', 'court_open', 'court_warn1', 'court_warn2', 'court_over', 'ladder_gone'],
               'device': {'cellSeconds': 43200, 'cells': 8, 'graceSeconds': 60, 'cost': {'photo': 300, 'callMin': 600, 'locate': 10800}}})
+    # 플레이어 성향 4축(왼쪽 극 = +, 시험 표시 연노랑 / 오른쪽 극 = −, 연두). 정직↔기만은 이름 미정(가칭).
+    w['pers'] = {'axes': [{'id': 'e', 'l': '감정', 'r': '이성'}, {'id': 'b', 'l': '대담', 'r': '신중'},
+                          {'id': 'h', 'l': '정직', 'r': '기만'}, {'id': 'o', 'l': '자유', 'r': '질서'}],
+                 'max': 50, 'tiers': [10, 30], 'aiStep': 3}
     w['flagNames'] = sorted(set((base.get('flagNames') or []) + ['secret_linen', 'secret_wine', 'court_open', 'court_warn1', 'court_warn2', 'court_over', 'ladder_gone']))
     def center(name):
         a = next(a for a in areas if a['name'] == name); return [(a['x0'] + a['x1']) // 2, (a['y0'] + a['y1']) // 2 + 1]

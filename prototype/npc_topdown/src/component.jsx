@@ -89,6 +89,13 @@ const AV = {
   oc: [['남색', '#2f3f5f'], ['먹색', '#3a3a3a'], ['베이지', '#e3dccd'], ['와인', '#7a2f3a'], ['초록', '#3f6a4f'], ['흰색', '#f2f2f2'], ['파랑', '#4a6ab0'], ['겨자', '#c48a3a']],
   ac: ['없음', '둥근 안경', '각진 안경', '머리핀', '리본', '귀걸이'],
 };
+// 체크인 문진(첫 체크인에만): 답마다 그 축으로 한 단계(15점) 기운 채 시작한다. 0 = '글쎄요'.
+const TR_CK_Q = [
+  { ax: 'e', q: '두 손님이 언성을 높이며 다투고 있습니다. 귀하께서는…', o: [['상한 쪽의 마음부터 살핀다', 1], ['누구 말이 맞는지부터 따진다', -1]] },
+  { ax: 'b', q: '잠긴 문 너머에서 이상한 소리가 납니다.', o: [['직접 문을 열어 본다', 1], ['사람을 불러 함께 확인한다', -1]] },
+  { ax: 'h', q: '모두를 안심시키려면 작은 거짓말이 필요한 상황입니다.', o: [['그래도 있는 그대로 말한다', 1], ['필요하다면 연기한다', -1]] },
+  { ax: 'o', q: '호텔 규칙 가운데 하나가 납득되지 않습니다.', o: [['납득이 안 되면 따르지 않는다', 1], ['이유가 있겠지, 일단 지킨다', -1]] },
+];
 const AV_DEFAULT = { g: 0, hf: 1, hb: 0, hc: 0, eye: 0, ec: 0, sk: 0, of: 0, oc: 0, ac: 0, name: '' };
 const avC = (k, i) => typeof i === 'string' ? i : (AV[k][i] || AV[k][0])[1]; // 인물 데이터는 색을 직접(#hex) 줄 수도 있다
 const avShade = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
@@ -253,6 +260,29 @@ function trCharSprite(c, animRef, movedRef, sel, bad, look) {
 
 // ---------- 관계 ----------
 const TR_REL = (TN_WORLD.rel || {}).scales || [];
+// 플레이어 성향(인격) 4축. 왼쪽 극 = +, 오른쪽 극 = −. 단계 −2~+2(크게 오른쪽 ~ 크게 왼쪽).
+const TR_PERS = (TN_WORLD.pers || {}).axes || [];
+let TR_DBGCOL = false; // 시험용: 관계·성향 때문에 바뀐 대사를 색으로 표시(설정 → 디버그)
+const trPersWord = (a, lv) => lv === 0 ? '치우치지 않음' : (Math.abs(lv) > 1 ? '크게 ' : '') + (lv > 0 ? a.l : a.r) + ' 쪽';
+// 성향 조건 한 개: '감정'(감정 쪽 1단계 이상) · '감정!'(2단계) · 'e+' 'e++' 'e-' 'e--' 'e0'(치우치지 않음)
+function trLeanOk(st, tok) {
+  const m = /^([a-z])(\+\+|\+|--|-|0)$/.exec(tok);
+  if (m) { const lv = TroemereiNPC.persLevel(TN_WORLD, st, m[1]), need = { '++': 2, '+': 1, '-': -1, '--': -2, '0': 0 }[m[2]]; return need === 0 ? lv === 0 : need > 0 ? lv >= need : lv <= need; }
+  const strong = /!$/.test(tok), nm = tok.replace(/!$/, ''), a = TR_PERS.find(x => x.l === nm || x.r === nm); if (!a) return false;
+  return (nm === a.l ? 1 : -1) * TroemereiNPC.persLevel(TN_WORLD, st, a.id) >= (strong ? 2 : 1);
+}
+// 시험용 색 표시: 이 조건이 무엇 때문에 맞았나 → lo(관계 1·2단계, 분홍) hi(4·5단계, 하늘) y(성향 왼쪽 극, 연노랑) g(오른쪽 극, 연두)
+function trCondTag(c, st, who) {
+  if (!c) return '';
+  if (c.lean) { const t = String([].concat(c.lean)[0]), m = /^([a-z])([+-])/.exec(t), a = m ? TR_PERS.find(x => x.id === m[1]) : TR_PERS.find(x => x.l === t.replace(/!$/, '') || x.r === t.replace(/!$/, ''));
+    if (!a) return ''; const left = m ? m[2] === '+' : a.l === t.replace(/!$/, ''); return (left ? 'y' : 'g') + ':' + (left ? a.l : a.r); }
+  if (c.rel) for (const sc in c.rel) { if (sc === 'who') continue; const r = c.rel[sc], [a, b] = Array.isArray(r) ? r : [r, 99], S = TR_REL.find(x => x.id === sc), lv = st ? TroemereiNPC.relLevel(TN_WORLD, st, c.rel.who || who, sc) : 0, lab = (S ? S.name : sc) + ' ' + lv;
+    if (a >= 4) return 'hi:' + lab; if (b <= 2) return 'lo:' + lab; }
+  return '';
+}
+// 시험용 표식(대사창 왼쪽 세로선 + 작은 글자): '종류:이유'
+const trDbgCls = tag => TR_DBGCOL && tag ? ' dbg-' + tag.split(':')[0] : '';
+const trDbgChip = tag => TR_DBGCOL && tag ? <i className={'tr-dbgchip dbg-' + tag.split(':')[0]}>{tag.split(':')[1]}</i> : null;
 const trRelHidden = st => !!(st && st.flags && st.flags[TN_WORLD.realityFlag || 'true_route']); // 진엔딩 루트에서는 관계를 보여 주지 않는다
 const trRelName = id => (TR_REL.find(x => x.id === id) || { name: id }).name;
 // '신뢰 보통 · 애정 호감' (그 인물에게 있는 척도만)
@@ -260,6 +290,13 @@ function trRelLine(st, id) {
   return TR_REL.map(sc => { const lv = TroemereiNPC.relLevel(TN_WORLD, st, id, sc.id); return lv ? sc.name + ' ' + sc.levels[lv - 1] : ''; }).filter(Boolean).join(' · ');
 }
 // 시험용 표시: 단계 칸
+// 성향 막대: 왼쪽 극 ← ● → 오른쪽 극, 단계 이름. onPers가 있으면 시험용 ± 버튼.
+function trPersBars(st, onPers) {
+  const M = (TN_WORLD.pers || {}).max || 50;
+  return TR_PERS.map(a => { const v = ((st.player.pers || {})[a.id]) | 0, lv = TroemereiNPC.persLevel(TN_WORLD, st, a.id);
+    return <div key={a.id} className="tr-persrow"><span className="l">{a.l}</span><span className="bar"><i style={{ left: (50 - v / M * 50) + '%' }} /></span><span className="r">{a.r}</span>
+      <em>{trPersWord(a, lv)}{onPers ? <span className="tr-relrow" style={{ display: 'inline-flex', marginLeft: 4 }}><button onClick={() => onPers(a.id, 10)}>◀</button><button onClick={() => onPers(a.id, -10)}>▶</button></span> : null}</em></div>; });
+}
 function trRelBars(st, id, onRel) {
   if (!onRel && trRelHidden(st)) return null;
   return TR_REL.map(sc => { const lv = TroemereiNPC.relLevel(TN_WORLD, st, id, sc.id); if (!lv) return null;
@@ -309,6 +346,7 @@ function trCond(st, c, who) {
   if (c.scene && (p.scenes || {})[c.scene] === undefined) return false;
   if (c.item && (p.items || {})[c.item] === undefined) return false;
   if (c.flag && !st.flags[c.flag]) return false;
+  if (c.lean && ![].concat(c.lean).every(t => trLeanOk(st, t))) return false; // 플레이어 성향
   return true;
 }
 // 그 인물이 지금 플레이어와 같은 방에 있는가(집합 장면에서 아직 안 온 사람은 말하지 않는다)
@@ -322,7 +360,7 @@ function trFill(st, o) {
 function trLineOf(st, x) {
   if (typeof x === 'string') { const L = TroemereiTalk.parse(x)[0] || { text: x, narration: true }; return { who: L.narration ? '' : trIdByName(L.speaker), name: L.speaker, face: L.expression, pose: L.pose || '', text: L.text }; }
   const alt = (x.alt || []).find(a => trCond(st, a.if, x.who));
-  return { ...x, ...(alt || {}), alt: undefined, if: undefined };
+  return { ...x, ...(alt || {}), alt: undefined, if: undefined, _c: trCondTag(alt ? alt.if : x.if, st, x.who) };
 }
 // 강조 표기: [[강조]] 붉게·굵게, <<크게>> 크고 금빛, ((속삭임)) 작고 흐리게
 function trSegs(t) {
@@ -453,7 +491,7 @@ function trActorStub(id, face, pose) {
 }
 
 // AI 출력: <Troemerei s='상태코드' d='이름:대사|*서술' />  (자유 행동 P에만 t='초', 사건 코드는 e='…', 대화 상대의 마음 변화는 r='t+1')
-function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
+function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: pTag = '' }) {
   const parsed = useMemo(() => TroemereiTalk.parse(d), [d]), lines = useMemo(() => TroemereiTalk.paginate(parsed), [parsed]);
   const free = !!String(f).trim();
   const [boot] = useState(() => {
@@ -467,6 +505,9 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
       if (e) { const r = TroemereiNPC.applyEvent(TN_WORLD, base, e); base = r.state; ev = { code: String(e), accepted: r.accepted, reason: r.reason }; }
       // 마음 변화(r): 대화(T·I)·반론(R) 상대에게만, 척도마다 ±1단계까지
       let rc = null; if (r && base.pend && ['T', 'I', 'R'].includes(base.pk)) { const x = TroemereiNPC.applyRel(TN_WORLD, base, base.pend, r); base = x.state; if (Object.keys(x.changed).length) rc = { id: base.pend, changed: x.changed }; }
+      // 성향 변화(p): 플레이어가 말이나 행동을 보낸 응답에만(T·I·R·P·A), 축마다 한 번에 조금씩
+      let pcg = null; if (pTag && ['T', 'I', 'R', 'P', 'A'].includes(base.pk)) { const x = TroemereiNPC.applyPers(TN_WORLD, base, pTag); base = x.state; if (Object.keys(x.changed).length) pcg = x.changed; }
+      if (pcg) rc = { ...(rc || {}), pers: pcg };
       // 재판 반론(R)의 응답: 사건 코드가 인정되면 다음 단계(applyEvent가 처리), 아니면 재판 체력 -1. 재판 중에는 시간이 흐르지 않는다.
       if (base.pk === 'R') {
         let tres = 'ok';
@@ -500,6 +541,8 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
   const [sheet, setSheet] = useState('');
   // 체크인(외형 고르기): 새 게임 첫 화면, 또는 설정에서 다시 열기. AI 호출 없음.
   const [ck, setCk] = useState(null), [ckTick, setCkTick] = useState(0);
+  const [ckPg, setCkPg] = useState(0), [ckAns, setCkAns] = useState({}), [ckSig, setCkSig] = useState([]), [ckFx, setCkFx] = useState(''); // 체크인: 쪽·문진 답·서명 획·입장 연출
+  const [dbgCol, setDbgCol] = useState(false); TR_DBGCOL = dbgCol;
   const ckShow = !!(state && !state.trial && (ck || (!state.player.look && !state.revision)));
   useEffect(() => { if (!ckShow) return; const h = setInterval(() => setCkTick(v => v + 1), 140); return () => clearInterval(h); }, [ckShow]);
   const [drop, setDrop] = useState(false);
@@ -510,7 +553,8 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
     if (!boot.base) return '';
     if (free) return '화면 밖 대화 · ' + trHM(boot.base.clock) + ' 시점에서 이어집니다';
     if (boot.ev && boot.ev.accepted) return (boot.base.logs.slice(-1)[0] || {}).text || '';
-    if (boot.rc && !trRelHidden(boot.base)) return trNpc(boot.rc.id).name + ' · ' + Object.entries(boot.rc.changed).map(([sc, d2]) => trRelName(sc) + (d2 > 0 ? ' ▲' : ' ▼')).join(' ');
+    if (boot.rc && !trRelHidden(boot.base)) return [boot.rc.id ? trNpc(boot.rc.id).name + ' · ' + Object.entries(boot.rc.changed).map(([sc, d2]) => trRelName(sc) + (d2 > 0 ? ' ▲' : ' ▼')).join(' ') : '',
+      boot.rc.pers ? '성향 · ' + Object.entries(boot.rc.pers).map(([id, d2]) => { const a = TR_PERS.find(x => x.id === id); return a ? (d2 > 0 ? a.l : a.r) + ' 쪽으로' : ''; }).join(' · ') : ''].filter(Boolean).join(' / ');
     return s && !lines.length && boot.base.pk ? '응답을 반영했습니다' : '';
   });
   const [manual, setManual] = useState('');
@@ -659,7 +703,8 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
   }
   // 추리(A)·자유 행동(P): 지금 같은 방에서 보이는 사람과 그들이 하던 일(대상이 없으므로 현장 인물을 알려 준다)
   function presentLine(next) { const v = next.npcs.filter(n => trVisible(next, n)); return '함께 있는 사람: ' + (v.length ? v.map(n => trNpc(n.id).name + '(' + TroemereiNPC.describe(TN_WORLD, next, n) + ')').join(', ') : '없음'); }
-  function meLine(next) { const L = next.player.look; return L ? '나: ' + L.name + ' (' + AV.g[L.g] + ')' : ''; }
+  function meLine(next) { const L = next.player.look; if (!L) return ''; const pl = TR_PERS.map(a => { const lv = TroemereiNPC.persLevel(TN_WORLD, next, a.id); return lv ? trPersWord(a, lv) : ''; }).filter(Boolean);
+    return '나: ' + L.name + ' (' + AV.g[L.g] + ')' + (pl.length ? ' · 성향: ' + pl.join(', ') : ''); }
   function evidLine(next) { const it = (TN_WORLD.items || []).filter(x => (next.player.items || {})[x.id] !== undefined); return it.length ? '내 증거: ' + it.map(x => x.name).join(', ') : ''; }
   // A·P: 현장 인물마다 관계와 최근 기억(코드). 반응할 사람이 아는 것만 넘긴다.
   function presentCtx(next) { return next.npcs.filter(n => trVisible(next, n)).flatMap(n => npcContext(next, n.id).slice(1)); }
@@ -799,7 +844,14 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
       ? <button key={i} className={'ck-sw' + (L[k] === i ? ' on' : '')} style={{ background: o[1] }} title={o[0]} onClick={() => set(k, i)} />
       : <button key={i} className={'ck-opt' + (L[k] === i ? ' on' : '')} onClick={() => set(k, i)}>{o}</button>)}</div></div>;
     const sec = (en, ko) => <div className="ck-sec"><span>{en}</span><b>{ko}</b></div>;
-    const done = () => { const look = { ...L, name: String(L.name || '').trim().slice(0, 12) || '손님' }; setState(v => { const x = TroemereiNPC.clone(v); x.player.look = look; x.revision++; return x; }); setCk(null); setToast(look.name + ' 님, 체크인을 마쳤습니다.'); };
+    // 체크인 문서: 첫 체크인은 투숙객·용모 → 복장 → 성향 문진 → 서약·서명(4쪽), 프런트에서 고칠 때는 앞 2쪽만.
+    const first = !state.player.look, pages = first && TR_PERS.length ? 4 : 2, pg = Math.min(ckPg, pages - 1), last = pg === pages - 1;
+    const signed = !first || ckSig.reduce((n, st) => n + st.length, 0) >= 8;
+    const done = () => { if (!signed || ckFx) return; const look = { ...L, name: String(L.name || '').trim().slice(0, 12) || '손님' };
+      const apply = v => { const x = TroemereiNPC.clone(v); x.player.look = look; if (first) { const d = {}; for (const q of TR_CK_Q) if (ckAns[q.ax]) d[q.ax] = ckAns[q.ax] * 15; TroemereiNPC.persAdd(TN_WORLD, x, d); } x.revision++; return x; };
+      const end = () => { setState(apply); setCk(null); setCkPg(0); setCkSig([]); setCkFx(''); setToast(look.name + ' 님, 체크인을 마쳤습니다.'); };
+      if (first) { setCkFx(look.name); setTimeout(end, 2800); } else end(); };
+    const sigPt = e => { const r = e.currentTarget.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 160 / r.width), Math.round((e.clientY - r.top) * 52 / r.height)]; };
     const corner = r => <svg key={r} className={'ck-corner c' + r} viewBox="0 0 40 40" aria-hidden="true"><path d="M2 38 L2 8 Q2 2 8 2 L38 2" /><path d="M7 38 L7 12 Q7 7 12 7 L38 7" /><path d="M12 12 q6 0 6 6 q-6 0 -6 -6 Z" /></svg>;
     return <div className="tr-out" ref={outRef} style={{ height: TR_H * scale }}><style>{TN_CSS}</style>
       <div className="tr-card tr-ck" style={{ transform: `scale(${scale})` }}>
@@ -816,28 +868,48 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
           <div className="ck-no"><span>No.</span><b>{String(1 + ((state.rng || 0) % 9000)).padStart(4, '0')}</b><i>DAY 1 · {TroemereiNPC.clock(state.clock).slice(0, 5)}</i></div>
         </div>
         <div className="ck-rule"><i /></div>
-        <div className="ck-view">
+        {pg < 2 ? <div className="ck-view">
           <div className="ck-frame"><div className="ck-frame-in">{TR_A.parts ? trAvatarImg(L, .64, { left: -21, top: -32 }) : trAvatar(L, { position: 'absolute', left: -14, top: -4, width: 150, height: 225 })}</div>
             <svg className="ck-arch" viewBox="0 0 124 170" aria-hidden="true"><path d="M4 168 L4 62 Q4 4 62 4 Q120 4 120 62 L120 168 Z" /><path d="M10 162 L10 64 Q10 10 62 10 Q114 10 114 64 L114 162 Z" /></svg></div>
           <div className="ck-side"><div className="ck-cap">PREVIEW · 미리보기</div>
             <div className="ck-stage"><div className="ck-ped" /><div className="ck-px">{A ? trAvatarPx(L, col, { left: 0, bottom: 0, transform: 'scale(1.5)', transformOrigin: 'left bottom' }) : null}</div></div>
             <div className="ck-cap">WALKING · 걸음</div><div className="ck-note">그림은 임시입니다</div></div>
-        </div>
+        </div> : null}
         <div className="ck-form">
-          {sec('GUEST', '투숙객')}
-          <div className="ck-row"><label><i>NAME</i>성함</label><input value={L.name || ''} maxLength={12} placeholder="이름을 적어 주십시오" onChange={e => set('name', e.target.value)} /></div>
-          {chips('g', '성별', 'SEX')}
-          {sec('APPEARANCE', '용모')}
-          {chips('hf', '앞머리', 'FRINGE')}{chips('hb', '뒷머리', 'HAIR')}{chips('hc', '머리색', 'COLOR')}{chips('eye', '눈', 'EYES')}{chips('ec', '눈동자', 'IRIS')}{chips('sk', '피부', 'SKIN')}
-          {sec('ATTIRE', '복장')}
-          {chips('of', '옷', 'DRESS')}{chips('oc', '옷 색', 'TONE')}{chips('ac', '장신구', 'ACCENT')}
-          <div className="ck-terms">※ 기재하신 사항은 체크인 후에도 프런트(설정)에서 고치실 수 있습니다.</div>
+          {pg === 0 ? <>{sec('GUEST', '투숙객')}
+            <div className="ck-row"><label><i>NAME</i>성함</label><input value={L.name || ''} maxLength={12} placeholder="이름을 적어 주십시오" onChange={e => set('name', e.target.value)} /></div>
+            {chips('g', '성별', 'SEX')}
+            {sec('APPEARANCE', '용모')}
+            {chips('hf', '앞머리', 'FRINGE')}{chips('hb', '뒷머리', 'HAIR')}{chips('hc', '머리색', 'COLOR')}{chips('eye', '눈', 'EYES')}{chips('ec', '눈동자', 'IRIS')}{chips('sk', '피부', 'SKIN')}</> : null}
+          {pg === 1 ? <>{sec('ATTIRE', '복장')}
+            {chips('of', '옷', 'DRESS')}{chips('oc', '옷 색', 'TONE')}{chips('ac', '장신구', 'ACCENT')}
+            <div className="ck-terms">※ 용모·복장은 체크인 후에도 프런트(설정)에서 고치실 수 있습니다.</div></> : null}
+          {pg === 2 ? <>{sec('TEMPERAMENT', '성향 문진')}
+            <div className="ck-terms" style={{ marginTop: 2 }}>※ 편하신 대로 답해 주십시오. 답에 따라 처음 성향이 정해지며, 이후 언행에 따라 달라집니다.</div>
+            {TR_CK_Q.map((q, qi) => <div key={q.ax} className="ck-q"><div className="ck-qt"><i>Q{qi + 1}.</i> {q.q}</div><div className="ck-qo">{[...q.o, ['글쎄요', 0]].map(([t, v]) =>
+              <button key={t} className={'ck-opt' + ((ckAns[q.ax] || 0) === v && (v !== 0 || ckAns[q.ax] !== undefined) ? ' on' : '')} onClick={() => setCkAns(o => ({ ...o, [q.ax]: v }))}>{t}</button>)}</div></div>)}</> : null}
+          {pg === 3 ? <>{sec('DECLARATION', '서약')}
+            <div className="ck-decl"><div><i>성함</i><b>{String(L.name || '').trim() || '손님'}</b></div><div><i>성별</i><b>{AV.g[L.g]}</b></div><div><i>입실</i><b>DAY 1 · {TroemereiNPC.clock(state.clock).slice(0, 5)}</b></div></div>
+            {TR_PERS.length ? <div className="ck-lean"><div className="ck-qt"><i>성향</i> 문진에 따른 처음 경향입니다. 고치셔도 됩니다.</div>{TR_PERS.map(a => <div key={a.id} className="ck-qo">{[[a.l + ' 쪽', 1], ['치우치지 않음', 0], [a.r + ' 쪽', -1]].map(([t, v]) =>
+              <button key={t} className={'ck-opt' + ((ckAns[a.id] || 0) === v ? ' on' : '')} onClick={() => setCkAns(o => ({ ...o, [a.id]: v }))}>{t}</button>)}</div>)}</div> : null}
+            <div className="ck-oath">본인은 위에 기재한 사항이 사실임을 확인하며, 호텔 레브리의 숙박 규정과 안내에 따를 것을 서약합니다. 숙박 중 지급되는 팔찌는 체크아웃할 때까지 풀지 않겠습니다.</div>
+            <div className="ck-terms">※ 오른쪽 아래 서명란에 손가락이나 마우스로 서명해 주십시오.</div></> : null}
         </div>
         <div className="ck-foot">
-          <div className="ck-sign"><span>SIGNATURE · 서명</span><b>{String(L.name || '').trim() || '\u00a0'}</b></div>
-          {state.player.look ? <button className="ck-cancel" onClick={() => setCk(null)}>취소</button> : null}
-          <button className="ck-seal" onClick={done}><b>R</b><span>체크인</span></button>
+          {last ? (first ? <div className="ck-sign"><span>SIGNATURE · 서명{ckSig.length ? <u onClick={() => setCkSig([])}> 지우기</u> : null}</span>
+            <svg className="ck-sigpad" viewBox="0 0 160 52" style={{ touchAction: 'none' }} onPointerDown={e => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { } const q = sigPt(e); setCkSig(v => [...v, [q]]); }}
+              onPointerMove={e => { if (!e.buttons && e.pointerType !== 'touch') return; const q = sigPt(e); setCkSig(v => { if (!v.length) return v; const c = v.slice(); c[c.length - 1] = [...c[c.length - 1], q]; return c; }); }}>
+              {!ckSig.length ? <text x="80" y="32" textAnchor="middle" className="ck-sigph">여기에 서명</text> : null}
+              {ckSig.map((st, i) => <polyline key={i} points={st.map(q => q.join(',')).join(' ')} />)}</svg></div>
+            : <div className="ck-sign"><span>SIGNATURE · 서명</span><b>{String(L.name || '').trim() || '\u00a0'}</b></div>)
+            : <div className="ck-pager"><b>{pg + 1} / {pages}</b><span>{['투숙객·용모', '복장', '성향 문진', '서약·서명'][pg]}</span></div>}
+          {pg > 0 ? <button className="ck-cancel" onClick={() => setCkPg(pg - 1)}>‹ 이전</button> : !first ? <button className="ck-cancel" onClick={() => { setCk(null); setCkPg(0); }}>취소</button> : null}
+          {last ? <button className={'ck-seal' + (signed ? '' : ' off')} onClick={done}><b>R</b><span>{first ? '체크인' : '고치기'}</span></button>
+            : <button className="ck-next" onClick={() => setCkPg(pg + 1)}>다음 ›</button>}
         </div>
+        {ckFx ? <div className="ck-fx"><div className="ck-fx-stamp">CHECKED IN</div>
+          <svg className="ck-fx-key" viewBox="0 0 120 76" aria-hidden="true"><rect x="2" y="2" width="116" height="72" rx="8" /><text x="14" y="26">HOTEL RÊVERIE</text><text x="14" y="58" className="k">GUEST KEY</text><circle cx="96" cy="50" r="10" /></svg>
+          <div className="ck-fx-wel">호텔 레브리에 오신 것을 환영합니다<b>{ckFx} 님</b></div></div> : null}
       </div></div>;
   }
   // ---------- 논스톱 증언(엇갈린 증언) ----------
@@ -884,7 +956,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
     return <div className="tr-ns" ref={nsBox}>
       <div className="tr-ns-top"><b>NONSTOP</b><span>{ph.title}</span><button onClick={() => setG(o => ({ pause: !o.pause }))}>{g.pause ? '▶ 계속' : 'Ⅱ 멈춤'}</button></div>
       <div className="tr-ns-guide">{ph.guide}</div>
-      <div key={li} className={'tr-ns-say' + (li % 2 ? ' alt' : '')}><b style={{ color: c.color }}>{c.name}</b><div className="tr-ns-text">{text}</div></div>
+      <div key={li} className={'tr-ns-say' + (li % 2 ? ' alt' : '')}><b style={{ color: c.color }}>{c.name}</b><div className={'tr-ns-text' + trDbgCls(trLineOf(state, ph.lines[li])._c)}>{trDbgChip(trLineOf(state, ph.lines[li])._c)}{text}</div></div>
       <div className="tr-ns-dots">{ph.lines.map((L, i) => <i key={i} className={i === li ? 'on' : ''} onClick={() => setG({ li: i, sh: 0 })}>{trNpc(L.who).name}</i>)}</div>
       <div className="tr-ns-gun" ref={nsGun}>
         {ph.absorb ? <div className="tr-ns-mode"><button className={mode === 'fire' ? 'on' : ''} onClick={() => setG({ mode: 'fire', hint: '' })}>발사</button><button className={mode === 'take' ? 'on take' : ''} onClick={() => setG({ mode: 'take', hint: '빛나는 구절을 눌러 회수한다' })}>회수</button></div> : null}
@@ -905,6 +977,19 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
   function trChoice(ph) {
     const g = tv.g || {}, M = g.miss, me = state.player.look ? state.player.look.name : '나';
     const say = L => { const c = L.who === 'me' ? { name: me, color: '#3a6a8a' } : L.who === 'host' ? { name: TR_HOST.name, color: '#e9c98c' } : trNpc(L.who); return <div className="tr-chs-say">{L.who && L.who !== 'me' && L.who !== 'host' ? <div className="tr-tpor sm">{trPortrait(L.who, 44, 54)}</div> : null}<div><b style={{ color: c.color }}>{c.name}</b><div className="tr-ttext">{trTyped(trSegs(String(L.text)), 999)}</div></div></div>; };
+    if (ph.free) {
+      const R = g.reply !== undefined ? trLineOf(state, ph.options[g.sel].reply || { who: 'me', text: '' }) : null;
+      const choose = (o, i) => { if (g.reply !== undefined) return; setState(v => { const x = TroemereiNPC.clone(v); TroemereiNPC.persAdd(TN_WORLD, x, o.pers); TroemereiNPC.relAdd(TN_WORLD, x, o.relWho, o.rel); return x; }); setTv(v => ({ ...v, g: { ...v.g, sel: i, reply: 1 } }));
+        const pw = Object.entries(o.pers || {}).map(([k, d2]) => { const a = TR_PERS.find(x => x.id === k || x.l === k || x.r === k); if (!a) return ''; const left = (k === a.r ? -1 : 1) * d2 > 0; return (left ? a.l : a.r) + ' 쪽으로'; }).filter(Boolean); if (pw.length && !trRelHidden(state)) setToast('성향 · ' + pw.join(' · ')); };
+      return <div className="tr-debate tr-chs">
+        <div className="tr-dv-head"><b>{ph.title || '선택'}</b><span>{ph.guide || '어느 쪽을 골라도 이야기는 이어진다'}</span></div>
+        {(ph.show || []).length ? <div className="tr-chs-show">{ph.show.map((L, i) => <div key={i}>{say(trLineOf(state, L))}</div>)}</div> : null}
+        <div className="tr-chs-q">{ph.question}</div>
+        <div className="tr-chs-opts">{ph.options.map((o, i) => <button key={i} disabled={g.reply !== undefined && g.sel !== i} className={'tr-tbtn' + (g.sel === i ? ' gold' : '')} onClick={() => choose(o, i)}>{o.t}</button>)}</div>
+        {R && R.text ? <div className="tr-chs-miss" key="r">{say(R)}</div> : null}
+        {g.reply !== undefined ? <button className="tr-tbtn gold" onClick={trialNext}>계속</button> : null}
+      </div>;
+    }
     const pick = (o, i) => { if (tv.fx) return; if (o.ok) { setTv(v => ({ ...v, g: { ...v.g, miss: null, sel: i } })); trialRight(ph.okLabel || '그거다', 1300); }
       else { setTv(v => ({ ...v, g: { ...v.g, miss: o.miss || null, sel: i } })); trialWrong(); } };
     return <div className="tr-debate tr-chs">
@@ -1071,7 +1156,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
     if (sent) body = <div className="tr-tcard"><div className="tr-mut">반론을 전달했습니다. 상대의 대답이 새 화면에서 이어집니다.</div></div>;
     else if (cur) body = <div className="tr-tbox2" data-adv="1" onClick={tapLine}>
       <div className="tr-name"><b style={{ color: cur.who && cur.who !== 'host' && cur.who !== 'me' ? trNpc(cur.who).color : '#e9c98c' }}>{cur.who === 'host' ? TR_HOST.name : cur.who === 'me' ? '나' : cur.who ? (cur.name || trNpc(cur.who).name) : ''}</b><span>{tv.idx + 1}/{total}{done ? ' ▼' : ''}</span></div>
-      <div className={'tr-ttext' + (cur.who ? '' : ' narr')}>{trTyped(segs, tv.shown)}</div></div>;
+      <div className={'tr-ttext' + (cur.who ? '' : ' narr') + trDbgCls(cur._c)}>{trDbgChip(cur._c)}{trTyped(segs, tv.shown)}</div></div>;
     else if (ph.type === 'trans') {
       const k = issues.findIndex(x => x.id === ph.issue);
       body = <div className="tr-trans" onClick={trialNext}><div className="tr-trans-n">{ph.text}</div><div className="tr-trans-q">{(issues[k] || {}).q}</div><div className="tr-mut">눌러서 계속</div></div>;
@@ -1337,7 +1422,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
         <div className="tr-menu-g"><button onClick={() => menuDo('LOOK')}>관찰 0초</button><button onClick={() => menuDo('SEARCH')}>조사</button><button onClick={() => menuDo('GO')}>여기로 이동</button><button onClick={() => setMenu(null)}>닫기</button></div></div> : null}
       {sent ? <div className="tr-preview" style={{ left: 112 }}>전달했습니다. 새 화면에서 이어집니다.</div> : null}
       {gal ? trGallery(gal, setGal, badImg, setBadImg) : null}
-      {sheet ? trSheet({ onDev: d => { setState(v => { let x = TroemereiNPC.dispatch(TN_WORLD, v, { type: 'DEVICE', ...d }); if (d.op === 'swap') x = TroemereiNPC.advance(TN_WORLD, x, 60); return x; }); }, onDbg: (fn, msg) => { setState(v => { const x = TroemereiNPC.clone(v); fn(x); return x; }); if (msg) setToast(msg); }, onGal: () => { setGal({ id: TN_WORLD.npcs[0].id, pose: 'default', face: '기본' }); setSheet(''); }, onLook: () => { setCk(state.player.look || AV_DEFAULT); setSheet(''); }, onRel: (id, sc, d2) => setState(v => { const x = TroemereiNPC.clone(v); TroemereiNPC.relAdd(TN_WORLD, x, id, { [sc]: d2 }); return x; }), ev: boot.ev, heard: heardRef.current || (k ? { raw: String(k), accepted: [], rejected: [], wait: true } : null), free, tab: sheet, setTab: setSheet, state, debug, setDebug, busy, rest: { h: restH, setH: setRestH, mi: restM, setMi: setRestM }, onSkip: skipTo, onTrial: code => { setState(TroemereiNPC.startTrial(TN_WORLD, state, code)); setSheet(''); setTv({ reply: false, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: '', voted: false, g: {} }); }, onTrialAt: (code, n) => { let x = TroemereiNPC.startTrial(TN_WORLD, state, code); for (let i = 0; i < n; i++) x = TroemereiNPC.trialStep(TN_WORLD, x, 'NEXT'); setState(x); setSheet(''); setTv({ reply: false, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: '', voted: false, g: {} }); }, onUnstuck: () => { const n = TroemereiNPC.dispatch(TN_WORLD, state, { type: 'UNSTUCK' }); setState(n); setSheet(''); setToast((n.logs[n.logs.length - 1] || {}).text || ''); }, pick, setPick,
+      {sheet ? trSheet({ onDev: d => { setState(v => { let x = TroemereiNPC.dispatch(TN_WORLD, v, { type: 'DEVICE', ...d }); if (d.op === 'swap') x = TroemereiNPC.advance(TN_WORLD, x, 60); return x; }); }, onDbg: (fn, msg) => { setState(v => { const x = TroemereiNPC.clone(v); fn(x); return x; }); if (msg) setToast(msg); }, onGal: () => { setGal({ id: TN_WORLD.npcs[0].id, pose: 'default', face: '기본' }); setSheet(''); }, onLook: () => { setCk(state.player.look || AV_DEFAULT); setSheet(''); }, onRel: (id, sc, d2) => setState(v => { const x = TroemereiNPC.clone(v); TroemereiNPC.relAdd(TN_WORLD, x, id, { [sc]: d2 }); return x; }), onPers: (id, d2) => setState(v => { const x = TroemereiNPC.clone(v); TroemereiNPC.persAdd(TN_WORLD, x, { [id]: d2 }); return x; }), dbgCol, setDbgCol, ev: boot.ev, heard: heardRef.current || (k ? { raw: String(k), accepted: [], rejected: [], wait: true } : null), free, tab: sheet, setTab: setSheet, state, debug, setDebug, busy, rest: { h: restH, setH: setRestH, mi: restM, setMi: setRestM }, onSkip: skipTo, onTrial: code => { setState(TroemereiNPC.startTrial(TN_WORLD, state, code)); setSheet(''); setTv({ reply: false, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: '', voted: false, g: {} }); }, onTrialAt: (code, n) => { let x = TroemereiNPC.startTrial(TN_WORLD, state, code); for (let i = 0; i < n; i++) x = TroemereiNPC.trialStep(TN_WORLD, x, 'NEXT'); setState(x); setSheet(''); setTv({ reply: false, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: '', voted: false, g: {} }); }, onUnstuck: () => { const n = TroemereiNPC.dispatch(TN_WORLD, state, { type: 'UNSTUCK' }); setState(n); setSheet(''); setToast((n.logs[n.logs.length - 1] || {}).text || ''); }, pick, setPick,
         onWait: sec => { act({ type: 'WAIT', seconds: sec }); setSheet(''); }, codeText, setCodeText,
         onRestore: () => { try { const v = TroemereiCodec.unpack(TN_WORLD, codeText.trim()); setState(TroemereiNPC.applyTalk(TN_WORLD, v, 0)); setSheet(''); setToast('상태 코드를 복원했습니다'); } catch (e) { setToast('복원 실패: ' + e.message); } },
         onFree: () => { setSheet('free'); setText(''); }, text, setText, send, sent }) : null}
@@ -1528,7 +1613,7 @@ function trDevice(state, busy, onDev, pick, setPick) {
     <div className="tr-mut">통화는 사건 대본이 정해진 뒤 연결한다.</div>
   </div>;
 }
-function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, debug, setDebug, busy, onSkip, onUnstuck, onTrial, onTrialAt, onRel, onLook, pick, setPick, rest, onWait, codeText, setCodeText, onRestore, onFree, text, setText, send, sent }) {
+function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, debug, setDebug, busy, onSkip, onUnstuck, onTrial, onTrialAt, onRel, onPers, dbgCol, setDbgCol, onLook, pick, setPick, rest, onWait, codeText, setCodeText, onRestore, onFree, text, setText, send, sent }) {
   const tabs = [...(TN_WORLD.device ? [['dev', '팔찌']] : []), ...((TN_WORLD.map.levels || []).length > 1 ? [['map', '지도']] : []), ['note', '수첩'], ['scene', '목격'], ['item', '증거'], ['clue', '단서'], ['rest', '휴식'], ['set', '설정']];
   const mem = (state.player.mem || []).slice().reverse();
   // 메뉴 = 손목 단말(스마트폰 같은 화면). 홈에는 앱 아이콘, 앱 안에서는 ‹ 로 홈.
@@ -1558,6 +1643,8 @@ function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, deb
         <button onClick={onLook}>외형 다시 고르기(체크인 카드)</button>
         <div className="tr-mut">관계 조절(시험용 · ±10점, 20점마다 한 단계)</div>
         {TN_WORLD.npcs.map(n => <div key={n.id} className="tr-relbox"><b>{trNpc(n.id).name}</b>{trRelBars(state, n.id, onRel)}</div>)}
+        {TR_PERS.length ? <><div className="tr-mut">성향 조절(시험용 · ±10점, 10·30점에서 단계)</div>{trPersBars(state, onPers)}</> : null}
+        <label className="tr-mut"><input type="checkbox" checked={!!dbgCol} onChange={e => setDbgCol(e.target.checked)} /> 대사 분기 색 표시(시험용): <span className="dbg-lo">관계 낮음</span> · <span className="dbg-hi">관계 높음</span> · <span className="dbg-y">성향 왼쪽 극</span> · <span className="dbg-g">오른쪽 극</span></label>
         <div className="tr-mut">최근 기록</div>
         <div style={{ maxHeight: 130, overflowY: 'auto' }}>{state.logs.filter(e => debug || e.visible).slice(-20).reverse().map((e, i) => <div className="tr-row" key={i} style={{ fontSize: 12 }}><time>{trHM(e.time)}</time>{e.text}</div>)}</div>
         <label className="tr-mut"><input type="checkbox" checked={debug} onChange={e => setDebug(e.target.checked)} /> 디버그 (숨은 인물·기록 표시)</label>
@@ -1641,7 +1728,7 @@ function trNotebook(st, pick, setPick, onRel) {
       <div className="tr-slips">{(n.notes || []).map((x, i) => trNoteOpen(st, n.id, x.unlock) ? <div key={i} className="tr-slip">· {x.text}</div> : <div key={i} className="tr-slip lock"><b>? ? ?</b></div>)}</div>
     </div>;
   }
-  return <div className="tr-cards">{TN_WORLD.npcs.map(n => { const open = (n.notes || []).filter(x => trNoteOpen(st, n.id, x.unlock)).length, known = met(n);
+  return <div className="tr-cards">{TR_PERS.length && st.player.look && !trRelHidden(st) ? <div className="tr-me"><b>{st.player.look.name} · 성향</b>{trPersBars(st)}</div> : null}{TN_WORLD.npcs.map(n => { const open = (n.notes || []).filter(x => trNoteOpen(st, n.id, x.unlock)).length, known = met(n);
     return <button key={n.id} className="tr-card2" onClick={() => setPick({ note: n.id })}><div style={{ filter: known ? 'none' : 'brightness(0) opacity(.55)' }}>{trPortrait(n.id, 70, 92)}</div>
       <div style={{ flex: 1, minWidth: 0 }}><b>{known ? trNpc(n.id).name : '???'}</b><div className="tr-mut2">{known ? n.profile : '아직 만나지 못했다'}</div><div className="tr-mut2">메모 {open} / {(n.notes || []).length}</div>{known ? trRelBars(st, n.id) : null}</div></button>; })}</div>;
 }
