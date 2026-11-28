@@ -1173,6 +1173,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
           {!mini && speakerId === 'host' ? <div className={'tr-actor host' + (T.phase === 0 && tv.idx === 0 ? ' enter' : '')}><div className="tr-hspot" /><div className="tr-hspot-floor" />{trHostSil()}</div> : null}
           {split ? <div className="tr-objc"><div className="tr-objc-dim" /><div className="tr-objc-cut">{state.player.look && TR_A.parts ? trCutinImg(state.player.look, { left: 0, top: 0 }) : <div className="tr-objc-band"><div className="tr-objc-face">{trMeSil()}</div></div>}</div><b className="tr-objc-word">반론!</b><span className="tr-objc-name">{state.player.look ? state.player.look.name : '나'}</span></div> : null}
           {stageFx === 'flash' ? <div className="tr-flash" /> : null}
+          {cur && cur.cam ? <div key={cur.cam.pip ? 'pip' : 'cam' + T.phase} className={'tr-camwrap' + (cur.cam.pip ? ' pip' : '')}>{trLocateCam(cur.cam.pip ? { ...cur.cam, w: 140, h: 100, still: 1 } : { ...cur.cam, w: 344, h: 230 })}</div> : null}
           {cur && cur.cut ? <div className="tr-cutin"><div className="tr-cutband">{trPortrait(cur.who, 70, 84)}<b>{cur.cut}!</b></div></div> : null}
           {stageFx === 'crack' ? trShards() : null}
         </div>
@@ -1426,6 +1427,60 @@ function trFloorMap(x, y, id, W0) {
         <circle cx={px} cy={py} r={k * 1.6 + 3} fill="#ff3b3b" opacity=".25" className="tr-ping" /><circle cx={px} cy={py} r={Math.max(3, k * .7)} fill="#ff3b3b" stroke="#fff" strokeWidth="1" /></svg>
       <div className={'tr-fbub' + ((TR_A.sd || {})[id] ? ' sd' : '')} style={{ left: px + 8, top: py - 54 }}>{trSd(id, 42)}</div></div></div>;
 }
+// 위치 조회 결과(감시 카메라풍 SVG). 그림 파일 없이 코드로 그린다 — 지도 그림 위에 화면 틀·주사선·조준선·빨간 점.
+// o: { id, x, y, at(초) | area·day·t, w, h, still(애니메이션 없이 마지막 장면), pip(작은 창) }
+function trCamSpot(o) {
+  if (o.area) { const a = TN_WORLD.map.areas.find(v => v.name === o.area); if (a) return { x: Math.floor((a.x0 + a.x1) / 2), y: Math.floor((a.y0 + a.y1) / 2) }; }
+  return { x: o.x | 0, y: o.y | 0 };
+}
+function trLocateCam(o) {
+  const M = TN_WORLD.map, sp = trCamSpot(o), x = sp.x, y = sp.y;
+  const L = (M.levels || []).find(l => x >= l.x0 && x <= l.x1 && y >= l.y0 && y <= l.y1) || { name: '', x0: 0, y0: 0, x1: M.width - 1, y1: M.height - 1 };
+  const cols = L.x1 - L.x0 + 1, rows = L.y1 - L.y0 + 1, k = Math.min((o.w || 320) / cols, (o.h || 240) / rows), W = cols * k, H = rows * k;
+  const px = (x - L.x0 + .5) * k, py = (y - L.y0 + .5) * k, area = o.area || trArea(x, y), img = TR_A.map, nm = trNpc(o.id).name;
+  const day = o.day || (o.at != null ? Math.floor(o.at / 86400) + 1 : 1), hm = o.t || (o.at != null ? trHM(o.at) : '--:--'), s0 = o.at != null ? Math.floor(o.at % 60) : 0;
+  const cells = [];
+  if (!img) for (let yy = L.y0; yy <= L.y1; yy++) for (let xx = L.x0; xx <= L.x1; xx++) { const wall = M.rows[yy][xx] === '#', tc = trTerrain(xx, yy); if (wall && !tc) continue; const i = TroemereiNPC.areaOf(TN_WORLD, xx, yy);
+    cells.push(<rect key={xx + '-' + yy} x={(xx - L.x0) * k} y={(yy - L.y0) * k} width={k + .3} height={k + .3} fill={wall ? tc : i >= 0 ? ((M.areas[i] || {}).color || '#3a4656') : '#4a5260'} />); }
+  const sm = o.pip, f = sm ? .62 : 1, fs = sm ? 9 : 10, tw = sm ? 54 : Math.max(96, 26 + nm.length * 10), lx = px > W * .58 ? px - 12 - tw : px + 12, ly = Math.min(Math.max(py - (sm ? 26 : 30), sm ? 18 : 28), H - (sm ? 28 : 44));
+  const ss = Array.from({ length: 6 }, (_, i) => String((s0 + i) % 60).padStart(2, '0')), c = 14 * f, br = (x0, y0, dx, dy) => `M${x0 + dx * c},${y0} L${x0},${y0} L${x0},${y0 + dy * c}`;
+  const R = Math.max(26, k * 4) * f;
+  return <div className={'tr-cam' + (o.still ? ' still' : '') + (sm ? ' pip' : '')} style={{ width: W, height: H }}>
+    {img ? <div className="tr-px tr-cam-map" style={{ backgroundImage: `url(${trUrl(img.src)})`, backgroundSize: `${M.width * k}px ${M.height * k}px`, backgroundPosition: `${-L.x0 * k}px ${-L.y0 * k}px` }} />
+      : <svg className="tr-cam-map" width={W} height={H}>{cells}</svg>}
+    <svg className="tr-cam-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <defs><pattern id="trScan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".32" /></pattern>
+        <radialGradient id="trVig" cx="50%" cy="50%" r="70%"><stop offset="60%" stopColor="#000" stopOpacity="0" /><stop offset="100%" stopColor="#000" stopOpacity=".6" /></radialGradient></defs>
+      <rect width={W} height={H} fill="url(#trScan)" /><rect width={W} height={H} fill="url(#trVig)" />
+      <rect className="tr-cam-sweep" x="0" y="0" width={W} height={H * .14} fill="#9fffd0" style={{ '--H': H + 'px' }} />
+      <g stroke="#cfe" strokeWidth={1.6 * f} fill="none" opacity=".85">
+        <path d={br(6, 6, 1, 1)} /><path d={br(W - 6, 6, -1, 1)} /><path d={br(6, H - 6, 1, -1)} /><path d={br(W - 6, H - 6, -1, -1)} /></g>
+      {/* 조준선: 가장자리에서 점으로 모인다 */}
+      <g className="tr-cam-aim" stroke="#ff5a5a" strokeWidth={f} opacity=".8">
+        <line className="tr-cam-v" x1={px} y1="0" x2={px} y2={H} style={{ '--d': (W - px) + 'px' }} />
+        <line className="tr-cam-h" x1="0" y1={py} x2={W} y2={py} style={{ '--d': (H - py) + 'px' }} /></g>
+      <g className="tr-cam-ret" style={{ transformOrigin: `${px}px ${py}px` }} stroke="#ff5a5a" strokeWidth={1.4 * f} fill="none">
+        <path d={`M${px - R},${py - R + 8 * f}V${py - R}H${px - R + 8 * f}M${px + R - 8 * f},${py - R}H${px + R}V${py - R + 8 * f}M${px + R},${py + R - 8 * f}V${py + R}H${px + R - 8 * f}M${px - R + 8 * f},${py + R}H${px - R}V${py + R - 8 * f}`} /></g>
+      <g className="tr-cam-dot">
+        <circle className="tr-cam-ping" style={{ transformOrigin: `${px}px ${py}px` }} cx={px} cy={py} r={Math.max(9, k * 1.8) * f} fill="#ff3b3b" />
+        <circle className="tr-cam-ping b" style={{ transformOrigin: `${px}px ${py}px` }} cx={px} cy={py} r={Math.max(9, k * 1.8) * f} fill="#ff3b3b" />
+        <circle cx={px} cy={py} r={Math.max(3.5, k * .7) * f} fill="#ff3b3b" stroke="#fff" strokeWidth={1.2 * f} /></g>
+      <g className="tr-cam-tag" fontSize={fs} fontWeight="700">
+        <line x1={px} y1={py} x2={lx + (lx < px ? tw : 0)} y2={ly + (sm ? 10 : 14)} stroke="#ff5a5a" strokeWidth={f} />
+        <rect x={lx} y={ly} width={tw} height={sm ? 21 : 36} rx={3} fill="#120a0c" fillOpacity=".82" stroke="#ff5a5a" strokeWidth={f} />
+        {sm ? <text x={lx + 5} y={ly + 15} fill="#fff">{area}</text> : <><text x={lx + 6} y={ly + 14} fill="#ffb3b3">대상 · {nm}</text><text x={lx + 6} y={ly + 29} fill="#fff">{area}</text></>}</g>
+      <g fontSize={fs} fontWeight="700" fill="#e8fff4" style={{ fontVariantNumeric: 'tabular-nums' }}>
+        <circle className="tr-cam-rec" cx={16 * f + 4} cy={17 * f} r={3.6 * f} fill="#ff3b3b" />
+        {sm ? null : <text x={24 * f + 4} y={20 * f}>REC · 위치 조회 · {L.name}</text>}
+        {ss.map((v, i) => <text key={i} className="tr-cam-sec" style={{ animationDelay: i + 's' }} x={W - 10} y={20 * f} textAnchor="end">{day}일 {hm}:{v}</text>)}
+        <text className="tr-cam-seek" x={10 + 4 * f} y={H - 12 * f}>신호 탐색 중 ▮▮▯</text>
+        {sm ? null : <text className="tr-cam-done" x={10 + 4 * f} y={H - 12 * f} fill="#9fffd0">신호 확인 — 조회 완료</text>}</g>
+      {sm ? null : <g className="tr-cam-stamp" style={{ transformOrigin: `${W - 58}px ${H - 22}px` }}>
+        <rect x={W - 104} y={H - 36} width="92" height="22" rx="2" fill="none" stroke="#ff4d4d" strokeWidth="2" />
+        <text x={W - 58} y={H - 20} textAnchor="middle" fontSize="12" fontWeight="900" fill="#ff4d4d" letterSpacing="2">LOCATED</text></g>}
+    </svg>
+  </div>;
+}
 // 전체 지도: 층을 골라 보고, 내 위치(빨간 점)와 방 이름을 표시한다. 지도 그림이 있으면 그것을, 없으면 칸 색을 그린다.
 function TrWorldMap({ state }) {
   const M = TN_WORLD.map, LV = M.levels || [], p = state.player;
@@ -1461,7 +1516,7 @@ function trDevice(state, busy, onDev, pick, setPick) {
     <div className="tr-mut">위치 조회 (1회 −{trDur(C.locate || 10800)}){b.left < (C.locate || 10800) ? <b style={{ color: '#ffb36a' }}> · 남은 전지가 모자라다 — 새 전지로 갈아 끼우면 쓸 수 있다(남은 시간은 버려짐)</b> : null}</div>
     <div className="tr-dbgrw">{ppl.map(n => <button key={n.id} disabled={busy || b.empty} className={pick === 'loc:' + n.id ? 'on' : ''} onClick={() => setPick(pick === 'loc:' + n.id ? null : 'loc:' + n.id)}>{trNpc(n.id).name}</button>)}</div>
     {pick && pick.startsWith('loc:') ? <button className="tr-tbtn gold" disabled={busy || b.empty || b.left < (C.locate || 10800)} onClick={() => { onDev({ op: 'locate', npcId: pick.slice(4) }); setPick(null); }}>{trNpc(pick.slice(4)).name}의 위치 조회하기</button> : null}
-    {L ? <div><div className="tr-mut">마지막 조회: {trNpc(L.id).name} · {Math.floor(L.at / 86400) + 1}일 {trHM(L.at)}</div>{trFloorMap(L.x, L.y, L.id, 320)}</div> : null}
+    {L ? <div><div className="tr-mut">마지막 조회: {trNpc(L.id).name} · {Math.floor(L.at / 86400) + 1}일 {trHM(L.at)}</div><div key={L.id + L.at} style={{ marginTop: 4 }}>{trLocateCam({ id: L.id, x: L.x, y: L.y, at: L.at, w: 320, h: 230 })}</div></div> : null}
     <div className="tr-mut">통화는 사건 대본이 정해진 뒤 연결한다.</div>
   </div>;
 }
