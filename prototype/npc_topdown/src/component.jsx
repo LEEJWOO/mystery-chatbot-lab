@@ -427,9 +427,9 @@ function trActor(id, expr, pose, onBad, bad) {
     background: `radial-gradient(ellipse ${D * 1.7 / P.w * 100}% ${D * 1.05 / P.h * 100}% at ${E[0] / P.w * 100}% ${(E[1] - D * .42) / P.h * 100}%, rgba(28,8,44,.62), rgba(28,8,44,.42) 55%, rgba(28,8,44,0) 100%)` }} /> : null;
   return <div style={{ position: 'absolute', left, top, width: W, height: H }}>
     <img src={trUrl(P.src)} alt="" onError={() => onBad(trUrl(P.src))} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
-    {layer(trWear(id, c, P), 'w')}{layer(f, 'f')}{layer(P.over, 'o')}{shade}
-    {/* 미리 받기: 이 인물의 다른 표정 조각을 숨긴 채 함께 불러 두어, 표정이 바뀔 때 기다리지 않게 한다 */}
-    <div style={{ display: 'none' }}>{Object.values(P.faces || {}).map(F => <img key={F.src} src={trUrl(F.src)} alt="" />)}</div>
+    {layer(trWear(id, c, P), 'w')}{f && !bad[trUrl(f.src)] ? trFaceImg(P, f, { position: 'absolute', left: pct(f.x, P.w), top: pct(f.y, P.h), width: pct(f.w, P.w), height: pct(f.h, P.h) }, () => onBad(trUrl(f.src))) : null}{layer(P.over, 'o')}{shade}
+    {/* 미리 받기: 표정 모음판(없으면 낱장 표정 전부)을 숨긴 채 불러 두어, 표정이 바뀔 때 기다리지 않게 한다 */}
+    <div style={{ display: 'none' }}>{P.atlas ? <img src={trUrl(P.atlas.src)} alt="" /> : Object.values(P.faces || {}).map(F => <img key={F.src} src={trUrl(F.src)} alt="" />)}</div>
   </div>;
 }
 // 임시 실루엣: 머리색·옷색과 자세(팔 모양), 표정(눈·입)을 대충 그려 그림 없이도 연출을 확인한다.
@@ -1171,7 +1171,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '' }) {
     const crack = ['모순!'].includes(tv.fx);
     return <div className="tr-out" ref={outRef} style={{ height: TR_H * scale }}><style>{TN_CSS}</style>
       <div className="tr-card tr-court" style={{ transform: `scale(${scale})` }}>
-        <div style={{ display: 'none' }}>{TN_WORLD.npcs.map(n => { const P = (((TR_A.chars || {})[n.id] || {}).poses || {}).default; return P ? [P.src, ((P.faces || {})[P.def || '기본'] || {}).src].filter(Boolean).map(u => <img key={u} src={trUrl(u)} alt="" />) : null; })}</div>
+        <div style={{ display: 'none' }}>{TN_WORLD.npcs.map(n => { const P = (((TR_A.chars || {})[n.id] || {}).poses || {}).default; return P ? [P.src, P.atlas ? P.atlas.src : ((P.faces || {})[P.def || '기본'] || {}).src].filter(Boolean).map(u => <img key={u} src={trUrl(u)} alt="" />) : null; })}</div>
         {/* 무대: 말하는 사람의 모습(표정 조각)과 재판 참가자 자리 */}
         <div key={T.phase + '-' + speakerId + '-' + (stageFx || (cur && cur.cut) ? tv.idx : '') + (tv.reply ? 'r' : '')} className={'tr-stage' + (mini ? ' mini' : '') + (split ? ' split' : '') + (stageFx ? ' fx-' + stageFx : '')}>
           {trBgOf(TR.stage || '재판장') ? <img src={trUrl(trBgOf(TR.stage || '재판장'))} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: .6 }} /> : <div className="tr-spot-light" />}
@@ -1609,13 +1609,22 @@ function trNoteOpen(st, id, u) {
   return true;
 }
 // 인물 그림: 대화용 몸 그림이 있으면 윗부분, 없으면 탐색 스프라이트(정면)를 크게.
+// 표정 조각 그리기: 표정 모음판(atlas)이 있으면 그 한 장에서 칸을 잘라 보이고(요청 1번), 없으면 낱장 그림.
+// 배경 위치는 비율로 계산해 표시 크기와 상관없이 같은 칸이 보인다: p = 칸 위치 / (판 크기 − 칸 크기).
+function trFaceImg(P, F, style, onErr) {
+  const A = P.atlas;
+  if (A && F.i != null) { const c = F.i % A.cols, r = Math.floor(F.i / A.cols);
+    return <div style={{ ...style, backgroundImage: `url(${trUrl(A.src)})`, backgroundRepeat: 'no-repeat', backgroundSize: `${A.w / A.tw * 100}% ${A.h / A.th * 100}%`,
+      backgroundPosition: `${A.w > A.tw ? c * (A.tw + A.pad) / (A.w - A.tw) * 100 : 0}% ${A.h > A.th ? r * (A.th + A.pad) / (A.h - A.th) * 100 : 0}%` }} />; }
+  return <img src={trUrl(F.src)} alt="" onError={onErr} style={style} />;
+}
 function trPortrait(id, w, h) {
   const c = (TR_A.chars || {})[id], { sp, row } = trSprite(id), df = trNpc(id);
   const P = c && c.poses && c.poses.default;
   if (P && P.src && P.eye) { const k = w * .3 / (P.ed || P.w * .12); // 자세 그림: 눈을 기준으로 얼굴·상반신을 잘라 보인다
     const F = (P.faces || {})[P.def || '기본'], L0 = w / 2 - P.eye[0] * k, T0 = h * .36 - P.eye[1] * k;   // 빈 얼굴 방식이면 기본 표정 조각을 덮는다
     return <div style={{ width: w, height: h, overflow: 'hidden', position: 'relative', background: '#e9dcc0' }}><img src={trUrl(P.src)} alt="" style={{ position: 'absolute', left: L0, top: T0, width: P.w * k, height: P.h * k, maxWidth: 'none' }} />
-      {F ? <img src={trUrl(F.src)} alt="" style={{ position: 'absolute', left: L0 + F.x * k, top: T0 + F.y * k, width: F.w * k, height: F.h * k, maxWidth: 'none' }} /> : null}</div>; }
+      {F ? trFaceImg(P, F, { position: 'absolute', left: L0 + F.x * k, top: T0 + F.y * k, width: F.w * k, height: F.h * k, maxWidth: 'none' }) : null}</div>; }
   if (c && c.src) return <div style={{ width: w, height: h, overflow: 'hidden', position: 'relative', background: '#e9dcc0' }}><img src={trUrl(c.src)} alt="" style={{ position: 'absolute', left: '50%', top: 0, width: w * 1.6, transform: 'translateX(-50%)' }} /></div>;
   if (sp && row >= 0) { const k = Math.max(1, Math.floor(Math.min(w / sp.cw, h / sp.ch))), col = (sp.dirs && sp.dirs.down) ? sp.dirs.down.idle : 0;
     return <div style={{ width: w, height: h, display: 'grid', placeItems: 'center', background: '#e9dcc0' }}><div className="tr-px" style={{ width: sp.cw * k, height: sp.ch * k, backgroundImage: `url(${trUrl(sp.src)})`, backgroundSize: `${sp.w * k}px ${sp.h * k}px`, backgroundPosition: `${-col * sp.cw * k}px ${-row * sp.ch * k}px` }} /></div>; }
