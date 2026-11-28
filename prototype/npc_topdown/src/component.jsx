@@ -1268,6 +1268,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
           {!mini && speakerId === 'host' ? <div className={'tr-actor host' + (T.phase === 0 && tv.idx === 0 ? ' enter' : '')}><div className="tr-hspot" /><div className="tr-hspot-floor" />{trHostSil()}</div> : null}
           {split ? <div className="tr-objc"><div className="tr-objc-dim" /><div className="tr-objc-cut">{state.player.look && TR_A.parts ? trCutinImg(state.player.look, { left: 0, top: 0 }) : <div className="tr-objc-band"><div className="tr-objc-face">{trMeSil()}</div></div>}</div><b className="tr-objc-word">반론!</b><span className="tr-objc-name">{state.player.look ? state.player.look.name : '나'}</span></div> : null}
           {stageFx === 'flash' ? <div className="tr-flash" /> : null}
+          {cur && cur.news ? <div key={'news-' + cur.news.kind} className="tr-newswrap">{trNews(cur.news)}</div> : null}
           {cur && cur.cam ? <div key={cur.cam.pip ? 'pip' : 'cam' + T.phase} className={'tr-camwrap' + (cur.cam.pip ? ' pip' : '')}>{trLocateCam(cur.cam.pip ? { ...cur.cam, w: 140, h: 100, still: 1 } : { ...cur.cam, w: 344, h: 230 })}</div> : null}
           {cur && cur.cut ? <div className="tr-cutin"><div className="tr-cutband">{trPortrait(cur.who, 70, 84)}<b>{cur.cut}!</b></div></div> : null}
           {stageFx === 'crack' ? trShards() : null}
@@ -1521,6 +1522,23 @@ function trFloorMap(x, y, id, W0) {
       <svg width={cols * k} height={rows * k} style={{ display: 'block', background: '#0f1a27', borderRadius: 4 }}>{cells}
         <circle cx={px} cy={py} r={k * 1.6 + 3} fill="#ff3b3b" opacity=".25" className="tr-ping" /><circle cx={px} cy={py} r={Math.max(3, k * .7)} fill="#ff3b3b" stroke="#fff" strokeWidth="1" /></svg>
       <div className={'tr-fbub' + ((TR_A.sd || {})[id] ? ' sd' : '')} style={{ left: px + 8, top: py - 54 }}>{trSd(id, 42)}</div></div></div>;
+}
+// 지배인 공지 화면(속보풍): 긴급 표식·LIVE·시각·제목·흐르는 자막. 그림 파일 없이 코드로 그리고, 인물 사진은 기존 초상을 흑백으로 액자에 넣는다(시험용 — 나중에 전용 그림으로 바꿀 자리).
+// o: { kind: 'dead'|'call', id?(인물), head, sub?, t, place?, ticker }
+function trNews(o) {
+  const dead = o.kind === 'dead', tk = o.ticker || '';
+  return <div className={'tr-news ' + (o.kind || '')}>
+    <div className="tr-news-top"><b className="tr-news-urg">긴급</b><span>호텔 레브리 · 안내 방송</span><i className="tr-news-live"><u />LIVE</i><time>{o.t || ''}</time></div>
+    <div className="tr-news-body">
+      {dead && o.id ? <div className="tr-news-frame"><div className="tr-news-ph">{trPortrait(o.id, 92, 118)}</div>
+        <svg className="tr-news-rib" viewBox="0 0 40 40" aria-hidden="true"><path d="M0 0 L40 40 M14 0 L40 26" /></svg></div>
+        : <svg className="tr-news-icon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="M20 44 L36 28 M30 22 l12 12 M26 26 l8 -8 l12 12 l-8 8 Z M14 50 h22" /></svg>}
+      <div className="tr-news-txt"><div className="tr-news-kick">{dead ? '사망 확인' : '안내'}</div><div className="tr-news-head">{o.head}</div>
+        {o.sub ? <div className="tr-news-sub">{o.sub}</div> : null}{o.place ? <div className="tr-news-meta">{o.place}</div> : null}</div>
+    </div>
+    <svg className="tr-news-scan" aria-hidden="true"><defs><pattern id="trNewsScan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".22" /></pattern></defs><rect width="100%" height="100%" fill="url(#trNewsScan)" /></svg>
+    {tk ? <div className="tr-news-tick"><b>속보</b><div><span>{tk}　◆　{tk}　◆　</span></div></div> : null}
+  </div>;
 }
 // 위치 조회 결과(감시 카메라풍 SVG). 그림 파일 없이 코드로 그린다 — 지도 그림 위에 화면 틀·주사선·조준선·빨간 점.
 // o: { id, x, y, at(초) | area·day·t, w, h, still(애니메이션 없이 마지막 장면), pip(작은 창) }

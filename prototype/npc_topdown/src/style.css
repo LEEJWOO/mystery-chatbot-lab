@@ -653,3 +653,40 @@
 .tr-card.tr-ck button.ck-dot.on{background:radial-gradient(#7a2833 45%,#fffaf0 50%);border-color:#5a1820}
 .ck-adj{align-items:center}.ck-adj b{font-size:11px;color:#3a2a14;width:30px;text-align:center}
 .tr-card.tr-ck .ck-adj button.ck-opt{min-width:30px;padding:0 4px;justify-content:center}
+/* 지배인 공지 화면(속보풍) */
+.tr-newswrap{position:absolute;left:0;right:0;top:92px;display:flex;justify-content:center;z-index:3;pointer-events:none}
+.tr-news{position:relative;width:344px;height:214px;border-radius:6px;overflow:hidden;background:linear-gradient(180deg,#14101c,#0b0a12 60%,#1a0d10);box-shadow:0 0 0 1px #5a2a2a,0 8px 22px #000c;animation:trNewsIn .5s cubic-bezier(.2,.8,.3,1) both}
+.tr-news.call{background:linear-gradient(180deg,#101420,#0a0d16 60%,#141a10)}
+.tr-news-top{display:flex;align-items:center;gap:7px;height:24px;padding:0 8px;background:#1e1a26;border-bottom:1px solid #3a2a2a;font-size:10.5px;color:#d8cfc0}
+.tr-news-urg{background:#c0302a;color:#fff;font-size:11px;padding:1px 6px;border-radius:2px;letter-spacing:2px;animation:trNewsBlink 1s steps(2,jump-none) infinite}
+.tr-news-top span{flex:1}
+.tr-news-live{font-style:normal;font-weight:800;color:#ff6a6a;display:flex;align-items:center;gap:3px}
+.tr-news-live u{width:7px;height:7px;border-radius:50%;background:#ff3b3b;animation:trNewsBlink 1s steps(2,jump-none) infinite}
+.tr-news-top time{font-variant-numeric:tabular-nums;color:#fff}
+.tr-news-body{display:flex;gap:12px;align-items:center;padding:14px 14px 0}
+.tr-news-frame{position:relative;flex:none;padding:4px;background:linear-gradient(135deg,#3a3a3a,#111);border:1px solid #666;box-shadow:0 2px 8px #000a;animation:trNewsFade .6s .35s both}
+.tr-news-ph{filter:grayscale(1) contrast(1.05) brightness(.92)}
+.tr-news-rib{position:absolute;right:-1px;top:-1px;width:30px;height:30px}
+.tr-news-rib path{stroke:#050505;stroke-width:6;fill:none}
+.tr-news-icon{flex:none;width:84px;height:84px;animation:trNewsFade .6s .35s both}
+.tr-news-icon circle{fill:#1a2238;stroke:#d6b86e;stroke-width:2}
+.tr-news-icon path{stroke:#d6b86e;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tr-news-txt{flex:1;min-width:0;animation:trNewsWipe .55s .5s both}
+.tr-news-kick{display:inline-block;font-size:10px;font-weight:800;letter-spacing:2px;color:#fff;background:#3a3a46;padding:1px 6px;border-radius:2px}
+.tr-news.dead .tr-news-kick{background:#5a1a1a}
+.tr-news-head{margin-top:5px;font-size:26px;font-weight:900;letter-spacing:1px;color:#fff;text-shadow:0 2px 0 #000}
+.tr-news-sub{margin-top:3px;font-size:14px;font-weight:700;color:#f2d7a0}
+.tr-news-meta{margin-top:6px;font-size:11px;color:#bfb39b;border-top:1px solid #3a3040;padding-top:4px}
+.tr-news-scan{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tr-news-tick{position:absolute;left:0;right:0;bottom:0;height:24px;display:flex;align-items:center;background:#c0302a;color:#fff;font-size:12px;font-weight:700;overflow:hidden}
+.tr-news.call .tr-news-tick{background:#2a3a6a}
+.tr-news-tick b{flex:none;height:100%;display:flex;align-items:center;padding:0 8px;background:#7a1a16;letter-spacing:2px}
+.tr-news.call .tr-news-tick b{background:#1a2448}
+.tr-news-tick div{flex:1;overflow:hidden;white-space:nowrap}
+.tr-news-tick span{display:inline-block;padding-left:100%;animation:trNewsTick 16s linear .8s infinite}
+@keyframes trNewsIn{from{opacity:0;transform:scaleY(.04)}60%{opacity:1;transform:scaleY(1.03)}to{transform:none}}
+@keyframes trNewsFade{from{opacity:0}to{opacity:1}}
+@keyframes trNewsWipe{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes trNewsBlink{0%{opacity:1}100%{opacity:.25}}
+@keyframes trNewsTick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.tr-news,.tr-news-frame,.tr-news-icon,.tr-news-txt{animation:none}.tr-news-tick span{animation-duration:40s}}
