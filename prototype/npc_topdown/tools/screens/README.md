@@ -1,0 +1,29 @@
+# 화면 확인 스크립트 (Puppeteer, 시험용)
+
+2026-11-29까지 대화 세션의 /tmp/pt에서 쓰던 일회성 스크립트를 그대로 옮겨 둔 것. 정식 도구가 아니다. 장기 휴식 작업 ②(화면 자동 점검 도구)를 만들 때 바탕으로 쓴다.
+
+준비(저장소 안에 패키지 설치가 막힐 수 있으므로 임시 폴더에 설치):
+```
+mkdir -p /tmp/pt && cd /tmp/pt && npm i puppeteer-core
+cp <저장소>/prototype/npc_topdown/tools/screens/*.js /tmp/pt/
+# 크롬: /usr/bin/google-chrome (스크립트에 고정)
+```
+시험 대상은 오프라인 시험본 HTML(그림이 data URI로 들어간 로컬 전용 파일):
+```
+WORLD=ch1 OFFLINE_DIR=/tmp/pubcache LOCAL_EXTRA=<local_extra.json> node build.mjs
+# /tmp/pubcache = 공개 그림 브랜치 troemerei/prototype-v0.2 의 assets/pub/*.webp 복사본
+# local_extra.json = 비공개 저장소 local_only/ (안의 file 경로를 실제 위치로 고칠 것)
+```
+
+| 스크립트 | 하는 일 |
+|---|---|
+| ckhelp.js | 체크인 흐름 도우미(다음×3 → 서명 그리기 → 체크인 → 3.2초 대기). 다른 스크립트가 require |
+| k1all.js | K1 재판 단계 순회. **인자 `<html> 34 <단계 번호 쉼표 목록>` 필수** — 목록 없이 돌리면 아무것도 확인하지 않고 통과함 |
+| gather.js | 재판장 소집·마중·지배인 지목 공지 확인 |
+| cam.js, camapp.js | 위치 조회 카메라 SVG(재판 장면·팔찌 앱) |
+| news.js | 지배인 공지(속보풍) |
+| nsov.js, ovf.js | 엇갈린 증언 탄창·대사 넘침 확인 |
+| dbg.js | 대사 분기 색 표식 |
+| j1*.js, ck*.js, 기타 | 그때그때 쓴 확인용 |
+
+결과 PNG는 /tmp/pt에 저장된다(저장소에 올리지 않음).
