@@ -4,6 +4,11 @@ import { transformSync } from 'esbuild';
 
 const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
 const strip = code => code.replace(/\nif\s*\(typeof module[^\n]*\n?/g, '\n');
+// 화면 코드는 src/ui/*.jsx 여러 파일로 나뉘어 있다(2026-11-29). 파일 이름(번호)순으로 이어 붙이고 첫 줄 '//@조각 …' 설명은 뺀다.
+// 10~15번은 본체 Troemerei 함수 안쪽 조각이라 혼자서는 문법이 맞지 않는다 — 반드시 이 순서로 합쳐야 한다.
+const UI_DIR = new URL('./src/ui/', import.meta.url);
+const uiFiles = fs.readdirSync(UI_DIR).filter(f => f.endsWith('.jsx')).sort();
+const readUi = () => uiFiles.map(f => fs.readFileSync(new URL(f, UI_DIR), 'utf8').replace(/^\/\/@조각[^\n]*\n/, '')).join('');
 // WORLD=ch1 이면 본편 1장 세계(src/world_ch1.json)로, 결과 파일 이름에 _ch1을 붙인다. 기본은 시험 세계.
 const WN = process.env.WORLD || '', SUF = WN ? '_' + WN : '';
 const world = JSON.parse(read('./src/world' + SUF + '.json'));
@@ -25,7 +30,7 @@ const makeJsx = assets => [
   strip(read('./src/engine.js')).replace(/\n  \/\/ 이전 방식\(1초씩\)[\s\S]*?(?=\n  \/\/ AI가 붙인 사건 코드)/, '').replace(' advanceSlow,', ''),
   strip(read('./src/codec.js')),
   strip(read('./src/dialogue.js')),
-  read('./src/component.jsx'),
+  readUi(),
 ].join('\n')
   // 등록용 출력에서는 내부 객체 이름을 소문자로 바꿔, UUMMAI 컴포넌트 목록에 Troemerei 하나만 보이게 한다.
   .replace(/\bTroemereiNPC\b/g, 'trNPC').replace(/\bTroemereiCodec\b/g, 'trCodec').replace(/\bTroemereiTalk\b/g, 'trTalk');

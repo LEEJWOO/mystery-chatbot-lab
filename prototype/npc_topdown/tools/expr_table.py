@@ -1,10 +1,11 @@
 """표정 연결표 생성: 36종 표정 이름 × 11명 → 실제로 보이는 그림(없으면 대체 표정). 결과: docs/plan/EXPRESSION_TABLE.md
 
-사용: python3 tools/expr_table.py   (src/assets.web.json · src/component.jsx의 TR_FACES/TR_FB를 읽는다)
+사용: python3 tools/expr_table.py   (src/assets.web.json · src/ui/*.jsx의 TR_FACES/TR_FB를 읽는다)
 """
 import json, os, re
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-src = open(os.path.join(ROOT, 'src', 'component.jsx'), encoding='utf-8').read()
+UI = os.path.join(ROOT, 'src', 'ui')  # 화면 코드 조각(이름순으로 합침, build.mjs와 같음)
+src = ''.join(open(os.path.join(UI, f), encoding='utf-8').read() for f in sorted(os.listdir(UI)) if f.endswith('.jsx'))
 core = re.findall(r"'([^']+)'", re.search(r"const TR_FACES = \[([^\]]+)\]", src).group(1))
 fb = dict(re.findall(r"'?([가-힣 ]+)'?: '([가-힣]+)'", re.search(r"const TR_FB = \{(.+?)\};", src, re.S).group(1)))
 A = json.load(open(os.path.join(ROOT, 'src', 'assets.web.json'), encoding='utf-8'))['chars']
