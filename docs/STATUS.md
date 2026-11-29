@@ -16,7 +16,7 @@
    git worktree add /tmp/wt -b troemerei/prototype-v0.2 origin/troemerei/prototype-v0.2
    # LEEJWOO/troemerei-private (비공개, 타일셋·원본·노출 그림)
    git clone --depth 1 https://github.com/LEEJWOO/troemerei-private /home/claude/troemerei-private
-   cd mystery-chatbot-lab/prototype/npc_topdown && npm install && npm test   # 52개 통과 확인
+   cd mystery-chatbot-lab/prototype/npc_topdown && npm install && npm test   # 53개 통과 확인
    ```
    `npm install`이 package-lock.json을 바꾸면 `git checkout package-lock.json`으로 되돌린다.
 2. 이 문서를 끝까지 읽는다(2·3절 규칙 먼저).
@@ -170,13 +170,13 @@
 | `CH1_LOREBOOK.txt` | 1장 조사·재판 로어북(진상·반론 판정) |
 | `dist/Troemerei_ch1.jsx` | **UUMMAI에 올리는 본편 1장 JSX** |
 | `dist/MEMORY_LOREBOOK_ch1.txt` | 기억 코드 로어북 |
-| `test/test.cjs` | 자동 테스트(52개) |
+| `test/test.cjs` | 자동 테스트(53개) |
 
 ## 5. 만들고 확인하는 법
 ```
 cd prototype/npc_topdown
 python3 tools/build_ch1_map.py          # 지도·일정·재판 → src/world_ch1.json
-npm test                                # 52개 모두 통과해야 커밋 (체험판·1장 빌드 포함)
+npm test                                # 53개 모두 통과해야 커밋 (체험판·1장 빌드 포함)
 WORLD=ch1 node build.mjs                # dist/Troemerei_ch1.jsx
 node build.mjs                          # 체험판 dist/Troemerei.jsx
 ```
