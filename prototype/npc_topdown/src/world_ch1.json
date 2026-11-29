@@ -3481,18 +3481,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 1,
-    "hf": 0,
-    "hb": 2,
-    "hc": "#f4b6cf",
-    "eye": 2,
-    "ec": "#7a5ad0",
-    "sk": 0,
-    "of": 4,
-    "oc": "#f6eadf",
-    "ac": 0
-   },
    "block": [
     [
      {
@@ -3802,18 +3790,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 1,
-    "hf": 1,
-    "hb": 4,
-    "hc": "#f1d27a",
-    "eye": 1,
-    "ec": "#3f9a6a",
-    "sk": 1,
-    "of": 4,
-    "oc": "#3f7a52",
-    "ac": 4
-   },
    "block": [
     [
      {
@@ -4143,18 +4119,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 1,
-    "hf": 2,
-    "hb": 3,
-    "hc": "#8a5a3a",
-    "eye": 3,
-    "ec": "#6b4630",
-    "sk": 0,
-    "of": 2,
-    "oc": "#f2f2f2",
-    "ac": 0
-   },
    "block": [
     [
      {
@@ -4471,18 +4435,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 1,
-    "hf": 0,
-    "hb": 1,
-    "hc": "#26242c",
-    "eye": 3,
-    "ec": "#2a2230",
-    "sk": 0,
-    "of": 2,
-    "oc": "#6b4a32",
-    "ac": 0
-   },
    "block": [
     [
      {
@@ -4800,18 +4752,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 1,
-    "hf": 2,
-    "hb": 2,
-    "hc": "#8f72c9",
-    "eye": 1,
-    "ec": "#4a78c8",
-    "sk": 0,
-    "of": 4,
-    "oc": "#1d1a24",
-    "ac": 5
-   },
    "block": [
     [
      {
@@ -5146,18 +5086,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 1,
-    "hf": 4,
-    "hb": 3,
-    "hc": "#f39a4a",
-    "eye": 0,
-    "ec": "#d0a040",
-    "sk": 0,
-    "of": 5,
-    "oc": "#2a2440",
-    "ac": 3
-   },
    "block": [
     [
      {
@@ -5500,18 +5428,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 0,
-    "hf": 0,
-    "hb": 2,
-    "hc": "#f4b6cf",
-    "eye": 2,
-    "ec": "#7a5ad0",
-    "sk": 0,
-    "of": 4,
-    "oc": "#f6eadf",
-    "ac": 0
-   },
    "block": [
     [
      {
@@ -6139,18 +6055,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 0,
-    "hf": 0,
-    "hb": 2,
-    "hc": "#f4b6cf",
-    "eye": 2,
-    "ec": "#7a5ad0",
-    "sk": 0,
-    "of": 4,
-    "oc": "#f6eadf",
-    "ac": 0
-   },
    "block": [
     [
      {
@@ -6442,18 +6346,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 0,
-    "hf": 0,
-    "hb": 2,
-    "hc": "#f4b6cf",
-    "eye": 2,
-    "ec": "#7a5ad0",
-    "sk": 0,
-    "of": 4,
-    "oc": "#f6eadf",
-    "ac": 0
-   },
    "block": [
     [
      {
@@ -6757,18 +6649,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 0,
-    "hf": 0,
-    "hb": 2,
-    "hc": "#f4b6cf",
-    "eye": 2,
-    "ec": "#7a5ad0",
-    "sk": 0,
-    "of": 4,
-    "oc": "#f6eadf",
-    "ac": 0
-   },
    "block": [
     [
      {
@@ -7058,18 +6938,6 @@
     }
    ],
    "notes": [],
-   "look": {
-    "g": 0,
-    "hf": 0,
-    "hb": 2,
-    "hc": "#f4b6cf",
-    "eye": 2,
-    "ec": "#7a5ad0",
-    "sk": 0,
-    "of": 4,
-    "oc": "#f6eadf",
-    "ac": 0
-   },
    "block": [
     [
      {
@@ -7104,7 +6972,6 @@
  "onComplete": [],
  "flagNames": [
   "band_thrown",
-  "brooch_gone",
   "court_call1",
   "court_call2",
   "court_call3",
@@ -7125,16 +6992,12 @@
   "justin_fell",
   "k1_done",
   "ladder_gone",
-  "mei_early",
   "mei_real",
-  "recital_done",
   "secret_linen",
   "secret_wine",
   "spares_hidden",
   "spares_taken",
   "suzune_told",
-  "trial_brooch_done",
-  "trial_only",
   "true_route"
  ],
  "debugFlags": [
