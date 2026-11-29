@@ -226,8 +226,6 @@
 .tr-tfx{position:absolute;inset:0;transform-origin:50% 100%}
 .tr-tfx.shake{animation:trshake .4s 2}.tr-tfx.zoom{animation:trzoom .5s ease-out}.tr-tfx.crack{animation:trshake .3s 3}
 .tr-talk .tr-flash{z-index:3}
-.tr-dbgrow{position:absolute;top:40px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;z-index:6}
-.tr-dbgrow button{height:22px;padding:0 7px;font-size:11px;background:#1d2a36e6;border:1px dashed #8fb0c8;color:#cfe3f2;border-radius:6px}
 /* v1.6 체크인 카드 — 낡은 크림색 종이 + 금박 테두리 */
 .tr-card.tr-ck{background:#efe4cb;color:#2b2118;display:flex;flex-direction:column;font-family:Georgia,"Noto Serif KR","Nanum Myeongjo",serif;overflow:hidden}
 .ck-paper{position:absolute;inset:0;pointer-events:none;background:
@@ -669,3 +667,16 @@
 .tr-dmx-lines i{font-style:normal;font-size:10px;color:#9d93b8;margin-right:6px;padding:0 5px;border:1px solid #9d93b855;border-radius:4px}
 .tr-dmx-q{color:#c9b4ff;border-bottom:1px dashed #c9b4ff}
 .tr-dmx-v{color:#ffd36a;font-weight:700}
+/* 디버그 대화(2026-11-29): 왼쪽 위 관계 인사 · 오른쪽 위 세로 버튼 줄(탐색 화면 배터리 칸 자리) · 왼쪽 아래 관계 ± */
+.tr-dbg-greet button,.tr-dbgcol button,.tr-dbgrel button{height:22px;padding:0 7px;font-size:11px;background:#1d2a36e6;border:1px dashed #8fb0c8;color:#cfe3f2;border-radius:6px;white-space:nowrap}
+.tr-dbg-greet{position:absolute;left:6px;top:56px;z-index:6}
+.tr-dbgcol{position:absolute;right:4px;top:34px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:104px}
+.tr-dbgcol .hd{border-style:solid;font-weight:700}
+.tr-dbgcol .ls{display:flex;flex-direction:column;align-items:stretch;gap:3px;max-height:250px;overflow-y:auto;scrollbar-width:thin}
+.tr-dbgcol .ls button{text-align:left}
+.tr-dbgcol .on{background:#2c4a33e6;border-color:#9fd49b;color:#e2f6de}
+.tr-dbgcol .end{border-color:#e9a08c;color:#ffd9cf}
+.tr-dbgrel{position:absolute;left:6px;z-index:6;display:flex;flex-direction:column;gap:3px}
+.tr-dbgrel>div{display:flex;gap:3px;align-items:center}
+.tr-dbgrel span{font-size:10px;color:#cfe3f2;background:#0b1522c8;border-radius:6px;padding:2px 6px;min-width:62px}
+.tr-dbgrel button:disabled{opacity:.4}

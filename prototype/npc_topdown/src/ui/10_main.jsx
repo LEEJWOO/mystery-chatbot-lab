@@ -68,6 +68,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   });
   const [manual, setManual] = useState('');
   const [debug, setDebug] = useState(false);
+  const [dbgOpen, setDbgOpen] = useState(true), [dbgPlay, setDbgPlay] = useState(true); // 디버그 대화: 오른쪽 버튼 줄 펼침, 직접 재생(보내기 → AI 없이 화면에) — 화면 상태일 뿐 상태 코드에 안 들어감
   const [sent, setSent] = useState('');
   const [scale, setScale] = useState(1);
   const [gal, setGal] = useState(null); // 디버그: 표정·자세 갤러리

@@ -52,8 +52,7 @@ dots 전망 바위 0.08 6 = tile fsm_Forest01_B 3 0
 dots 정원 0.08 3 = tile fsm_Forest01_B 3 0
 dots 정원 0.05 4 = tile fsm_Forest01_B 1 0
 dots 정원 0.03 9 = tile fsm_Forest01_B 5 0
-dots 바위 해안 0.16 2 = tile fsm_Forest01_B 4 2
-dots 갯바위 0.06 8 = tile fsm_Forest01_B 4 2
+# (11-29 사용자 q3.a) 바위 해안·갯바위 이끼 잔돌 흩뿌림 제거 — 걷는 칸 위 장애물처럼 보이는 그림 금지
 
 # ── 지형
 terrain ~ = auto World_A1 0 3
