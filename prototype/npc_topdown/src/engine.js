@@ -760,12 +760,15 @@ const TroemereiNPC = (() => {
   // 대화 시간은 AI가 정하지 않고 글자 수로 계산한다(초당 약 6자 + 기본 4초).
   function talkSeconds(userChars,replyChars){return Math.max(5,Math.min(600,Math.ceil(((userChars|0)+(replyChars|0))/6)+4));}
   // NPC가 스스로 아는 현재 행동을 짧은 말로.
+  // AI에게 보내는 인물 상태 한 문장(대화 인계의 "○○ 상태: …"). 화면에만 쓰고 일정·이동·상태 코드에는 관여하지 않는다.
+  // 장소: 일정의 지점(landmark) 이름 → 없으면 방(area) 이름. 머무는 일은 '일하는 중'이 아니라 '머무는 중'(식사·잠·대기 모두 포함).
   function describe(w,s,n){
-    const name=id=>nm(w,s,id), place=id=>(landmark(w,id)||{}).name||'어딘가';
+    const name=id=>nm(w,s,id), where=t=>!t?'어딘가':t.landmark?((landmark(w,t.landmark)||{}).name||'어딘가'):(t.area||'어딘가');
     if(n.mode==='accompany')return '플레이어와 동행 중';
-    if(s.block&&s.block.npc===n.id)return place(n.intent&&n.intent.landmark)+'에 볼일이 있는데 플레이어가 그 자리에 서 있어, 비켜 달라고 말을 건 참('+s.block.n+'번째 부탁'+(s.block.urgent?', 급한 일':'')+')';
-    if(n.mode==='busy'&&n.intent)return n.intent.targetNpc?name(n.intent.targetNpc)+'와 이야기하는 중':place(n.intent.landmark)+'에서 일하는 중';
-    if(n.intent)return n.intent.targetNpc?name(n.intent.targetNpc)+'에게 가는 중':place(n.intent.landmark)+' 쪽으로 가는 중';
+    if(s.block&&s.block.npc===n.id)return s.block.kind==='fetch'?'플레이어를 데리러 와서 같이 가자고 말을 건 참('+s.block.n+'번째)':where(n.intent)+'에 볼일이 있는데 플레이어가 그 자리에 서 있어, 비켜 달라고 말을 건 참('+s.block.n+'번째 부탁'+(s.block.urgent?', 급한 일':'')+')';
+    const t=n.intent;
+    if(n.mode==='busy'&&t)return t.targetNpc?name(t.targetNpc)+'와 이야기하는 중':t.targetPlayer?'플레이어에게 다가와 말을 거는 중':where(t)+'에 머무는 중';
+    if(t)return t.targetNpc?name(t.targetNpc)+'에게 가는 중':t.targetPlayer?'플레이어에게 가는 중':where(t)+' 쪽으로 가는 중';
     return '한가함';
   }
   function diagnostics(w,s){
