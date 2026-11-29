@@ -213,7 +213,7 @@
 글자 수 기준이며 실제 토큰 수는 모델의 토크나이저에 따라 다르다. 대화 기록은 매 호출마다 다시 전송되므로 한 턴에서 줄인 양이 턴 수만큼 누적돼 절약된다.
 
 ## 파일
-- `src/world.json` 시험 맵·NPC 일정 / `src/engine.js` 결정적 NPC 엔진 / `src/codec.js` 상태 압축 / `src/dialogue.js` 대사 해석·인계 메시지 / `src/component.jsx` 화면
+- `src/world.json` 시험 맵·NPC 일정 / `src/engine.js` 결정적 NPC 엔진 / `src/codec.js` 상태 압축 / `src/dialogue.js` 대사 해석·인계 메시지 / `src/ui/*.jsx` 화면(조각 13개, build.mjs가 이름순으로 합침)
 - `dist/Troemerei.jsx` **UUMMAI 등록본(컴포넌트 이름 `Troemerei`)** / `dist/Troemerei_Standalone.html` 브라우저 시험본(모의 AI 입력칸 포함)
 - `MAIN_PROMPT.txt` 시험용 메인 프롬프트 / `TEST_LOREBOOK.txt` 시험용 로어북 항목
 

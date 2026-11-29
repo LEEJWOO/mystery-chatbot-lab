@@ -1,10 +1,11 @@
 """표정 연결표 생성: 36종 표정 이름 × 11명 → 실제로 보이는 그림(없으면 대체 표정). 결과: docs/plan/EXPRESSION_TABLE.md
 
-사용: python3 tools/expr_table.py   (src/assets.web.json · src/component.jsx의 TR_FACES/TR_FB를 읽는다)
+사용: python3 tools/expr_table.py [--check: 고치지 않고 낡았는지만 확인]   (src/assets.web.json · src/ui/*.jsx의 TR_FACES/TR_FB를 읽는다)
 """
-import json, os, re
+import json, os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-src = open(os.path.join(ROOT, 'src', 'component.jsx'), encoding='utf-8').read()
+UI = os.path.join(ROOT, 'src', 'ui')  # 화면 코드 조각(이름순으로 합침, build.mjs와 같음)
+src = ''.join(open(os.path.join(UI, f), encoding='utf-8').read() for f in sorted(os.listdir(UI)) if f.endswith('.jsx'))
 core = re.findall(r"'([^']+)'", re.search(r"const TR_FACES = \[([^\]]+)\]", src).group(1))
 fb = dict(re.findall(r"'?([가-힣 ]+)'?: '([가-힣]+)'", re.search(r"const TR_FB = \{(.+?)\};", src, re.S).group(1)))
 A = json.load(open(os.path.join(ROOT, 'src', 'assets.web.json'), encoding='utf-8'))['chars']
@@ -31,5 +32,11 @@ for c in NAMES:
     lines.append('- **%s**: %s' % (NAMES[c], ', '.join(fs) if fs else '기본 1장뿐(표정 그림 대기 — 모두 기본으로 보임)'))
 lines += ['', '- 원본 파일의 `눈감음`·`수줍은미소`·`눈물참기`는 화면 이름 `눈 감음`·`수줍은 미소`·`눈물 참기`로 읽는다.',
           '- 대체 규칙(TR_FB): ' + ', '.join('%s→%s' % kv for kv in fb.items())]
-open(os.path.join(ROOT, '..', '..', 'docs', 'plan', 'EXPRESSION_TABLE.md'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+OUT = os.path.join(ROOT, '..', '..', 'docs', 'plan', 'EXPRESSION_TABLE.md')
+text = '\n'.join(lines) + '\n'
+if '--check' in sys.argv:  # npm test용: 표가 지금 그림·표정 이름과 맞는지만 보고 고치지 않는다(2026-11-29)
+    cur = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else ''
+    if cur != text: print('EXPRESSION_TABLE.md가 낡았다 — python3 tools/expr_table.py 로 다시 만들 것'); sys.exit(1)
+    sys.exit(0)
+open(OUT, 'w', encoding='utf-8').write(text)
 print('\n'.join(lines[:12]))

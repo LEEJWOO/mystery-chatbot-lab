@@ -578,7 +578,8 @@ test('1장 기본 루트 일정: 시간표 v2.1 순서대로 흘러가고, 20:10
 
 test('1장 재판(K1) 데이터: 인물·표정(36종)·증거·정답 위치·보기·동선·반론 연결이 맞음', () => {
   const w = require('../src/world_ch1.json'), T = w.trials.find(t => t.code === 'K1'); assert.ok(T, 'K1 재판');
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/component.jsx'), 'utf8');
+  const uiDir = require('path').join(__dirname, '../src/ui'); // 화면 코드 조각(이름순으로 합침, build.mjs와 같음)
+  const src = require('fs').readdirSync(uiDir).filter(f => f.endsWith('.jsx')).sort().map(f => require('fs').readFileSync(uiDir + '/' + f, 'utf8')).join('');
   const core = src.match(/const TR_FACES = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map(x => x.slice(1, -1));
   const fb = src.match(/const TR_FB = \{([\s\S]+?)\};/)[1].match(/'?([가-힣 ]+)'?:/g).map(x => x.replace(/[':]/g, '').trim());
   const FACES = new Set([...core, ...fb]), ids = new Set(w.npcs.map(n => n.id)), items = new Set(w.items.map(i => i.id)), iss = new Set(T.issues.map(i => i.id));
@@ -638,6 +639,10 @@ test('재판장 문: 공지 전에는 막히고 1·2회 경고, 3회째 게임 �
   assert.equal(!!s.flags.court_warn1 && !!s.flags.court_warn2 && !!s.flags.court_over, true);
   let o = E.createWorld(w); o.player.x = gx - 1; o.player.y = gy; o.flags.court_open = true;
   o = E.dispatch(w, o, { type: 'MOVE_ONE', dx: 1, dy: 0 }); o = E.advance(w, o, 10); assert.deepEqual([o.player.x, o.player.y], [gx, gy], '열리면 지나감');
+});
+test('도구가 만드는 문서가 최신: 표정 연결표(EXPRESSION_TABLE.md)', () => {
+  const r = require('child_process').spawnSync('python3', [require('path').join(__dirname, '../tools/expr_table.py'), '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
 });
 for (const [name, fn] of tests) { try { fn(); pass++; console.log('✓', name); } catch (e) { console.log('✗', name, '\n  ', e.message); } }
 console.log(`${pass}/${tests.length} 통과`);

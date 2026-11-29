@@ -4,6 +4,7 @@
 //   - 손목 단말의 앱 8개를 열어 보기
 //   - 디버그를 켜고 재판 K1의 모든 단계를 바로가기로 열어, 단계 종류별 본체가 그려지는지
 //   - 엇갈린 증언·반론은 세계 데이터의 정답으로 실제로 쏴서 다음 단계/입력창으로 가는지, 고르기·전환은 눌러서 넘어가는지
+//   - (2차) 면담표·팔찌 기록 대조·동선 재현·꿈 조각(결합형)·진상 결정·투표를 정답대로 실제로 풀어 다음 단계로 가는지
 //   - 페이지 오류(스크립트 예외) 수집
 // 실패가 하나라도 있으면 종료 코드 1. 결과 그림은 /tmp/pt/check_*.png.
 const pp = require('puppeteer-core'), path = require('path'), fs = require('fs');
@@ -42,8 +43,59 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   await p.evaluate(() => { const l = [...document.querySelectorAll('label')].find(l => l.textContent.includes('디버그 (숨은')); l.querySelector('input').click(); }); await W(250);
   ok('디버그 켬: 시험용 버튼 보임', await has('재판 시제품'));
   await click('단말 내려놓기'); await W(150);
+  // ---- 2차(2026-11-29): 면담표·기록 대조·동선·꿈 조각·진상·투표를 세계 데이터의 정답대로 실제로 풀어 다음 단계로 가는지 ----
+  // 버튼은 화면에 보이는 글자로 찾는다(이름표는 페이지의 trNpc·trItem으로 만든다 — 화면과 같은 이름).
+  const clickIn = (sel, text) => p.evaluate((sel, text) => { const x = [...document.querySelectorAll(sel)].find(b => b.textContent.trim() === text && !b.disabled); if (x) { x.click(); return true; } return false; }, sel, text);
+  const next = async (n, wait) => { let nx = 0; for (let k = 0; k < wait / 250 && nx !== n + 1; k++) { await W(250); nx = await phase(); } return nx; };
+  const SOLVE = {
+    async table(ph, n) { const asks = []; ph.rows.forEach((r, ri) => r.forEach((c, ci) => { if (c.ask) asks.push(c.a); }));
+      let miss = 0; for (let j = 0; j < asks.length; j++) {
+        await p.evaluate(j => { const b = document.querySelectorAll('.tr-tbl-c.ask')[j]; if (b && !b.classList.contains('sel')) b.click(); }, j); await W(120);
+        if (!(await clickIn('.tr-dsn-opts button', asks[j]))) miss++; await W(120); }
+      const sub = await click('이 표로 정리한다'), nx = await next(n, 4000);
+      return { pass: !miss && sub && nx === n + 1, note: '빈칸 ' + asks.length + '개 정답' + (miss ? '(보기 못 찾음 ' + miss + ')' : '') + ' → ' + nx + '단계' }; },
+    async logs(ph, n) { const a = [].concat(ph.answer)[0], L = ph.logs[a];
+      const hit = await p.evaluate((t, x) => { const b = [...document.querySelectorAll('.tr-log')].find(b => b.querySelector('.tr-log-t').textContent === t && b.querySelector('.tr-log-x').textContent === x); if (b) { b.click(); return true; } return false; }, L.t, L.text); await W(150);
+      const sub = await click('이 기록과 어긋난다'), nx = await next(n, 4000);
+      return { pass: hit && sub && nx === n + 1, note: L.t + ' 줄 → ' + nx + '단계' }; },
+    async route(ph, n) {
+      // 화면과 같은 판정(trNPC.walkable, 물때 무시)으로 시작 → 경유 → 도착(또는 그 옆) 최단 경로를 찾아 칸을 차례로 누른다
+      const path = await p.evaluate(ph => { const N = typeof trNPC !== 'undefined' ? trNPC : TroemereiNPC, W2 = TN_WORLD, ok = (x, y) => N.walkable(W2, x, y);
+        const bfs = (s, goal) => { const k = q => q[0] + ',' + q[1], prev = { [k(s)]: null }, Q = [s]; while (Q.length) { const c = Q.shift(); if (goal(c)) { const out = []; for (let q = c; q; q = prev[k(q)]) out.unshift(q); return out; }
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = [c[0] + dx, c[1] + dy]; if (prev[k(q)] === undefined && ok(...q)) { prev[k(q)] = c; Q.push(q); } } } return null; };
+        let cur = ph.start, all = [ph.start];
+        for (const v of ph.via || []) { const seg = bfs(cur, c => c[0] === v[0] && c[1] === v[1]); if (!seg) return null; all = all.concat(seg.slice(1)); cur = v; }
+        const seg = bfs(cur, c => Math.abs(c[0] - ph.end[0]) + Math.abs(c[1] - ph.end[1]) <= (ok(...ph.end) ? 0 : 1)); return seg ? all.concat(seg.slice(1)) : null; }, ph);
+      if (!path) return { pass: false, note: '경로를 찾지 못함' };
+      for (const q of path.slice(1)) { await p.evaluate((ph, q) => { const M = TN_WORLD.map, pad = ph.pad === undefined ? 3 : ph.pad, ps = [ph.start, ph.end, ...(ph.via || [])];
+          const bx0 = Math.max(0, Math.min(...ps.map(v => v[0])) - pad), by0 = Math.max(0, Math.min(...ps.map(v => v[1])) - pad), bx1 = Math.min(M.width - 1, Math.max(...ps.map(v => v[0])) + pad), by1 = Math.min(M.height - 1, Math.max(...ps.map(v => v[1])) + pad);
+          const el = document.querySelector('.tr-mini'), r = el.getBoundingClientRect(), bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+          el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + (q[0] - bx0 + .5) / bw * r.width, clientY: r.top + (q[1] - by0 + .5) / bh * r.height })); }, ph, q); await W(60); }
+      const cnt = await p.evaluate(() => { const m = [...document.querySelectorAll('.tr-mut')].map(e => /^(\d+)칸/.exec(e.textContent)).find(Boolean); return m ? +m[1] : -1; });
+      const sub = await click('이 길이었다'), nx = await next(n, 4000);
+      return { pass: cnt === path.length - 1 && sub && nx === n + 1, note: (path.length - 1) + '칸 그림(화면 ' + cnt + '칸) → ' + nx + '단계' }; },
+    async dream(ph, n) { let miss = 0;
+      for (let ri = 0; ri < ph.rounds.length; ri++) { const R = ph.rounds[ri];
+        for (let j = 0; j < R.ask.length; j++) { const [sd, f] = R.ask[j], v = R[sd][f];
+          const lab = await p.evaluate((f, v) => f === 'who' || f === 'to' ? (v ? trNpc(v).name : '아무도 없음') : f === 'obj' ? (v ? (trItem(v) || {}).name || v : '없음') : v, f, v);
+          if (ph.form === 'mix') { await p.evaluate(j => { const r = document.querySelectorAll('.tr-dr-ctl .tr-dr-row')[j]; if (r && !r.classList.contains('open')) r.querySelector('b').click(); }, j); await W(120);
+            if (!(await clickIn('.tr-dsn-opts button', lab))) miss++; await W(120); }
+          else miss++; } // 'sentence'·기본형은 1장에서 안 씀 — 쓰게 되면 여기에 조작을 더한다
+        if (!(await click('이 흐름으로 이어 붙인다'))) miss++; await W(900); }
+      const nx = await next(n, 4000);
+      return { pass: !miss && nx === n + 1, note: '조각 ' + ph.rounds.length + '개 정답' + (miss ? '(못 채움 ' + miss + ')' : '') + ' → ' + nx + '단계' }; },
+    async crystal(ph, n) { let miss = 0;
+      for (let i = 0; i < ph.slots.length; i++) { await p.evaluate(i => document.querySelectorAll('.tr-crys .tr-face')[i].click(), i); await W(200);
+        if (!(await clickIn('.tr-fancard', ph.slots[i].answer))) miss++; await W(150); }
+      const sub = await click('진상을 굳힌다'), nx = await next(n, 5000);
+      return { pass: !miss && sub && nx === n + 1, note: '다섯 면 정답 → ' + nx + '단계' }; },
+    async vote(ph, n) { const name = await p.evaluate(id => trNpc(id).name, ph.answer);
+      const hit = await p.evaluate(nm => { const b = [...document.querySelectorAll('.tr-vote')].find(b => b.querySelector('b').textContent.startsWith(nm)); if (b) { b.click(); return true; } return false; }, name); await W(150);
+      const sub = await click('투표한다'), nx = await next(n, 16000);
+      return { pass: hit && sub && nx === n + 1, note: name + '에게 투표 → ' + nx + '단계' }; },
+  };
   // K1 단계별
-  const go = async n => { await openSet(); await p.evaluate(n => { const g = document.querySelectorAll('.tr-grid.h'); g[g.length - 1].querySelectorAll('button')[n - 1].click(); }, n); await W(700); };
+  const go =async n => { await openSet(); await p.evaluate(n => { const g = document.querySelectorAll('.tr-grid.h'); g[g.length - 1].querySelectorAll('button')[n - 1].click(); }, n); await W(700); };
   for (let i = 0; i < K1.phases.length; i++) {
     const ph = K1.phases[i], n = i + 1, sel = BODY[ph.type];
     await go(n);
@@ -62,6 +114,8 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
       const nx = await phase(); pass = nx === n + 1; note += ' · 정답 → ' + nx + '단계';
     } else if (pass && ph.type === 'trans') {
       await p.evaluate(() => document.querySelector('.tr-trans').click()); await W(500); const nx = await phase(); pass = nx === n + 1; note += ' · 눌러서 → ' + nx + '단계';
+    } else if (pass && SOLVE[ph.type]) {
+      const r2 = await SOLVE[ph.type](ph, n); pass = r2.pass; note += ' · ' + r2.note;
     }
     if (!pass) await p.screenshot({ path: '/tmp/pt/check_k1_' + n + '.png', clip: { x: 0, y: 0, width: 420, height: 640 } });
     ok('K1 ' + n + '단계', pass, note + (body ? '' : ' · 본체(' + sel + ') 없음') + (at === n ? '' : ' · 열린 단계 ' + at));
