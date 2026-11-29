@@ -797,7 +797,10 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
     // 시각 지정(exact)은 공지에서 멈추지 않고 그 시각까지 간다(지나간 공지는 알림으로만). 다른 쉬기는 공지 시각에서 멈춘다.
     const passed = trNotices(start.clock, target), note = exact ? null : passed[0]; let end = note ? note.t : target;
     // 쉬는 동안 팔찌 전지가 1분 남는 시각이 오면 거기서 멈춘다.
-    const b0 = TroemereiNPC.battery(TN_WORLD, start), batStop = b0 && b0.left > 60 && start.clock + b0.left - 60 < end ? start.clock + b0.left - 60 : 0; if (batStop) end = batStop;
+    const b0 = TroemereiNPC.battery(TN_WORLD, start);
+    // 전지가 1분 이하로 남았으면 쉬지 않는다(쉬는 사이 그대로 사망하는 함정 방지) — 먼저 갈아 끼우게 팔찌 화면을 연다.
+    if (b0 && !b0.dead && b0.left <= 60) { setToast(b0.left > 0 ? '팔찌 전지가 1분도 남지 않았다 — 전지를 갈아 끼운 뒤에 쉴 수 있다' : '전지가 다 됐다 — 먼저 전지를 갈아 끼워야 한다'); setSheet('dev'); return; }
+    const batStop = b0 && b0.left > 60 && start.clock + b0.left - 60 < end ? start.clock + b0.left - 60 : 0; if (batStop) end = batStop;
     // 지나가는 사람(이동 중)은 무시하고, 누군가 내 곁(1칸)에 멈춰 서면 멈춘다.
     const near = x => x.npcs.filter(n => n.mode !== 'accompany' && n.mode !== 'moving' && Math.abs(n.x - x.player.x) + Math.abs(n.y - x.player.y) <= 1 && trVisible(x, n)).map(n => n.id);
     const seen0 = new Set(near(start));
@@ -1295,7 +1298,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
         </div>
         <div className={'tr-thead' + (tv.fx === 'hit' ? ' shake' : '')}><div><b>{TR.title}</b><div className="tr-mut">재판 · {T.phase + 1}/{TR.phases.length}</div></div>
           <div className="tr-hp">{Array.from({ length: maxHp }, (_, i) => <i key={i} className={(i < T.hp ? 'on' : '') + (tv.fx === 'hit' && i === T.hp ? ' brk' : '')}>{tv.fx === 'hit' && i === T.hp ? <><u /><u /><u /><u /></> : null}</i>)}</div>
-          <button className="tr-hbtn" onClick={() => setState(v => TroemereiNPC.trialStep(TN_WORLD, v, 'QUIT'))}>중단</button></div>
+          {debug ? <button className="tr-hbtn" onClick={() => setState(v => TroemereiNPC.trialStep(TN_WORLD, v, 'QUIT'))}>중단</button> : null}</div>
         {/* 쟁점 진행: 풀린 쟁점은 답이 붙고, 지금 쟁점은 빛난다 */}
         <div className="tr-issues">{issues.map((x, i) => { const held = ((T.hold || 0) & (1 << i)) && !(x.confirmAt != null && T.phase > x.confirmAt), sv = T.phase > solvedUntil(x.id) && !held; return <div key={x.id} className={'tr-issue' + (sv ? ' done' : '') + (held ? ' hold' : '') + (tv.fly && tv.fly.k === i ? ' pop' : '') + (x.id === issueOf && !sv ? ' now' : '')}><i>{i + 1}</i>{held ? '보류 · ' + x.q : sv ? x.a : x.id === issueOf ? x.q : '? ? ?'}</div>; })}</div>
         <div className={'tr-tbody' + (tv.fx === 'hit' ? ' shake' : '')}>{body}</div>
@@ -1305,7 +1308,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
         {ph.type === 'vote' && tv.rl ? trReel(ph, tv) : null}
         {tv.fx === 'rewind' ? <div className="tr-rewind" onClick={() => setTv(v => ({ ...v, fx: '' }))}><div className="tr-ripple"><i /><i /><i /></div><div className="tr-clock"><b /></div>
           <div className="tr-whisper">뭐, 이런 전개도 가능하겠지만…… 그럴 리는 없지. 피곤한가?</div><span className="tr-mut tr-later">눌러서 계속</span></div> : null}
-        {tv.fx === 'fail' || T.failed ? <div className="tr-rewind fail"><b>되돌릴 수 없다</b><span className="tr-mut">재판 실패</span><button className="tr-tbtn" onClick={() => setState(v => TroemereiNPC.trialStep(TN_WORLD, v, 'QUIT'))}>나가기 (시험)</button></div> : null}
+        {tv.fx === 'fail' || T.failed ? <div className="tr-rewind fail"><b>되돌릴 수 없다</b><span className="tr-mut">재판 실패</span>{debug ? <button className="tr-tbtn" onClick={() => setState(v => TroemereiNPC.trialStep(TN_WORLD, v, 'QUIT'))}>나가기 (시험)</button> : <button className="tr-tbtn" onClick={() => setState(TroemereiNPC.createWorld(TN_WORLD))}>처음부터</button>}</div> : null}
         {manual ? <div className="tr-box" style={{ bottom: 5 }}><div className="tr-mut">아래 내용을 복사해 채팅 입력창에 보내 주세요.</div><textarea className="tr-ta" readOnly rows={5} value={manual} /><button style={{ height: 28 }} onClick={() => setManual('')}>닫기</button></div> : null}
       </div></div>;
   }
@@ -1683,15 +1686,15 @@ function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, deb
       {tab === 'set' ? <div style={{ display: 'grid', gap: 6, paddingTop: 4 }}>
         <button style={{ height: 32 }} disabled={busy} onClick={onFree}>자유 행동 · 추리 입력</button>
         <button style={{ height: 32 }} disabled={busy} onClick={onUnstuck}>끼임 탈출 (움직일 수 없을 때 가까운 빈칸으로)</button>
-        {(TN_WORLD.trials || []).map(t => <div key={t.code} style={{ display: 'grid', gap: 4 }}><button style={{ height: 32 }} disabled={busy || !!state.trial} onClick={() => onTrial(t.code)}>재판 시제품 시작 · {t.title} (시험)</button>
+        {debug ? <>{(TN_WORLD.trials || []).map(t => <div key={t.code} style={{ display: 'grid', gap: 4 }}><button style={{ height: 32 }} disabled={busy || !!state.trial} onClick={() => onTrial(t.code)}>재판 시제품 시작 · {t.title} (시험)</button>
           <div className="tr-mut">단계 바로가기(시험용)</div>
           <div className="tr-grid h">{t.phases.map((ph, i) => <button key={i} disabled={busy || !!state.trial} title={ph.title || ph.type} onClick={() => onTrialAt(t.code, i)}>{i + 1}</button>)}</div>
-          <div className="tr-mut">{t.phases.map((ph, i) => (i + 1) + '.' + ({ talk: '대사', debate: '증거 제시', pairs: '엇갈린 증언', combine: '구절 짝짓기', rebut: 'AI 반론', develop: '기억 현상', route: '동선 재현', strings: '실 엮기', dream: '꿈 조각', crystal: '진상 결정', vote: '투표', choice: '고르기', logs: '기록 대조', table: '표 채우기', nonstop: '엇갈린 증언', trans: '전환', investigate: '조사' }[ph.type] || ph.type)).join(' · ')}</div></div>)}
+          <div className="tr-mut">{t.phases.map((ph, i) => (i + 1) + '.' + ({ talk: '대사', debate: '증거 제시', pairs: '엇갈린 증언', combine: '구절 짝짓기', rebut: 'AI 반론', develop: '기억 현상', route: '동선 재현', strings: '실 엮기', dream: '꿈 조각', crystal: '진상 결정', vote: '투표', choice: '고르기', logs: '기록 대조', table: '표 채우기', nonstop: '엇갈린 증언', trans: '전환', investigate: '조사' }[ph.type] || ph.type)).join(' · ')}</div></div>)}</> : null}
         <button onClick={onLook}>외형 다시 고르기(체크인 카드)</button>
-        <div className="tr-mut">관계 조절(시험용 · ±10점, 20점마다 한 단계)</div>
+        {debug ? <><div className="tr-mut">관계 조절(시험용 · ±10점, 20점마다 한 단계)</div>
         {TN_WORLD.npcs.map(n => <div key={n.id} className="tr-relbox"><b>{trNpc(n.id).name}</b>{trRelBars(state, n.id, onRel)}</div>)}
         {TR_PERS.length ? <><div className="tr-mut">성향 조절(시험용 · ±10점, 10·30점에서 단계)</div>{trPersBars(state, onPers)}</> : null}
-        <label className="tr-mut"><input type="checkbox" checked={!!dbgCol} onChange={e => setDbgCol(e.target.checked)} /> 대사 분기 색 표시(시험용): <span className="dbg-lo">관계 낮음</span> · <span className="dbg-hi">관계 높음</span> · <span className="dbg-y">성향 왼쪽 극</span> · <span className="dbg-g">오른쪽 극</span></label>
+        <label className="tr-mut"><input type="checkbox" checked={!!dbgCol} onChange={e => setDbgCol(e.target.checked)} /> 대사 분기 색 표시(시험용): <span className="dbg-lo">관계 낮음</span> · <span className="dbg-hi">관계 높음</span> · <span className="dbg-y">성향 왼쪽 극</span> · <span className="dbg-g">오른쪽 극</span></label></> : null}
         <div className="tr-mut">최근 기록</div>
         <div style={{ maxHeight: 130, overflowY: 'auto' }}>{state.logs.filter(e => debug || e.visible).slice(-20).reverse().map((e, i) => <div className="tr-row" key={i} style={{ fontSize: 12 }}><time>{trHM(e.time)}</time>{e.text}</div>)}</div>
         <label className="tr-mut"><input type="checkbox" checked={debug} onChange={e => setDebug(e.target.checked)} /> 디버그 (숨은 인물·기록 표시)</label>
@@ -1703,7 +1706,7 @@ function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, deb
         {heard ? <div className="tr-mut">받은 증언 코드: {heard.raw} · {heard.wait ? '대사를 다 들으면 반영' : '인정 ' + (heard.accepted.join(',') || '없음')}{heard.rejected.length ? ' · 거부 ' + heard.rejected.map(r => r[0] + '(' + r[1] + ')').join(', ') : ''}</div> : null}
         {ev ? <div className="tr-mut">받은 사건 코드: {ev.code} · {ev.accepted ? '인정' : '거부(' + (ev.reason || '조건 불일치') + ')'}</div> : null}
         <div className="tr-mut">표식: {TroemereiNPC.markers(TN_WORLD, state).join(' ')}</div>
-        <div className="tr-mut">시험판 v2.0 · 「라운지의 사라진 브로치」(본편 아님)</div></div> : null}
+        {debug ? <div className="tr-mut">{TN_WORLD.title}</div> : null}</div> : null}
       {tab === 'free' ? <div style={{ display: 'grid', gap: 6, paddingTop: 4 }}>
         <div className="tr-mut">인물이 아닌 상대로 하는 행동이나, 지금까지의 추리를 적는다.</div>
         <textarea className="tr-ta" rows={4} value={text} onChange={e => setText(e.target.value.slice(0, 500))} placeholder="행동이나 추리" />
