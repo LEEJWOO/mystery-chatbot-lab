@@ -659,3 +659,13 @@
 .tr-news.me .tr-news-kick{background:#7a5a1a}
 .tr-news-frame.me{background:linear-gradient(135deg,#d6b86e,#6a5020)}
 .tr-news-me{position:relative;width:92px;height:118px;overflow:hidden;background:#efe3c6}
+
+/* 꿈 조각 결합형(form:'mix') */
+.tr-dmx{display:grid;gap:6px}
+.tr-dmx .tr-dr-row b{cursor:pointer}
+.tr-dmx .tr-dr-row.open b{border-color:#ffd36a;color:#ffd36a}
+.tr-dmx .tr-dsn-opts{margin-top:0;padding-top:5px}
+.tr-dmx-lines{display:grid;gap:3px;padding:6px 8px;border-radius:8px;background:#0e0b18;border:1px solid #ffffff14;font-size:12.5px;line-height:1.55;color:#ddd3f5}
+.tr-dmx-lines i{font-style:normal;font-size:10px;color:#9d93b8;margin-right:6px;padding:0 5px;border:1px solid #9d93b855;border-radius:4px}
+.tr-dmx-q{color:#c9b4ff;border-bottom:1px dashed #c9b4ff}
+.tr-dmx-v{color:#ffd36a;font-weight:700}
