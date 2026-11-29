@@ -21,7 +21,8 @@ const makeJsx = assets => [
   'const TN_CSS = ' + JSON.stringify(read('./src/style.css')) + ';',
   // 이미지 ID → 주소 표. 플랫폼별 파일(assets.<플랫폼>.json)을 골라 넣는다. 기본: uummai
   'const TN_ASSETS = ' + JSON.stringify(assets) + ';',
-  strip(read('./src/engine.js')),
+  // 1초씩 도는 옛 시간 계산(advanceSlow)은 테스트 비교용이라 원본에만 두고 등록용 JSX에서는 뺀다(2026-11-29 사용자 확인).
+  strip(read('./src/engine.js')).replace(/\n  \/\/ 이전 방식\(1초씩\)[\s\S]*?(?=\n  \/\/ AI가 붙인 사건 코드)/, '').replace(' advanceSlow,', ''),
   strip(read('./src/codec.js')),
   strip(read('./src/dialogue.js')),
   read('./src/component.jsx'),
