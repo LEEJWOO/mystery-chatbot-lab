@@ -113,5 +113,10 @@ if __name__ == '__main__':
     fl = ['spares_taken', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'spares_hidden', 'suzune_told', 'j_top', 'j_checked', 'justin_fell', 'band_thrown', 'justin_dead']
     fl += ['court_call1', 'court_call2', 'court_call3', 'court_force']
     w['flagNames'] = sorted(set(w['flagNames'] + fl)); w['debugFlags'] = w['debugFlags'] + fl
+    # 체험판에서 넘어온 찌꺼기 정리(2026-11-29 사용자 승인): 1장에서 안 쓰는 체험판 깃발 5개, 인물 대체 외형 값(look — 보행 도트가 없을 때만 쓰던 값).
+    # 세계 지문이 바뀌어 이전 버전 상태 코드(옛 대화방)는 읽지 못한다. 상태 코드 기능 자체에는 영향 없음.
+    DROP = {'brooch_gone', 'mei_early', 'recital_done', 'trial_brooch_done', 'trial_only'}
+    w['flagNames'] = [f for f in w['flagNames'] if f not in DROP]; w['debugFlags'] = [f for f in w.get('debugFlags', []) if f not in DROP]
+    for n in w['npcs']: n.pop('look', None)
     json.dump(w, open(os.path.join(ROOT, 'src', 'world_ch1.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('world_ch1.json:', W_, 'x', H_, '방', len(areas), '조사 지점', len(landmarks), '계단', len(links), '숨은 공간', len(secrets))

@@ -7,7 +7,7 @@
 2. 이 지도에서 고칠 기능이 어느 파일·어느 함수인지 찾는다.
 3. 줄 번호 찾기: `node tools/jsx_index.cjs component`(파일 이름 일부: engine·codec·dialogue·component) → 함수·구역 머리 주석이 줄 번호와 함께 나온다. 세계 데이터 요약은 `node tools/jsx_index.cjs --world ch1`.
 4. 그 함수만 `Read`(offset/limit)로 읽는다. 이름 검색은 `grep -n "이름" src/component.jsx`.
-5. 고친 뒤: `python3 tools/build_ch1_map.py`(세계 데이터를 바꿨을 때) → `npm test` → `WORLD=ch1 node build.mjs`.
+5. 고친 뒤: `python3 tools/build_ch1_map.py`(세계 데이터를 바꿨을 때) → `npm test` → `WORLD=ch1 node build.mjs` → **화면 점검** `tools/screens/check.js`(STATUS 5절). 자동 테스트는 화면을 보지 않는다 — 2026-11-29 엇갈린 증언이 먹통인데도 `npm test`는 통과했다.
 
 ## 1. 빌드 구조
 ```
@@ -105,7 +105,7 @@ src/style.css · engine.js · codec.js · dialogue.js · component.jsx
 - 화면 확인 → `tools/screens/`(Puppeteer, README).
 
 ## 9. 알려진 고칠 거리 (2026-11-29 통독 결과 중 남은 것)
-- 체험판 찌꺼기: 1장에서 안 쓰는 깃발(brooch_gone·mei_early·recital_done·trial_brooch_done·trial_only)과 NPC `look` 전원 같은 대체값 — 둘 다 세계 지문이 바뀌어 기존 상태 코드를 못 읽게 되므로 다른 큰 변경과 한 번에(사용자 확인 후). 브로치 증거 그림은 2026-11-29 1장 빌드에서 뺌.
+- (2026-11-29 정리 끝) 체험판 깃발 5개·NPC `look`은 build_ch1_map.py 끝에서 지움, 브로치 증거 그림은 1장 빌드에서 뺌.
 - CSS `tr-spot`·`tr-tbox`: 어디서도 안 쓰이지만 원래 용도를 확인하지 못해 남겨 둠.
 - 1장 배경 `bg` 비어 있음(그림 대기) · 1장 증거 그림 0개.
 - 남성 5명 `block` 대사가 한 줄뿐.

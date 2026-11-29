@@ -17,6 +17,7 @@ WORLD=ch1 OFFLINE_DIR=/tmp/pubcache LOCAL_EXTRA=<local_extra.json> node build.mj
 
 | 스크립트 | 하는 일 |
 |---|---|
+| **check.js** | **정식 점검 도구(1차)**: `node check.js <Troemerei_ch1_Offline.html> <src/world_ch1.json>` — 체크인, 단말 앱 8개, 디버그 숨김, K1 전 단계(엇갈린 증언·반론은 정답을 실제로 쏘고, 고르기·전환은 눌러 넘김), 페이지 오류. 실패 시 종료 코드 1, 실패 화면은 /tmp/pt/check_k1_N.png. **코드를 고치면 커밋 전에 돌린다.** |
 | ckhelp.js | 체크인 흐름 도우미(다음×3 → 서명 그리기 → 체크인 → 3.2초 대기). 다른 스크립트가 require |
 | k1all.js | K1 재판 단계 순회. **인자 `<html> 34 <단계 번호 쉼표 목록>` 필수** — 목록 없이 돌리면 아무것도 확인하지 않고 통과함 |
 | gather.js | 재판장 소집·마중·지배인 지목 공지 확인 |
