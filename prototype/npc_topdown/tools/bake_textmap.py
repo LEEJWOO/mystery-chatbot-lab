@@ -289,12 +289,11 @@ def draw(kind, x0, y0, x1, y1):
         pts = [(X0 + 4, Y0 + 20), (X0 + 14, Y0 + 12), (X0 + 26, Y0 + 16), (X0 + 36, Y0 + 9), (X1 - 4, Y0 + 18), (X1 - 8, Y0 + 30), (X0 + 30, Y0 + 34), (X0 + 18, Y1 - 8), (X0 + 8, Y0 + 32)]
         D.polygon([(x + 2, y + 2) for x, y in pts], fill=(30, 34, 32, 255)); D.polygon(pts, fill=(6, 8, 10, 255), outline=(96, 92, 80, 255))
         D.line([(X0 + 12, Y0 + 22), (X0 + 24, Y0 + 24), (X0 + 34, Y0 + 20)], fill=(30, 34, 40, 255), width=2)
-    elif kind == 'foot':      # 맵 2차: 바위벽 밑 — 벽에 붙은 그늘(위쪽) 한 줄 + 굴러 떨어진 잔돌
-        img.alpha_composite(Image.new('RGBA', (X1 - X0, 8), (0, 0, 0, 70)), (X0, Y0)); put(piece(['tile', 'fsm_Dungeon01_B', 1, 0]), x0, y0)
-    elif kind == 'edge':      # 맵 2차: 바위 끝 — 아래로 꺼지는 가장자리. 바닥 쪽으로 갈라진 금 두 줄 + 부서진 잔돌
+    elif kind == 'foot':      # 맵 2차: 바위벽 밑 — 벽에 붙은 그늘(위쪽) 한 줄(걷는 칸이라 막는 것처럼 보이는 그림은 없음)
+        img.alpha_composite(Image.new('RGBA', (X1 - X0, 8), (0, 0, 0, 70)), (X0, Y0))
+    elif kind == 'edge':      # 맵 2차: 바위 끝 — 아래로 꺼지는 가장자리. 바닥 쪽으로 갈라진 금 두 줄
         for ln in ([(X0 + 6, Y1 - 4), (X0 + 14, Y0 + 30), (X0 + 12, Y0 + 18), (X0 + 20, Y0 + 8)], [(X0 + 30, Y1 - 3), (X0 + 34, Y0 + 32), (X0 + 42, Y0 + 24)]):
             D.line(ln, fill=(34, 32, 28, 255), width=3); D.line([(x + 1, y + 1) for x, y in ln], fill=(150, 146, 130, 255), width=1)
-        put(piece(['tile', 'fsm_Forest01_B', 4, 2]), x0 + .25, y0 + .3)
     elif kind == 'ledge':     # 맵 2차: 물가 바위턱 — 평평한 턱(밝은 윗면 + 물 쪽 그늘)
         D.rounded_rectangle([X0 + 4, Y0 + 12, X1 - 4, Y1 - 8], radius=8, fill=(126, 120, 108, 255), outline=(70, 66, 58, 255), width=2)
         D.line([(X0 + 8, Y1 - 10), (X1 - 8, Y1 - 10)], fill=(40, 44, 50, 255), width=3)
