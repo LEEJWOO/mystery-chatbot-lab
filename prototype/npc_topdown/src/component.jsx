@@ -1141,7 +1141,10 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
     else if (ph.type === 'trans') {
       const k = issues.findIndex(x => x.id === ph.issue);
       body = <div className="tr-trans" onClick={trialNext}><div className="tr-trans-n">{ph.text}</div><div className="tr-trans-q">{(issues[k] || {}).q}</div><div className="tr-mut">눌러서 계속</div></div>;
-    } else if (ph.type === 'route') {
+    } else if (ns) body = trNonstop(ph, evid, rb2Talk ? sel => { const key = trKey(state); if (!key || trLock.current === key) return; trLock.current = key; setTv(v => ({ ...v, fx: '모순!' }));
+      setTimeout(() => { setState(v => trKey(v) === key ? TroemereiNPC.trialStep(TN_WORLD, v, 'SUB') : v); trLock.current = ''; setTv(v => ({ ...v, fx: '', g: { rb: 2, ei: Math.max(0, evid.findIndex(x => sel && x.id === sel.id)) }, ev: sel && sel.k === 'ev' ? sel.id : '' })); }, 1400); } : null);
+    else if (rb) body = trRebut(ph, evid, rbStep);
+    else if (ph.type === 'route') {
       // 동선 재현: 시작·경유·도착 칸 둘레만 잘라 보여 준다(층이 큰 본편 지도에서도 칸이 커 보이게). 지도 그림이 없으면 칸 색으로 그린다.
       const g = tv.g, path = g.path || [ph.start], M = TN_WORLD.map, last = path[path.length - 1], pad = ph.pad === undefined ? 3 : ph.pad;
       const ps = [ph.start, ph.end, ...(ph.via || [])], bx0 = Math.max(0, Math.min(...ps.map(q => q[0])) - pad), by0 = Math.max(0, Math.min(...ps.map(q => q[1])) - pad);

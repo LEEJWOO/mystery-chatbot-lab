@@ -4588,7 +4588,19 @@ function Troemerei({ s = "", t = "", d = "", e = "", k = "", f = "", r = "", p: 
     else if (ph.type === "trans") {
       const k2 = issues.findIndex((x) => x.id === ph.issue);
       body = /* @__PURE__ */ React.createElement("div", { className: "tr-trans", onClick: trialNext }, /* @__PURE__ */ React.createElement("div", { className: "tr-trans-n" }, ph.text), /* @__PURE__ */ React.createElement("div", { className: "tr-trans-q" }, (issues[k2] || {}).q), /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uB20C\uB7EC\uC11C \uACC4\uC18D"));
-    } else if (ph.type === "route") {
+    } else if (ns) body = trNonstop(ph, evid, rb2Talk ? (sel) => {
+      const key = trKey(state);
+      if (!key || trLock.current === key) return;
+      trLock.current = key;
+      setTv((v) => ({ ...v, fx: "\uBAA8\uC21C!" }));
+      setTimeout(() => {
+        setState((v) => trKey(v) === key ? trNPC.trialStep(TN_WORLD, v, "SUB") : v);
+        trLock.current = "";
+        setTv((v) => ({ ...v, fx: "", g: { rb: 2, ei: Math.max(0, evid.findIndex((x) => sel && x.id === sel.id)) }, ev: sel && sel.k === "ev" ? sel.id : "" }));
+      }, 1400);
+    } : null);
+    else if (rb) body = trRebut(ph, evid, rbStep);
+    else if (ph.type === "route") {
       const g = tv.g, path = g.path || [ph.start], M = TN_WORLD.map, last = path[path.length - 1], pad = ph.pad === void 0 ? 3 : ph.pad;
       const ps = [ph.start, ph.end, ...ph.via || []], bx0 = Math.max(0, Math.min(...ps.map((q) => q[0])) - pad), by0 = Math.max(0, Math.min(...ps.map((q) => q[1])) - pad);
       const bx1 = Math.min(M.width - 1, Math.max(...ps.map((q) => q[0])) + pad), by1 = Math.min(M.height - 1, Math.max(...ps.map((q) => q[1])) + pad), bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
