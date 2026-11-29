@@ -54,10 +54,6 @@ dots 정원 0.05 4 = tile fsm_Forest01_B 1 0
 dots 정원 0.03 9 = tile fsm_Forest01_B 5 0
 dots 바위 해안 0.16 2 = tile fsm_Forest01_B 4 2
 dots 갯바위 0.06 8 = tile fsm_Forest01_B 4 2
-# 맵 2차(2026-11-29): 바위 해안 안쪽 — 자갈·잔돌을 더 흩뿌린다(걷는 칸 그림만, 막는 칸은 그대로)
-dots 바위 해안 0.07 12 = tile fsm_Dungeon01_B 1 0
-dots 바위 해안 0.04 15 = tile fsm_Dungeon01_B 2 0
-dots 갯바위 0.05 17 = tile fsm_Dungeon01_B 1 0
 
 # ── 지형
 terrain ~ = auto World_A1 0 3
@@ -133,12 +129,10 @@ link 정문 = none
 link 밧줄 사다리 = none
 
 # ── 몸체 없는 조사 지점에 덧그림
-object crevice = draw crevice
-# 맵 2차: 바위벽 밑(굴러 떨어진 잔돌)·바위 끝(아래로 꺼지는 가장자리)·물가 바위턱·이끼 비탈 입구 구분
+# 맵 2차(11-29 사용자 의견 반영): 걸을 수 있는 칸에는 장애물처럼 보이는 그림을 두지 않는다. 바위틈은 주변 바위와 같게(그림 없음),
+# 바위벽 밑은 옅은 그늘, 바위 끝은 갈라진 금만. 물가 바위턱·이끼 비탈 입구는 그림 없음
 object wall_foot = draw foot
 object rock_edge = draw edge
-object shore_ledge = draw ledge
-object slope_foot = tile fsm_Forest01_B 4 2
 object dock_end = draw posts
 object rope_spot = draw anchor
 
