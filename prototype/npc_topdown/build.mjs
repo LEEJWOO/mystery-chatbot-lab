@@ -11,7 +11,7 @@ const world = JSON.parse(read('./src/world' + SUF + '.json'));
 const assets = JSON.parse(read('./src/assets.' + (process.env.ASSETS || 'web') + '.json'));
 if (process.env.ASSET_URL) assets.url = process.env.ASSET_URL;
 // 본편 세계는 시험판 지도 그림·방 배경을 쓰지 않는다(1장 지도 그림 mapCh1이 있으면 그것을 씀).
-if (WN) { if (assets.mapCh1) assets.map = assets.mapCh1; else delete assets.map; if (assets.overlaysCh1) assets.mapOverlays = assets.overlaysCh1; assets.bgExtra = assets.bg; assets.bg = assets.bgCh1 || {}; }  // 1장 지도 그림(대략판) · 시험판 배경은 갤러리 미리보기용으로만
+if (WN) { if (assets.mapCh1) assets.map = assets.mapCh1; else delete assets.map; if (assets.overlaysCh1) assets.mapOverlays = assets.overlaysCh1; assets.bgExtra = assets.bg; assets.bg = assets.bgCh1 || {}; assets.items = assets.itemsCh1 || {}; } // 체험판 증거 그림(브로치 사건)은 1장에 넣지 않는다(2026-11-29). bgExtra는 1장 배경이 오기 전까지 갤러리 미리보기용  // 1장 지도 그림(대략판) · 시험판 배경은 갤러리 미리보기용으로만
 delete assets.mapCh1; delete assets.overlaysCh1;
 const makeJsx = assets => [
   '// 몽환의 트로이메라이 (TRM1) — UUMMAI에 컴포넌트 1개로 등록: 이름 Troemerei',
@@ -21,7 +21,8 @@ const makeJsx = assets => [
   'const TN_CSS = ' + JSON.stringify(read('./src/style.css')) + ';',
   // 이미지 ID → 주소 표. 플랫폼별 파일(assets.<플랫폼>.json)을 골라 넣는다. 기본: uummai
   'const TN_ASSETS = ' + JSON.stringify(assets) + ';',
-  strip(read('./src/engine.js')),
+  // 1초씩 도는 옛 시간 계산(advanceSlow)은 테스트 비교용이라 원본에만 두고 등록용 JSX에서는 뺀다(2026-11-29 사용자 확인).
+  strip(read('./src/engine.js')).replace(/\n  \/\/ 이전 방식\(1초씩\)[\s\S]*?(?=\n  \/\/ AI가 붙인 사건 코드)/, '').replace(' advanceSlow,', ''),
   strip(read('./src/codec.js')),
   strip(read('./src/dialogue.js')),
   read('./src/component.jsx'),
