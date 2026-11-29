@@ -14,7 +14,7 @@ if (process.env.ASSET_URL) assets.url = process.env.ASSET_URL;
 if (WN) { if (assets.mapCh1) assets.map = assets.mapCh1; else delete assets.map; if (assets.overlaysCh1) assets.mapOverlays = assets.overlaysCh1; assets.bgExtra = assets.bg; assets.bg = assets.bgCh1 || {}; }  // 1장 지도 그림(대략판) · 시험판 배경은 갤러리 미리보기용으로만
 delete assets.mapCh1; delete assets.overlaysCh1;
 const makeJsx = assets => [
-  '// 몽환의 트로이메라이 · 탑다운 시험판 v2.0 (TRM1) — UUMMAI에 컴포넌트 1개로 등록: 이름 Troemerei',
+  '// 몽환의 트로이메라이 (TRM1) — UUMMAI에 컴포넌트 1개로 등록: 이름 Troemerei',
   '// import·fetch·브라우저 저장소 없음. 그림은 아래 TN_ASSETS의 외부 이미지 주소(<img>·CSS 배경)로만 불러온다. useState/useEffect/useRef/useMemo/sendMessage는 호스트 제공.',
   '// AI 출력 형식: <Troemerei s=\'상태코드\' d=\'이름(표정):대사|*서술\' />  (자유 행동 t=\'초\', 사건 e=\'…\', 증언 k=\'기억K3R8@줄\', 화면 밖 대화 f=\'1\')',
   'const TN_WORLD = ' + JSON.stringify(world) + ';',
