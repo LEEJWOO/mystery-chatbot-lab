@@ -262,7 +262,8 @@ function trRelBars(st, id, onRel) {
 }
 // 디버그: 대화 화면에서 돈 들이지 않고 확인하는 고정 대사(관계 반영 인사 + 표정·움직임·글자 연출)
 function trDebugTalk(st, id) {
-  const D = TN_WORLD.debugTalk || {}, name = trNpc(id).name, mk = (x, extra) => ({ speaker: name, expression: x.face || '', pose: x.pose || '', fx: x.fx || '', text: x.text, narration: false, ...extra });
+  // 세계 데이터 debugTalk = {greet, tests, npcs:{인물 id: {greet, tests}}} — 인물별 값이 있으면 그것을 쓰고 시험 대사는 공통+인물별
+  const D0 = TN_WORLD.debugTalk || {}, P = (D0.npcs || {})[id] || {}, D = { greet: P.greet || D0.greet, tests: [...(D0.tests || []), ...(P.tests || [])] }, name = trNpc(id).name, mk = (x, extra) => ({ speaker: name, expression: x.face || '', pose: x.pose || '', fx: x.fx || '', text: x.text, narration: false, ...extra });
   const g = D.greet ? (D.greet.alt || []).find(a => trCond(st, a.if, id)) || D.greet : null;
   const rel = trRelLine(st, id);
   return [g ? { label: '관계 인사', lines: [{ speaker: '', expression: '', fx: '', text: '(시험) ' + name + ' → 나: ' + (rel || '관계 없음'), narration: true }, mk(g)] } : null,
