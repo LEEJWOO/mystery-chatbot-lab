@@ -262,7 +262,8 @@ function trRelBars(st, id, onRel) {
 }
 // 디버그: 대화 화면에서 돈 들이지 않고 확인하는 고정 대사(관계 반영 인사 + 표정·움직임·글자 연출)
 function trDebugTalk(st, id) {
-  const D = TN_WORLD.debugTalk || {}, name = trNpc(id).name, mk = (x, extra) => ({ speaker: name, expression: x.face || '', pose: x.pose || '', fx: x.fx || '', text: x.text, narration: false, ...extra });
+  // 세계 데이터 debugTalk = {greet, tests, npcs:{인물 id: {greet, tests}}} — 인물별 값이 있으면 그것을 쓰고 시험 대사는 공통+인물별
+  const D0 = TN_WORLD.debugTalk || {}, P = (D0.npcs || {})[id] || {}, D = { greet: P.greet || D0.greet, tests: [...(D0.tests || []), ...(P.tests || [])] }, name = trNpc(id).name, mk = (x, extra) => ({ speaker: name, expression: x.face || '', pose: x.pose || '', fx: x.fx || '', text: x.text, narration: false, ...extra });
   const g = D.greet ? (D.greet.alt || []).find(a => trCond(st, a.if, id)) || D.greet : null;
   const rel = trRelLine(st, id);
   return [g ? { label: '관계 인사', lines: [{ speaker: '', expression: '', fx: '', text: '(시험) ' + name + ' → 나: ' + (rel || '관계 없음'), narration: true }, mk(g)] } : null,
@@ -374,6 +375,8 @@ function trShards() {
 
 // 인물 레이어: 자세 그림(평상시 얼굴 포함) 위에 표정 조각, 그 위에 '맨 위 조각'(턱 앞 손 등)을 같은 비율 좌표로 겹친다.
 // 인물마다 fit = {s: 배율, dy: 위아래 보정(px)} 으로 키·머리 크기를 맞춘다. 그림이 없으면 임시 실루엣.
+// 꿈 조각 문장 틀(칸, 조사): 대본이 R.sa / R.sb로 바꿀 수 있다
+const TR_DREAM_DEF = { a: [['who', '가'], ['time', '에'], ['at', '의'], ['obj', '을'], ['to', '에게'], ['act', '']], b: [['who', '가'], ['obj', '을'], ['at', '에'], ['to', '에게'], ['act', '']] };
 const TR_U = .55, TR_FLOOR = 500; // 인물 그림 기본 배율(캔버스 1px → 화면 px)과 바닥선(인물 상자 위에서부터 px)
 // 동선 재현용 최단 걸음 수: 점들을 차례로 지나 마지막 점(또는 그 옆 칸)까지
 function trShortest(pts, end) {
@@ -1021,8 +1024,24 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
       <button className="tr-tbtn gold" disabled={!done || !!tv.fx} onClick={submit}>{done ? '이 표로 정리한다' : '빈칸을 모두 채운다'}</button>
     </div>;
   }
+  // 결합형(form:'mix', 2026-11-29 사용자 확정): 두 장면 그림 + 「?」 칸마다 ‹ › 돌리기(v1.9 방식) + 칸 값을 누르면 보기 목록에서 바로 고르기 + 아래에 완성 문장이 실시간으로(조사 자동). 전/후 탭 없이 한 화면.
+  function trDreamMix(ph, R, ri, pick, ask, OPT, NAME, label, cyc) {
+    const g = tv.g || {}, open = g.ml && ask.includes(g.ml) ? g.ml : '';
+    const put = (k, x) => setTv(v => ({ ...v, g: { ...v.g, bad: 0, ml: '', r: { ...(v.g.r || {}), [ri]: { ...pick, [k]: x } } } }));
+    const line = side => (R['s' + side] || TR_DREAM_DEF[side]).filter(([f]) => ask.includes(side + '.' + f) || (R[side][f] !== undefined && R[side][f] !== '')).map(([f, p], i) => {
+      const k = side + '.' + f, q = ask.includes(k), x = q ? pick[k] : R[side][f], word = x === undefined ? '?' : label(f, x);
+      const hand = f === 'at' && x === '손' && p === '의', josa = hand ? '에 든' : x === '' ? '' : p ? trJ(x === undefined ? undefined : word, p) : '';
+      return <React.Fragment key={k}>{i ? ' ' : ''}<span className={q ? (x === undefined ? 'tr-dmx-q' : 'tr-dmx-v') : ''}>{word}</span>{josa}</React.Fragment>; });
+    const f = open ? open.split('.')[1] : '';
+    return <div className="tr-dmx">
+      <div className="tr-dr-ctl">{R.ask.map(([side, f2]) => { const k = side + '.' + f2; return <div key={k} className={'tr-dr-row' + (pick[k] === undefined ? ' empty' : '') + (open === k ? ' open' : '')}>
+        <span>{side === 'a' ? '전' : '후'} · {NAME[f2]}</span><button onClick={() => cyc(side, f2, -1)}>‹</button><b onClick={() => setTv(v => ({ ...v, g: { ...v.g, ml: v.g.ml === k ? '' : k } }))}>{label(f2, pick[k])}</b><button onClick={() => cyc(side, f2, 1)}>›</button></div>; })}</div>
+      {open ? <div className="tr-dsn-opts"><span>{NAME[f]}</span>{OPT[f].map(o => <button key={String(o)} className={pick[open] === o ? 'on' : ''} onClick={() => put(open, o)}>{label(f, o)}</button>)}</div> : null}
+      <div className="tr-dmx-lines"><div><i>전</i>{line('a')}.</div><div><i>후</i>{line('b')}.</div></div>
+    </div>;
+  }
   function trDreamSentence(ph, R, ri, pick, ask, OPT, NAME, label, dtab) {
-    const g = tv.g || {}, DEF = { a: [['who', '가'], ['time', '에'], ['at', '의'], ['obj', '을'], ['to', '에게'], ['act', '']], b: [['who', '가'], ['obj', '을'], ['at', '에'], ['to', '에게'], ['act', '']] };
+    const g = tv.g || {}, DEF = TR_DREAM_DEF;
     const setPick = (k, x) => { const nx = { ...pick, [k]: x }, next = ask.find(a => a.startsWith(dtab + '.') && nx[a] === undefined) || '';
       setTv(v => ({ ...v, g: { ...v.g, bad: 0, ds: next, r: { ...(v.g.r || {}), [ri]: nx } } })); };
     const sentence = side => (R['s' + side] || DEF[side]).filter(([f]) => ask.includes(side + '.' + f) || (R[side][f] !== undefined && R[side][f] !== '')).map(([f, p]) => {
@@ -1041,7 +1060,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   }
   function trDream(ph) {
     const g = tv.g || {}, ri = Math.min(state.trial.sub || 0, ph.rounds.length - 1), R = ph.rounds[ri], pick = (g.r || {})[ri] || {};
-    const SF = ph.form === 'sentence', times = ph.times || [...new Set(ph.rounds.flatMap(r => [r.a.time, r.b.time]).filter(Boolean))].sort();
+    const MX = ph.form === 'mix', SF = ph.form === 'sentence' || MX, times = ph.times || [...new Set(ph.rounds.flatMap(r => [r.a.time, r.b.time]).filter(Boolean))].sort();
     const OPT = { who: [...(ph.cast || []), ''], to: [...(ph.cast || [])], time: times, act: ph.acts || ['꺼냈다', '쥐었다', '건넸다', '숨겼다', '내려놓았다', '달려갔다'], pose: ['서 있음', '달림', '건넴'], at: ph.ats || ['손', '바닥', '선반', '탁자', '순서표'], bg: ph.rooms || ['자료실', '작업실', '정원', '광장'], obj: [...(ph.objs || []), ''] };
     const NAME = { who: '인물', pose: '자세', at: SF ? '위치' : '물건 자리', bg: '장소', obj: '물건', time: '시간', to: '상대', act: '동작' }, ask = R.ask.map(([side, f]) => side + '.' + f);
     const val = (side, f) => ask.includes(side + '.' + f) ? pick[side + '.' + f] : R[side][f];
@@ -1061,7 +1080,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
       const AP = ph.atProp || {}, kind = at === '선반' ? 'shelf' : at === '탁자' ? 'desk' : at === '순서표' ? 'board' : AP[at];
       const atPos = { 손: [cx + (L ? 9 : -9), 52], 바닥: [cx + (L ? 12 : -12), 84], shelf: [L ? 10 : 90, 26], desk: [cx + (L ? 14 : -14), 66], board: [L ? 16 : 82, 25] };
       const ip = !at ? null : atPos[at] || atPos[kind] || atPos.desk;
-      return <div className={'tr-dr-pane ' + (L ? 'a' : 'b') + (SF && dtab === side ? ' on' : '')} onClick={SF ? () => setTv(v => ({ ...v, g: { ...v.g, dt: side, dti: ri, ds: '' } })) : undefined}>
+      return <div className={'tr-dr-pane ' + (L ? 'a' : 'b') + (SF && !MX && dtab === side ? ' on' : '')} onClick={SF && !MX ? () => setTv(v => ({ ...v, g: { ...v.g, dt: side, dti: ri, ds: '' } })) : undefined}>
         <div className="tr-dr-bg" style={bg === undefined ? { background: '#120f1c' } : room(bg)} />
         {kind ? <i className={'tr-dr-prop ' + kind} style={{ left: ip[0] + '%' }} /> : null}{at && !['손', '바닥', '선반', '탁자', '순서표'].includes(at) ? <span className="tr-dr-atl" style={{ left: ip[0] + '%', top: (ip[1] + 9) + '%' }}>{at}</span> : null}
         {who === undefined ? <div className="tr-dr-ghost" style={{ left: cx + '%' }}>?</div>
@@ -1076,7 +1095,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
     return <div className="tr-debate">
       <div className="tr-dv-head"><b>{ph.title} · 조각 {ri + 1}/{ph.rounds.length}</b><span>{R.cap || ph.guide}</span></div>
       <div className={'tr-dr' + (g.bad ? ' bad' : '')} key={ri + '.' + (g.bad || 0)}>{scene('a')}{scene('b')}<svg className="tr-dr-cut" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="58" y1="0" x2="42" y2="100" /></svg><i className="tr-dr-arrow">▶</i></div>
-      {SF ? trDreamSentence(ph, R, ri, pick, ask, OPT, NAME, label, dtab) : <div className="tr-dr-ctl">{R.ask.map(([side, f]) => { const k = side + '.' + f; return <div key={k} className={'tr-dr-row' + (pick[k] === undefined ? ' empty' : '')}>
+      {MX ? trDreamMix(ph, R, ri, pick, ask, OPT, NAME, label, cyc) : SF ? trDreamSentence(ph, R, ri, pick, ask, OPT, NAME, label, dtab) : <div className="tr-dr-ctl">{R.ask.map(([side, f]) => { const k = side + '.' + f; return <div key={k} className={'tr-dr-row' + (pick[k] === undefined ? ' empty' : '')}>
         <span>{side === 'a' ? '전' : '후'} · {NAME[f]}</span><button onClick={() => cyc(side, f, -1)}>‹</button><b>{label(f, pick[k])}</b><button onClick={() => cyc(side, f, 1)}>›</button></div>; })}</div>}
       <button className="tr-tbtn gold" disabled={!done || !!tv.fx} onClick={submit}>{done ? '이 흐름으로 이어 붙인다' : '「?」를 모두 채운다'}</button>
     </div>;

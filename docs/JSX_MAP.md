@@ -76,7 +76,7 @@ src/style.css · engine.js · codec.js · dialogue.js · component.jsx
 **본체 뒤 모듈 수준**: `trStaticLayer`(그림 없을 때 칸 지도) · `trDebugBox`(디버그 도구) · `trGallery`(표정·자세·의상 갤러리) · 팔찌 `trBatPill`·`trFloorMap`·`trDevice` · `trNews`(속보풍 공지) · `trLocateCam`(위치 조회 카메라) · `TrWorldMap`(전체 지도 탭 — ⚠ 대문자 함수, 아래 9절) · `trSheet`(손목 단말 메뉴: 팔찌·지도·수첩·목격·증거·단서·휴식·설정) · `trRest` · `trNotebook`/`trScenes`/`trPortrait`/`trFaceImg`(표정 모음판 칸 자르기).
 - **기능 목적 메모**(목적을 들을 때마다 한 줄씩 더한다):
   - 탐색 화면 「+10초」: 플레이어가 인물의 목적지를 막고 서 있을 때, 인물이 먼저 말을 걸고 계속 안 비켜 주면 단계적으로 심해지는지 **제자리에서 시간을 넘겨** 확인하려고 넣은 버튼(한 칸만 움직여도 비켜 준 것이 되고, 휴식으로는 볼 수 없음). 출시 전 디버그 전용화 검토.
-  - 디버그 대화(`trDebugTalk`, 세계 데이터 `debugTalk`): 디버그를 켜면 1:1 대화 화면 위에 버튼이 생겨 **AI 호출 없이** 관계 단계별 인사(alt)와 표정·자세·움직임 시험 대사를 흘려 본다. 1장 데이터가 비어 있어 지금은 버튼이 안 보임. 출시 후 디버깅용으로 유지.
+  - 디버그 대화(`trDebugTalk`, 세계 데이터 `debugTalk` = {tests, npcs:{id:{greet}}}, 1장 데이터는 `tools/ch1_debugtalk.py` — 인사는 Claude 초안): 디버그를 켜면 1:1 대화 화면 위에 버튼이 생겨 **AI 호출 없이** 관계 단계별 인사(alt)와 표정·자세·움직임 시험 대사를 흘려 본다. 관계 ± 버튼으로 단계를 바꾸고 「관계 인사」를 누르면 대사 차분을 비용 없이 확인. 사용자가 요청한 기능, 출시 후 디버깅용으로 유지.
   - 갤러리 배경(`bgExtra`): 1장 배경이 오기 전까지 갤러리에서 인물을 배경 위에 얹어 보는 미리보기용(체험판 배경 5장).
   - 디버그 상자 「옛 반론 연출(화면 가르기)」: 예전 반론 컷인(화면을 비스듬히 나눠 나와 상대가 맞섬, CSS `tr-split*`)을 다시 쓸지 보려고 남긴 시험 버튼.
   - CSS `tr-slot`·`tr-line2`·`tr-sky`·`tr-bub`: 예전(v1.0~1.8) 꿈 조각 잇기(떠다니는 조각을 순서대로 눌러 칸에 채움)의 모양 — 꿈 조각 방식 확정 전까지 보관.
@@ -92,7 +92,7 @@ src/style.css · engine.js · codec.js · dialogue.js · component.jsx
 | choice | `show`·`question`·`options[{t, ok}|{t, miss}]`·`num` / `free:true`면 성향 자유 선택(`pers`, `reply`) |
 | table · logs | 시간표 채우기(`cols`·`rows`·`opts`) · 팔찌 기록 대조(`claim`·`logs`·`answer`·`missAt`) |
 | route | 동선 재현(`start`·`end`·`via`·`slack`·`pad`) |
-| dream | 꿈 조각 잇기(`form:'sentence'`·`cast`·`objs`·`ats`·`rooms`·`acts`·`times`·`rounds[{a,b,ask,sa,sb}]`) |
+| dream | 꿈 조각 잇기(`form`: **'mix'**(1장, 2026-11-29 확정: 두 장면 + ‹ › 돌리기 + 칸 눌러 목록 + 실시간 문장, `trDreamMix`) / 'sentence'(문장 채우기, `trDreamSentence`) / 없음(‹ ›만)·`cast`·`objs`·`ats`·`rooms`·`acts`·`times`·`rounds[{a,b,ask,sa,sb}]`) |
 | crystal · vote | 진상 결정(`slots`) · 투표(`options`·`follow`·`beliefs`) |
 | investigate | 조사(`grant`·`declare`·`until`) — 사건 대본 J1에서 씀 |
 | (삭제됨) debate · pairs · combine | 예전 증거 제시·두 문장 고르기·구절 짝짓기 — 2026-11-29 삭제. 필요하면 git 기록(커밋 "예전 재판 방식 3종")에서 되살린다 |

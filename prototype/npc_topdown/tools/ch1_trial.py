@@ -243,7 +243,7 @@ def trial(L):
     ]})
     # ── 쟁점 5: 그 죽음을 일으킨 행동
     P.append({'type': 'trans', 'issue': 'i5', 'text': '쟁점 다섯'})
-    P.append({'type': 'dream', 'form': 'sentence', 'issue': 'i5', 'title': '꿈 조각 잇기', 'guide': '왼쪽 탭으로 전/후를 바꾸고, 점선 칸을 눌러 그날 오후의 흐름을 잇는다',
+    P.append({'type': 'dream', 'form': 'mix', 'issue': 'i5', 'title': '꿈 조각 잇기', 'guide': '‹ ›로 「?」 칸을 돌리거나 칸을 눌러 고르고, 아래 문장으로 그날 오후의 흐름을 확인한다',
               'cast': ['varun', 'justin', 'suzune', 'freddie'], 'objs': ['ladder', 'justin_band'], 'ats': ['손', '바닥', '바위벽', '바위틈', '벤치'], 'atProp': {'바위벽': 'board', '바위틈': 'desk', '벤치': 'desk'},
               'rooms': ['전망 바위', '갯바위', '바위 해안', '해안 산책로'],
               'acts': ['걷었다', '지켜봤다', '건넸다', '올랐다', '떨어졌다', '던졌다', '숨겼다'], 'times': ['12:50', '13:10', '15:40', '16:05', '18:00', '18:40'],
