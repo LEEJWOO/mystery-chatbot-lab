@@ -37,8 +37,21 @@
           {line && line.fx === 'flash' ? <div key={'fl' + talk.idx} className="tr-flash" /> : null}
           {line && line.fx === 'crack' ? <div key={'cr' + talk.idx}>{trShards()}</div> : null}
           {talk.news ? <div className="tr-newswrap">{trNews(talk.news)}</div> : null}
-          {debug && talk.npc && !sent ? <div className="tr-dbgrow">{talk.local ? <button onClick={() => setTalk(v => ({ ...v, local: null, fresh: true, idx: 0, shown: 0 }))}>■ 시험 끝</button> : null}
-            {trDebugTalk(state, talk.npc).map((b, i) => <button key={i} onClick={() => setTalk(v => ({ ...v, local: TroemereiTalk.paginate(b.lines), idx: 0, shown: 0, fresh: false, done: false }))}>{b.label}</button>)}</div> : null}
+          {debug && talk.npc && !sent ? (() => { const D = trDebugTalk(state, talk.npc), play = b => setTalk(v => ({ ...v, local: TroemereiTalk.paginate(b.lines), idx: 0, shown: 0, fresh: false, done: false }));
+            const rv = sc => { const v = (((state.player.rel || {})[talk.npc]) || {})[sc]; return v === undefined ? null : v; }, relBtn = (sc, d2) => setState(v => { const x = TroemereiNPC.clone(v); TroemereiNPC.relAdd(TN_WORLD, x, talk.npc, { [sc]: d2 }); return x; });
+            return <>
+            {/* 왼쪽 위: 관계 인사 / 오른쪽 위(배터리 칸 자리): 세로 버튼 줄 / 왼쪽 아래: 관계 ± (2026-11-29 사용자 지정 배치) */}
+            {D.greet ? <div className="tr-dbg-greet"><button onClick={() => play(D.greet)}>관계 인사</button></div> : null}
+            <div className="tr-dbgcol"><button className="hd" onClick={() => setDbgOpen(v => !v)}>디버그 {dbgOpen ? '▾' : '▸'}</button>
+              {dbgOpen ? <div className="ls">
+                {talk.local ? <button className="end" onClick={() => setTalk(v => ({ ...v, local: null, fresh: true, idx: 0, shown: 0 }))}>■ 시험 끝</button> : null}
+                <button className={dbgPlay ? 'on' : ''} onClick={() => setDbgPlay(v => !v)}>직접 재생 {dbgPlay ? '켬' : '끔'}</button>
+                <button onClick={() => play(D.faces)}>{D.faces.label}</button>
+                {D.tests.map((b, i) => <button key={i} onClick={() => play(b)}>{b.label}</button>)}</div> : null}</div>
+            <div className="tr-dbgrel" style={{ bottom: line ? boxBottom + 116 : boxBottom + 6 }}>
+              {TR_REL.map(sc => { const v = rv(sc.id), lv = TroemereiNPC.relLevel(TN_WORLD, state, talk.npc, sc.id);
+                return <div key={sc.id}><span>{sc.name} {v === null ? '—' : sc.levels[lv - 1] + ' ' + v}</span><button disabled={v === null} onClick={() => relBtn(sc.id, -20)}>{sc.name} －</button><button disabled={v === null} onClick={() => relBtn(sc.id, 20)}>{sc.name} ＋</button></div>; })}</div>
+            </>; })() : null}
           <div className="tr-hud"><span className="tr-pill">{def.name} · {trArea(n ? n.x : state.player.x, n ? n.y : state.player.y)}</span><span style={{ flex: 1 }} /><span className="tr-pill tr-time">{TroemereiNPC.clock(state.clock)}</span></div>
           <div className="tr-toast" style={{ right: 'auto' }}>{closed ? '조사 시간이 끝났다 · 대화를 마치면 재판으로' : toast || (n ? TR_IMP[n.mode] : '행동의 결과')}</div>
           {line ? <div className="tr-box" data-adv="1" style={{ bottom: boxBottom }} onClick={() => { if (talk.cut) return; if (!full) setTalk(v => ({ ...v, shown: chars.length })); else if (!lastLine) setTalk(v => ({ ...v, idx: v.idx + 1, shown: 0 })); else if (talk.fetch) return; else if (talk.block) { setToast(talk.block); setTalk(null); } }}>
@@ -66,8 +79,9 @@
             <div className="tr-in-top">{n ? <button onClick={() => setDrop(v => !v)}>행동 ▾</button> : null}<button onClick={() => setText(v => v + '**')}>*</button><button onClick={() => setText(v => v + '""')}>"</button>
               {pres ? <button className="tr-pres" onClick={() => setPres('')}>제시: {((TN_WORLD.items || []).find(x => x.id === pres) || {}).name} ✕</button> : null}
               <span style={{ flex: 1 }} />{talk.cut ? <span className="tr-mut">끊은 뒤 대사는 무효</span> : !line ? <button onClick={endTalk}>대화 끝</button> : null}</div>
-            <div style={{ display: 'flex', gap: 4 }}><textarea className="tr-ta" rows={2} value={text} placeholder={n ? def.name + '에게 할 말이나 행동' : '이어서 할 행동'} onChange={e => setText(e.target.value.slice(0, 500))} />
-              <button className="tr-send" disabled={!text.trim() && !pres} onClick={() => send(talk.cut ? 'I' : 'T')}>보내기</button></div>
+            <div style={{ display: 'flex', gap: 4 }}><textarea className="tr-ta" rows={2} value={text} placeholder={debug && dbgPlay && talk.npc && !talk.cut ? '(직접 재생) 대사나 <Troemerei d=\'…\' /> 태그 — AI 호출 없음' : n ? def.name + '에게 할 말이나 행동' : '이어서 할 행동'} onChange={e => setText(e.target.value.slice(0, 500))} />
+              {debug && dbgPlay && talk.npc && !talk.cut ? <button className="tr-send" disabled={!text.trim()} onClick={() => { const r = trDebugPlay(text, talk.npc); if (!r.lines.length) return; setTalk(v => ({ ...v, local: TroemereiTalk.paginate(r.lines), idx: 0, shown: 0, fresh: false, done: false })); setText(''); if (r.skipped.length) setToast('직접 재생 · 대사(d)만 띄움 — ' + r.skipped.join('·') + ' 속성은 적용 안 함'); }}>재생</button>
+                : <button className="tr-send" disabled={!text.trim() && !pres} onClick={() => send(talk.cut ? 'I' : 'T')}>보내기</button>}</div>
           </div> : null}
           {sent ? <div className="tr-box" style={{ bottom: 5 }}><div className="tr-line" style={{ height: 'auto' }}>전달했습니다. AI 응답의 새 화면에서 이어집니다.</div></div> : null}
           {manual ? <div className="tr-box" style={{ bottom: 5 }}><div className="tr-mut">자동 전송을 쓸 수 없는 환경입니다. 아래 내용을 복사해 채팅 입력창에 보내 주세요.</div>

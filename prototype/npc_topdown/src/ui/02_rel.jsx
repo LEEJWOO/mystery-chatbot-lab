@@ -1,4 +1,4 @@
-//@조각 02_rel — 모듈 도우미 — 관계·성향 표시(막대·분기 색 trCondTag·디버그 칩), 디버그 대화 trDebugTalk, 비켜 달라는 말, 실루엣 (원래 component.jsx 218~287줄. build.mjs가 src/ui/*.jsx를 이름순으로 이어 붙이고 이 첫 줄은 뺀다)
+//@조각 02_rel — 모듈 도우미 — 관계·성향 표시(막대·분기 색 trCondTag·디버그 칩), 디버그 대화 trDebugTalk·직접 재생 trDebugPlay, 비켜 달라는 말, 실루엣 (원래 component.jsx 218~287줄. build.mjs가 src/ui/*.jsx를 이름순으로 이어 붙이고 이 첫 줄은 뺀다)
 // ---------- 관계 ----------
 const TR_REL = (TN_WORLD.rel || {}).scales || [];
 // 플레이어 성향(인격) 4축. 왼쪽 극 = +, 오른쪽 극 = −. 단계 −2~+2(크게 오른쪽 ~ 크게 왼쪽).
@@ -47,11 +47,29 @@ function trRelBars(st, id, onRel) {
 // 디버그: 대화 화면에서 돈 들이지 않고 확인하는 고정 대사(관계 반영 인사 + 표정·움직임·글자 연출)
 function trDebugTalk(st, id) {
   // 세계 데이터 debugTalk = {greet, tests, npcs:{인물 id: {greet, tests}}} — 인물별 값이 있으면 그것을 쓰고 시험 대사는 공통+인물별
+  // 돌려주는 값: {greet: 관계 인사 버튼, faces: 표정 전부 버튼, tests: 시험 대사 버튼들} (2026-11-29 화면 배치 개편)
   const D0 = TN_WORLD.debugTalk || {}, P = (D0.npcs || {})[id] || {}, D = { greet: P.greet || D0.greet, tests: [...(D0.tests || []), ...(P.tests || [])] }, name = trNpc(id).name, mk = (x, extra) => ({ speaker: name, expression: x.face || '', pose: x.pose || '', fx: x.fx || '', text: x.text, narration: false, ...extra });
   const g = D.greet ? (D.greet.alt || []).find(a => trCond(st, a.if, id)) || D.greet : null;
   const rel = trRelLine(st, id);
-  return [g ? { label: '관계 인사', lines: [{ speaker: '', expression: '', fx: '', text: '(시험) ' + name + ' → 나: ' + (rel || '관계 없음'), narration: true }, mk(g)] } : null,
-    ...(D.tests || []).map(t => ({ label: t.label, lines: [mk(t)] }))].filter(Boolean);
+  // 표정 전부: 그 인물 기본 자세에 실제로 그려진 표정 칸을 차례로(없으면 공통 표정 이름표)
+  const ch = (TR_A.chars || {})[id], fk = ch && ch.poses && ch.poses.default && ch.poses.default.faces ? Object.keys(ch.poses.default.faces) : TR_FACES;
+  return {
+    greet: g ? { label: '관계 인사', lines: [{ speaker: '', expression: '', fx: '', text: '(시험) ' + name + ' → 나: ' + (rel || '관계 없음'), narration: true }, mk(g)] } : null,
+    faces: { label: '표정 전부 (' + fk.length + ')', lines: fk.map((f, i) => mk({ face: f, text: '(시험) 표정 ' + (i + 1) + '/' + fk.length + ' · ' + f })) },
+    tests: (D.tests || []).map(t => ({ label: t.label, lines: [mk(t)] })),
+  };
+}
+// 디버그 직접 재생(2026-11-29): 입력한 대사·태그를 AI 호출 없이 화면에 띄운다. 상태는 바꾸지 않는다.
+//  - <Troemerei … d='…' /> 태그를 붙여 넣으면 AI 응답과 똑같이 d를 해석(그 밖의 속성 s·t·e·r 등은 적용하지 않고 이름만 알림)
+//  - 태그 없이 쓰면 | 로 줄을 나누고, 이름 없는 줄은 대화 상대가 한 말로 본다. "(놀람·흔들림) 대사"처럼 괄호로 표정만 줄 수도 있다. *로 시작하면 서술.
+function trDebugPlay(raw, id) {
+  const name = trNpc(id).name; let src = String(raw || '').trim();
+  const m = /<Troemerei\b([^>]*?)\/?>/i.exec(src);
+  if (m) { const at = {}; m[1].replace(/(\w+)\s*=\s*(['"])([\s\S]*?)\2/g, (_, k, q, v) => { at[k] = v; return ''; });
+    return { lines: TroemereiTalk.parse(at.d || ''), skipped: Object.keys(at).filter(k => k !== 'd') }; }
+  src = src.split('|').map(x => x.trim()).filter(Boolean).map(x => x[0] === '*' || /^[^:：*|()]{1,20}(\([^()]{1,20}\))?\s*[:：]/.test(x) ? x
+    : x[0] === '(' ? name + x.replace(/^(\([^()]{1,20}\))\s*/, '$1:') : name + ':' + x).join('|');
+  return { lines: TroemereiTalk.parse(src), skipped: [] };
 }
 // 비켜 달라는 대사: 인물 데이터 block[부탁 차례] (없으면 공통 한 줄). 관계에 따라 alt.
 function trBlockLines(st, b) {
