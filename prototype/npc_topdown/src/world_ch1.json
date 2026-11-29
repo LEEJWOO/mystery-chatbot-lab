@@ -3207,7 +3207,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 0,
+     "spot": 12,
      "cooldownSeconds": 60
     },
     {
@@ -3387,7 +3387,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 41,
+     "spot": 22,
      "cooldownSeconds": 60
     },
     {
@@ -3577,7 +3577,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 1,
+     "spot": 0,
      "cooldownSeconds": 60
     },
     {
@@ -3892,7 +3892,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 2,
+     "spot": 16,
      "cooldownSeconds": 60
     },
     {
@@ -4208,7 +4208,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 3,
+     "spot": 36,
      "cooldownSeconds": 60
     },
     {
@@ -4525,7 +4525,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 4,
+     "spot": 24,
      "cooldownSeconds": 60
     },
     {
@@ -4719,7 +4719,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 20,
+     "spot": 10,
      "cooldownSeconds": 60
     },
     {
@@ -4859,7 +4859,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 5,
+     "spot": 6,
      "cooldownSeconds": 60
     },
     {
@@ -5053,7 +5053,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 22,
+     "spot": 12,
      "cooldownSeconds": 60
     },
     {
@@ -5174,7 +5174,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 6,
+     "spot": 28,
      "cooldownSeconds": 60
     },
     {
@@ -5354,7 +5354,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 30,
+     "spot": 15,
      "cooldownSeconds": 60
     },
     {
@@ -5490,7 +5490,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 7,
+     "spot": 8,
      "cooldownSeconds": 60
     },
     {
@@ -5803,7 +5803,7 @@
      "weight": 1,
      "interruptible": false,
      "area": "로비",
-     "spot": 40,
+     "spot": 14,
      "once": true,
      "onCompleteFact": "tell_clara",
      "factWith": [
@@ -5821,7 +5821,7 @@
      "weight": 1,
      "interruptible": false,
      "area": "로비",
-     "spot": 40,
+     "spot": 14,
      "once": true,
      "onCompleteFact": "tell_killian",
      "factWith": [
@@ -5857,7 +5857,7 @@
      "weight": 1,
      "interruptible": false,
      "area": "로비",
-     "spot": 40,
+     "spot": 14,
      "once": true,
      "onCompleteFlag": "suzune_told",
      "onCompleteFact": "tell_suzune",
@@ -6104,7 +6104,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 8,
+     "spot": 37,
      "cooldownSeconds": 60
     },
     {
@@ -6408,7 +6408,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 9,
+     "spot": 32,
      "cooldownSeconds": 60
     },
     {
@@ -6602,7 +6602,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 23,
+     "spot": 6,
      "cooldownSeconds": 60
     },
     {
@@ -6711,7 +6711,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 10,
+     "spot": 21,
      "cooldownSeconds": 60
     },
     {
@@ -6905,7 +6905,7 @@
      "weight": 1,
      "interruptible": true,
      "area": "로비",
-     "spot": 21,
+     "spot": 11,
      "cooldownSeconds": 60
     },
     {
