@@ -173,12 +173,12 @@ const TroemereiNPC = (() => {
     updateSeen(w,s);
     return s;
   }
-  function route(w,s,from,to,{ignorePlayer=false,ignoreNpc=null}={}){
+  function route(w,s,from,to,{ignorePlayer=false,ignoreNpc=null,passMoving=false}={}){
     if (!walkable(w,to.x,to.y,s))return [];
     // 인물별로 피해 가는 방(avoid: ['이끼 비탈'] — 예: 자국을 남기지 않으려는 사람). 목적지가 그 방이면 상관없음.
     const spec=from.id&&w.npcs.find(x=>x.id===from.id),av=spec&&spec.avoid?new Set(spec.avoid.map(nm=>w.map.areas.findIndex(a=>a.name===nm))):null;
     if(av&&av.has(areaOf(w,to.x,to.y)))av.clear();
-    const occupied=new Set(s.npcs.filter(n=>n.id!==ignoreNpc && !(n.id===from.id)).map(n=>posKey(n.x,n.y)));
+    const occupied=new Set(s.npcs.filter(n=>n.id!==ignoreNpc && !(n.id===from.id) && !(passMoving&&n.mode==='moving')).map(n=>posKey(n.x,n.y))); // passMoving: 걸어가는 중인 사람은 곧 비키므로 장애물로 안 침
     if(!ignorePlayer)occupied.add(posKey(s.player.x,s.player.y));
     const q=[{x:from.x,y:from.y}],prev=new Map([[posKey(from.x,from.y),null]]),v=new Map([[posKey(from.x,from.y),q[0]]]);
     for(let i=0;i<q.length;i++){
@@ -202,21 +202,32 @@ const TroemereiNPC = (() => {
   }
   const cellCache=new WeakMap();
   function areaCell(w,name,k){let m=cellCache.get(w);if(!m){m={};cellCache.set(w,m);}
-    if(!m[name]){const a=w.map.areas.find(a=>a.name===name);if(!a)return null;const cx=(a.x0+a.x1)/2,cy=(a.y0+a.y1)/2,o=[];
-      for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++)if(walkable(w,x,y)&&!linkOf(w,x,y)&&!w.map.landmarks.some(l=>l.x===x&&l.y===y))o.push({x,y,d:Math.abs(x-cx)+Math.abs(y-cy)});
-      m[name]=o.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);}
+    if(!m[name]){const ai=w.map.areas.findIndex(a=>a.name===name),a=w.map.areas[ai];if(!a)return null;const cx=(a.x0+a.x1)/2,cy=(a.y0+a.y1)/2,o=[];
+      // 문 칸 = 이 방의 걷는 칸 중 다른 구역(복도·옆방)의 걷는 칸과 맞닿은 칸. 문 주변(2칸 이내)은 머무는 자리로 주지 않는다 — 통로를 막지 않게(2026-11-29 사용자 지시).
+      // 방이 작아 남는 칸이 없으면 1칸 이내만, 그다음 통로 허용, 그래도 없으면 예전처럼 전부.
+      const doors=[];for(let y=a.y0-1;y<=a.y1+1;y++)for(let x=a.x0-1;x<=a.x1+1;x++){if(!walkable(w,x,y)||areaOf(w,x,y)!==ai)continue;
+        if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>walkable(w,x+dx,y+dy)&&areaOf(w,x+dx,y+dy)!==ai))doors.push([x,y]);}
+      const dd=(x,y)=>doors.reduce((b,[u,v])=>Math.min(b,Math.abs(u-x)+Math.abs(v-y)),99);
+      // 통로 = 문과 문 사이 최단 길(방 안에서, 문 짝마다 한 줄). 이 칸들도 머무는 자리로 주지 않는다 — 지나다니는 길을 비워 둔다.
+      const inA=(x,y)=>walkable(w,x,y)&&areaOf(w,x,y)===ai,lane=new Set();
+      for(let i=0;i<doors.length;i++)for(let j=i+1;j<doors.length;j++){const [sx,sy]=doors[i],[tx,ty]=doors[j],pv=new Map([[sx+','+sy,null]]),Q=[[sx,sy]];
+        for(let h=0;h<Q.length;h++){const [x,y]=Q[h];if(x===tx&&y===ty){for(let k=x+','+y;k;k=pv.get(k))lane.add(k);break;}
+          for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){const nx=x+dx,ny=y+dy,nk=nx+','+ny;if(!pv.has(nk)&&inA(nx,ny)){pv.set(nk,x+','+y);Q.push([nx,ny]);}}}}
+      for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++)if(walkable(w,x,y)&&!linkOf(w,x,y)&&!w.map.landmarks.some(l=>l.x===x&&l.y===y))o.push({x,y,d:Math.abs(x-cx)+Math.abs(y-cy),dd:dd(x,y)});
+      const pick=[[2,1],[1,1],[1,0],[-1,0]].map(([r,ln])=>o.filter(c=>c.dd>r&&!(ln&&lane.has(c.x+','+c.y)))).find(l=>l.length);
+      m[name]=pick.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);}
     const o=m[name];return o.length?{x:o[k%o.length].x,y:o[k%o.length].y}:null;}
-  function routeFor(w,s,n,task){
+  function routeFor(w,s,n,task,o={}){
     const g=goalOf(w,s,task);if(!g)return null;
     if(g.target){
       const endpoints=[[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>({x:g.goal.x+dx,y:g.goal.y+dy})).filter(p=>walkable(w,p.x,p.y));
       let best=null;
-      for(const p of endpoints){const r=route(w,s,n,p,{ignoreNpc:n.id});
+      for(const p of endpoints){const r=route(w,s,n,p,{ignoreNpc:n.id,passMoving:!!o.passMoving});
         if((r.length||manhattan(n,p)===0) && (!best||r.length<best.length)) best=r;
       }
       return best;
     }
-    const direct=route(w,s,n,g.goal,{ignoreNpc:n.id});
+    const direct=route(w,s,n,g.goal,{ignoreNpc:n.id,passMoving:!!o.passMoving});
     if(direct.length || manhattan(n,g.goal)===0)return direct;
     // A point of interest can be occupied by another NPC; approach its free side.
     const occupied=s.npcs.some(other=>other.id!==n.id&&other.x===g.goal.x&&other.y===g.goal.y)||(s.player.x===g.goal.x&&s.player.y===g.goal.y); // 플레이어가 서 있어도 옆으로
@@ -224,7 +235,7 @@ const TroemereiNPC = (() => {
       let best=null;
       for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
         const p={x:g.goal.x+dx,y:g.goal.y+dy};if(!walkable(w,p.x,p.y))continue;
-        const r=route(w,s,n,p,{ignoreNpc:n.id});
+        const r=route(w,s,n,p,{ignoreNpc:n.id,passMoving:!!o.passMoving});
         if((r.length||manhattan(n,p)===0)&&(!best||r.length<best.length))best=r;
       }
       return best;
@@ -336,7 +347,10 @@ const TroemereiNPC = (() => {
     else if(s.block&&s.block.npc===n.id)s.block=null;
     if(hasReached(w,s,n,n.intent)){arrive(w,s,n);return;}
     if(!n.route.length || !isStepNext(w,n,n.route[0])){
-      const r=routeFor(w,s,n,n.intent);n.route=r||[];
+      let r=routeFor(w,s,n,n.intent);
+      // 길이 안 나오면(붐비는 문간 등) 걸어가는 중인 사람은 곧 비킬 테니 장애물에서 빼고 다시 찾는다(2026-11-29)
+      if(!(r&&r.length))r=routeFor(w,s,n,n.intent,{passMoving:true});
+      n.route=r||[];
       if(!n.route.length){n.nextMoveAt=s.clock+12;return;}
     }
     const next=n.route[0];const blocker=posKey(next.x,next.y);
@@ -358,6 +372,12 @@ const TroemereiNPC = (() => {
         if(hasReached(w,s,n,n.intent))arrive(w,s,n);if(hasReached(w,s,other,other.intent))arrive(w,s,other);
         return;
       }
+    }
+    if(blockedByNpc&&!blockedByPlayer&&n.blockedSince===null){
+      // 서 있는 사람(일하는 중·쉬는 중)에게 막히면 기다리지 않고 바로 돌아갈 길을 찾는다 — 붐빌 때 멈춰 서는 시간을 줄인다(2026-11-29)
+      const o=s.npcs.find(q=>q.id!==n.id&&posKey(q.x,q.y)===blocker);
+      if(o&&o.mode!=='moving'){const alt=routeFor(w,s,n,n.intent);
+        if(alt&&alt.length&&posKey(alt[0].x,alt[0].y)!==blocker&&alt.length<=n.route.length+6){n.route=alt;n.nextMoveAt=s.clock+1;return;}}
     }
     if(blockedByPlayer||blockedByNpc){
       if(n.blockedSince===null)n.blockedSince=s.clock;

@@ -17,7 +17,7 @@ const itemName = id => (world.items.find(x => x.id === id) || {}).name || id;
 const BODY = { talk: '.tr-tbox2', trans: '.tr-trans', nonstop: '.tr-ns-say', rebut: '.tr-ns-say', choice: '.tr-chs-opts', table: '.tr-tbl-grid', logs: '.tr-log-list', route: '.tr-mini', dream: '.tr-dr', crystal: '.tr-crys', vote: '.tr-votes' };
 const results = []; const ok = (name, pass, note = '') => { results.push({ name, pass, note }); console.log((pass ? '✓ ' : '✗ ') + name + (note ? ' — ' + note : '')); };
 (async () => {
-  const b = await pp.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const b = await pp.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const p = await b.newPage(); await p.setViewport({ width: 420, height: 860 });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const click = t => p.evaluate(t => { const x = [...document.querySelectorAll('button')].find(b => b.textContent.trim().includes(t) && !b.disabled); if (x) { x.click(); return true; } return false; }, t);
