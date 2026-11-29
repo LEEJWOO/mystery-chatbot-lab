@@ -44,6 +44,12 @@ PC에서는 저장소를 사용자 컴퓨터에 둔다. 저장소 맨 위 `CLAUD
    - `WORLD=ch1 node build.mjs` → `dist/Troemerei_ch1_Offline.html`은 브라우저로 바로 열어 볼 수 있다(사용자도 직접 확인 가능).
 5. 이후는 위 0절 2~7번과 같다. 컨텍스트 사용량은 `/context`로 본다. **`/compact`나 자동 압축 전에 사용자에게 먼저 말하고, 그 전에 0-1·9절을 갱신한다**(사용자 선호).
 6. 모바일 앱(클라우드 작업 공간)으로 다시 돌아가면 0절 1번(add_repo·/tmp 경로)으로 준비한다.
+7. **사용자 PC(Windows 11) 실제 배치(2026-11-29 21:35)**: `C:\Work\Troemerei\` 안에 `mystery-chatbot-lab`(troemerei/v2.0), `troemerei-private`, `troemerei-pub`(그림 브랜치 작업 트리), `screen-tools`(puppeteer-core + check.js 복사본 + 경로 고친 local_extra.json). 크롬 `C:/Program Files/Google/Chrome/Application/chrome.exe`. OneDrive 폴더(`문서\ai chatbot`)는 사용자 작업 자료 모음이지 저장소가 아니다.
+8. **Windows 함정**(21:45 사용자 PC에서는 모두 해결: 저장소별 autocrlf=false, `npm config set script-shell` Git Bash, Python312에 `python3.exe` 복사본, git 작성자 `LEEJWOO <114917422+LEEJWOO@users.noreply.github.com>`(저장소별), 명령 허용은 사용자가 직접 `mystery-chatbot-lab/.claude/settings.local.json`에 넣는다(Claude는 자기 권한 설정을 쓸 수 없음, git 제외됨) — 새 PC면 다시):
+   - git 전역 `core.autocrlf=true` → 원본이 CRLF로 풀려 dist에 `\r\n`이 섞인다. 저장소마다 `git config core.autocrlf false` 후 다시 받기(`git rm -rq --cached . && git reset -q --hard`). 빌드 후 `git status`에 dist 변경이 없어야 정상.
+   - npm 스크립트는 cmd로 돌아 `WORLD=ch1 node …`가 실패 → `npm_config_script_shell="C:/Program Files/Git/bin/bash.exe" npm test`(또는 `npm config set script-shell` 전역 설정).
+   - `python3`가 Microsoft Store 바로가기(종료 코드 9009)라 표정 연결표 테스트 1개가 실패. 실제 Python은 `python`(3.12). 고칠 때까지 `python tools/expr_table.py --check`로 따로 확인.
+   - check.js의 실패 그림 `/tmp/pt/`는 Windows에서 `C:\tmp\pt\`.
 
 PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 > 《몽환의 트로이메라이》 작업을 이어서 한다. CLAUDE.md와 docs/STATUS.md를 처음부터 끝까지 읽고 0-PC 순서로 준비한 뒤(npm test 53개, 화면 점검 46항목 확인), 0-1절 '지금 진행 중인 요청'부터 이어 줘.
@@ -56,8 +62,9 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 
 | 받은 시각 | 사용자 지시(원문) | 상태 |
 |---|---|---|
-| 2026-11-29 21:30 | (지시 없음 — 사용자가 PC Claude Code로 옮김. 다음 할 일은 0-3절) | 새 환경에서 0-3절부터 |
-| 2026-11-29 21:32 | "q1.a q2.a 건의 사항에 동의해. 좋은 아이디어야. 클로드코드 작업을 위해 프로젝트 파일을 만들려고 하는데, 어떤 구조로 관리하는게 좋을지 의갼을 정리해줘. 예를 들어 CLAUDE.md라던가 docs/STATUS.md를 포함한 파일들을 어떤 계층 구조로 관리할지. SD이미지, 배경이미지, 단서이미지, 인물별 보행 도트 스프라이트, 인물별 기본,경장,속옷,맨몸등의 이미지, 표정 이미지, 맵타일세트 부품, 맵타일세트 조립완료본 등등을 어떤 폴더에 어떤 계층구조로 저장할지 등등에 대한 의견을 제시해줘." (q1 a = 일정 반응 규칙을 넣는다 — 1장 사건 전 장면 작업 때 저스틴 사건부터 시안 / q2 a = 연회장 식사 자리는 연회장 가구 시안 때 식탁과 함께 / 건의 수용 = 그림을 바꾸는 작업은 Claude 수정 → 사용자가 브라우저로 시험본 확인 → 승인 후 병합) | 의견 채팅으로 전달 — 구조 변경은 사용자 답 대기 |
+| 2026-11-29 21:32 (클라우드 방) | "q1.a q2.a 건의 사항에 동의해. 좋은 아이디어야. 클로드코드 작업을 위해 프로젝트 파일을 만들려고 하는데, 어떤 구조로 관리하는게 좋을지 의갼을 정리해줘. 예를 들어 CLAUDE.md라던가 docs/STATUS.md를 포함한 파일들을 어떤 계층 구조로 관리할지. SD이미지, 배경이미지, 단서이미지, 인물별 보행 도트 스프라이트, 인물별 기본,경장,속옷,맨몸등의 이미지, 표정 이미지, 맵타일세트 부품, 맵타일세트 조립완료본 등등을 어떤 폴더에 어떤 계층구조로 저장할지 등등에 대한 의견을 제시해줘." (q1 a = 일정 반응 규칙을 넣는다 — 1장 사건 전 장면 작업 때 저스틴 사건부터 시안 / q2 a = 연회장 식사 자리는 연회장 가구 시안 때 식탁과 함께 / 건의 수용 = 그림을 바꾸는 작업은 Claude 수정 → 사용자가 브라우저로 시험본 확인 → 승인 후 병합) | 의견 채팅으로 전달 → 사용자가 그 정리안을 PC 방(아래 21:40 줄)에 붙여 평가 요청 |
+| 2026-11-29 21:3x (PC 방) | 《몽환의 트로이메라이》 작업을 이어서 해줘. CLAUDE.md와 docs/STATUS.md를 처음부터 끝까지 읽고 0-PC 순서로 준비한 뒤(npm test 53개, 화면 점검 46항목 확인), 0-1절 '지금 진행 중인 요청'부터 이어 줘. 그리고, 작업을 원활하게 수행하기 위해 필요한 권한을 요청하고, 폴더의 연결이나 첨부를 요청하고, 환경 세팅이 필요하다면 제안하고 어떤 세팅이 필요한지와 그 세팅 절차를 간단히 설명해줘. / (이어서) 깃허브 링크를 참조해줘. 내가 파일로 가지고 있지는 않아. 사실 방금 알려준 경로는 프로젝트 폴더도 아니야. 프로젝트 폴더를 아직 따로 만들거나 정리하지 않았어. | PC 준비 완료(21:35): `C:\Work\Troemerei`에 저장소 3개, npm test 53(52 자동 + python3 이름 문제 1개는 수동 통과), check.js 46/46. 다음 = 0-3절 3번 순서 질문 → 답 받음(아래 줄) |
+| 2026-11-29 21:40 | Q1 a, Q2 a, Q3 a, Q4 a, Q5 a / 우선, 이미 만들어놓은 이미지를 포함한 작업 리소스들을 네가 참조하기 편한 위치로 옮겨서, 프로젝트 폴더를 정돈하는 작업을 먼저 하자. 디자인 시안을 정한다거나 하는건 나중에 할 일이야. / 다음 내용을 읽어보고 타당성을 평가한 다음 네 의견을 답해줘. (붙여 넣은 글: 폴더 정리안 — 세 곳 분리 유지, 원본→도구→배포본→주소표 한 방향, 종류→인물→자세·의상 폴더, 날짜 없는 이름, docs/story·systems·art·prompt·partner·archive, 비공개 characters/<id>/poses/<pose>/full·faceless·faces·layers, .claude/settings·commands, 질문 Q1~Q4) | 진행 중: 환경 설정(Q1~Q4: git 작성자 noreply·명령 허용·python3·npm 셸) 적용, 정리안 평가 답변. Q5 a(가구 시안)는 폴더 정리 뒤로 |
 
 ## 0-2a. 이 방(2026-11-29 14:52~, session_01HGaMZoXeYwnQPoeFLGWCqN)에서 알아챈 일
 - 한 일: 화면 코드 나누기(src/ui/ 13조각), 표정 연결표 갱신·npm test 대조, check.js 2차, 맵 2차.
