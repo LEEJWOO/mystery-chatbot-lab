@@ -455,6 +455,190 @@ test('시험 세계: 대본 참조(증거·인물·구절·쟁점·반론 단계
   assert.deepEqual(FACES.filter(f => !usedF.has(f)), [], '대본에 안 쓰인 표정'); assert.deepEqual(['think', 'point', 'crossed'].filter(p => !usedP.has(p)), [], '대본에 안 쓰인 자세');
 });
 
+
+test('층 연결(계단)과 숨은 공간: 경로가 계단을 지나고, 정해진 칸에서 벽으로 한 번 더 가면 열림', () => {
+  const w = JSON.parse(JSON.stringify(W)), M = w.map, rows = M.rows.map(r => [...r]);
+  const open = []; rows.forEach((r, y) => r.forEach((c, x) => { if (c !== '#') open.push([x, y]); }));
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], s0 = E.createWorld(W), npcAt = new Set(s0.npcs.map(n => n.x + ',' + n.y));
+  const wallN = ([x, y]) => dirs.some(([dx, dy]) => rows[y + dy] && rows[y + dy][x + dx] === '#' && y + dy > 0 && x + dx > 0 && y + dy < rows.length - 1 && x + dx < rows[0].length - 1);
+  const openN = ([x, y]) => dirs.some(([dx, dy]) => rows[y + dy] && rows[y + dy][x + dx] !== '#' && !npcAt.has((x + dx) + ',' + (y + dy)));
+  const P = open.find(c => !npcAt.has(c + '') && wallN(c) && openN(c)); w.player.x = P[0]; w.player.y = P[1];
+  // 플레이어 칸 옆 벽 하나를 숨은 칸으로
+  const d = dirs.find(([dx, dy]) => { const x = P[0] + dx, y = P[1] + dy; return rows[y] && rows[y][x] === '#' && y > 0 && x > 0 && y < rows.length - 1 && x < rows[0].length - 1; });
+  assert.ok(d, '플레이어 옆에 벽이 있어야 시험 가능');
+  const sx = P[0] + d[0], sy = P[1] + d[1];
+  M.secrets = [{ id: 'hid', x: sx, y: sy, from: P, flag: 'secret_test' }]; w.flagNames = [...(w.flagNames || []), 'secret_test'];
+  // 가장 먼 빈칸과 플레이어 옆 빈칸을 계단으로 연결
+  const far = open.reduce((a, b) => Math.abs(b[0] - P[0]) + Math.abs(b[1] - P[1]) > Math.abs(a[0] - P[0]) + Math.abs(a[1] - P[1]) ? b : a);
+  const near = dirs.map(([dx, dy]) => [P[0] + dx, P[1] + dy]).find(([x, y]) => rows[y] && rows[y][x] !== '#' && !npcAt.has(x + ',' + y));
+  M.links = [{ a: near, b: far, name: '계단' }];
+  let s = E.createWorld(w);
+  assert.equal(E.walkable(w, sx, sy, s), false);
+  s = E.dispatch(w, s, { type: 'MOVE_ONE', dx: d[0], dy: d[1] }); s = E.advance(w, s, 10);
+  assert.equal(s.flags.secret_test, true); assert.deepEqual([s.player.x, s.player.y], [sx, sy], '숨은 칸으로 들어가야 함');
+  assert.equal(C.unpack(w, C.pack(w, s)).flags.secret_test, true, '열린 숨은 공간은 상태 코드에 남아야 함');
+  // 계단: 한 걸음 들어가면 반대쪽까지
+  let t = E.createWorld(w);
+  t = E.dispatch(w, t, { type: 'MOVE_ONE', dx: near[0] - P[0], dy: near[1] - P[1] }); t = E.advance(w, t, 30);
+  assert.deepEqual([t.player.x, t.player.y], far, '계단 반대쪽으로 이어져야 함');
+});
+
+test('1장 지도: 모든 방이 이어지고(잠긴 옥상·재판장·지배인실 제외), 계단으로 층을 넘고, 숨은 공간 2곳이 열림', () => {
+  const w = require('../src/world_ch1.json'); let s = E.createWorld(w);
+  const A = w.map.areas, cell = a => { for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) if (E.walkable(w, x, y, s) && !s.npcs.some(n => n.x === x && n.y === y)) return { x, y }; };
+  for (const a of A) {
+    if (['옥상', '재판장', '지배인실', '갯바위'].includes(a.name)) continue;
+    const r = E.dispatch(w, s, { type: 'MOVE_TO', ...cell(a) });
+    assert.ok(r.player.route.length > 0 || (r.player.x === cell(a).x && r.player.y === cell(a).y), a.name + '(으)로 가는 길이 없음');
+  }
+  for (const nm of ['옥상', '재판장', '지배인실']) { const a = A.find(x => x.name === nm); assert.equal(E.dispatch(w, s, { type: 'MOVE_TO', ...cell(a) }).player.route.length, 0, nm + '은(는) 막혀 있어야 함'); }
+  for (const q of w.map.secrets) {
+    let t = JSON.parse(JSON.stringify(s)); t.player.x = q.from[0]; t.player.y = q.from[1]; t.player.route = [];
+    t = E.dispatch(w, t, { type: 'MOVE_ONE', dx: q.x - q.from[0], dy: q.y - q.from[1] }); t = E.advance(w, t, 10);
+    assert.equal(t.flags[q.flag], true, q.id); assert.deepEqual([t.player.x, t.player.y], [q.x, q.y], q.id + ' 안으로');
+  }
+  const lv = w.map.levels.map(l => l.name); assert.deepEqual(lv, ['외부', '1층', '2층', '옥상', '지하']);
+  assert.equal(C.pack(w, C.unpack(w, C.pack(w, s))), C.pack(w, s), '1장 세계 상태 코드 왕복');
+});
+
+test('1장 물때·사다리: 갯바위는 썰물 때만, 밧줄 사다리는 걷으면 끊김, 바다는 시야를 막지 않음', () => {
+  const w = require('../src/world_ch1.json'), T = w.map.areas.find(a => a.name === '갯바위'), R = w.map.areas.find(a => a.name === '바위 해안');
+  const lad = w.map.links.find(l => l.name === '밧줄 사다리'), [tx, ty] = lad.b[1] > lad.a[1] ? lad.b : lad.a, [vx, vy] = lad.b[1] > lad.a[1] ? lad.a : lad.b;
+  let s = E.createWorld(w); s.player.x = 32; s.player.y = R.y1; s.player.route = [];
+  assert.equal(E.walkable(w, tx, ty, s), false, '1일 저녁(밀물)엔 갯바위가 잠김');
+  s.clock = E.absTime('2일 15:50'); assert.equal(E.walkable(w, tx, ty, s), true, '썰물엔 걸을 수 있음');
+  assert.ok(E.dispatch(w, s, { type: 'MOVE_TO', x: tx, y: ty }).player.route.length > 0, '썰물엔 바위 해안에서 갯바위로 감');
+  let v = E.createWorld(w); v.clock = E.absTime('2일 15:50'); v.player.x = vx; v.player.y = vy - 1; v.player.route = [];
+  let d = E.dispatch(w, v, { type: 'MOVE_ONE', dx: 0, dy: 1 }); d = E.advance(w, d, 20); assert.deepEqual([d.player.x, d.player.y], [tx, ty], '사다리로 내려감');
+  v.flags.ladder_gone = true; d = E.dispatch(w, v, { type: 'MOVE_ONE', dx: 0, dy: 1 }); d = E.advance(w, d, 20); assert.deepEqual([d.player.x, d.player.y], [vx, vy], '사다리를 걷으면 내려가지 못함');
+  const dock = w.map.landmarks.find(l => l.id === 'dock_end'), spot = w.map.landmarks.find(l => l.id === 'rope_spot');
+  assert.ok(E.lineOfSight(w, dock, { x: spot.x, y: spot.y + 2 }), '선착장 끝에서 바다 건너 바위벽 밑(갯바위)까지 보임');
+  // 시야 약속(동업자 확인 11-28): ① 선착장 끝 → 바위벽 ② 벤치 → 비탈 입구는 보이고 바다 쪽 바위벽은 안 보임 ③ 바위 끝 → 바위틈
+  const L = id => w.map.landmarks.find(l => l.id === id), cr = L('crevice'), foot = { x: spot.x, y: spot.y + 2 };
+  assert.ok(E.lineOfSight(w, L('bench'), L('slope_foot')), '벤치에서 비탈 입구가 보여야 함');
+  assert.ok(!E.lineOfSight(w, L('bench'), foot) && !E.lineOfSight(w, L('bench'), cr), '벤치에서 바다 쪽 바위벽·바위틈은 안 보여야 함');
+  assert.ok(E.lineOfSight(w, L('rock_edge'), cr), '바위 끝에서 바위틈이 내려다보여야 함');
+  { const T = w.map.areas.findIndex(a => a.name === '갯바위'), b = L('bench');
+    for (let y = 0; y < w.map.rows.length; y++) for (let x = 0; x < w.map.rows[0].length; x++) if (E.areaOf(w, x, y) === T) assert.ok(!E.lineOfSight(w, b, { x, y }), '벤치에서 갯바위(' + x + ',' + y + ')가 보이면 안 됨(능선)');
+    assert.ok(!E.lineOfSight(w, b, L('shore_ledge')), '벤치에서 물가 바위턱(팔찌 떨어진 자리)이 보이면 안 됨'); }
+  for (const nm of ['바위 해안', '해안 산책로', '해변', '이끼 비탈', '앞마당']) { const a = w.map.areas.find(x => x.name === nm);
+    for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) if (w.map.rows[y][x] !== '#') assert.ok(!E.lineOfSight(w, { x, y }, cr) && !E.lineOfSight(w, { x, y }, foot), nm + ' ' + x + ',' + y + '에서 바위틈·바위벽 밑이 보이면 안 됨'); }
+});
+
+test('1장 기본 루트 일정: 시간표 v2.1 순서대로 흘러가고, 20:10 전 비탈을 밟은 사람은 바룬 한 명', () => {
+  const w = require('../src/world_ch1.json'); let s = E.createWorld(w); s.player.x = 1; s.player.y = w.map.levels[1].y0 + 1;
+  const at = {}, slope = new Set(), J = () => s.npcs.find(n => n.id === 'justin'), slopeI = w.map.areas.findIndex(a => a.name === '이끼 비탈');
+  const until = E.absTime('2일 20:40'), t10 = E.absTime('2일 20:10');
+  while (s.clock < until) { s = E.advance(w, s, 60);
+    for (const f of Object.keys(s.flags)) if (s.flags[f] && at[f] === undefined) at[f] = s.clock;
+    if (s.clock < t10) for (const n of s.npcs) if (E.areaOf(w, n.x, n.y) === slopeI) slope.add(n.id);
+    if (s.cases && s.cases.J1 && at.case === undefined) at.case = s.clock; }
+  const T = v => E.absTime(v), inn = (f, a, b) => assert.ok(at[f] >= T(a) && at[f] <= T(b), f + ' 시각 ' + (at[f] === undefined ? '없음' : ((at[f] / 3600) % 24).toFixed(2)) + ' (기대 ' + a + '~' + b + ')');
+  inn('spares_taken', '1일 23:20', '2일 00:10'); inn('spares_hidden', '2일 02:20', '2일 04:40'); inn('suzune_told', '2일 09:40', '2일 10:10');
+  inn('ladder_gone', '2일 12:40', '2일 13:20'); inn('justin_fell', '2일 16:00', '2일 16:40'); inn('band_thrown', '2일 18:30', '2일 18:50');
+  inn('justin_dead', '2일 18:40', '2일 19:00'); inn('case', '2일 20:15', '2일 20:40');
+  assert.deepEqual([...slope], ['varun'], '20:10 전에 비탈을 밟은 사람: ' + [...slope].join(','));
+  assert.ok(['varun', 'suzune', 'killian'].includes(s.npcs[s.cases.J1[2] - 1].id), '발견자는 수색대(바위 끝)');
+  const knows = (id, f, role) => (s.npcs.find(n => n.id === id).mem || []).some(m => m[0] === f && (role === undefined || m[1] === role));
+  for (const [who, f, partner] of [['clara', 'tell_clara', 'karim'], ['killian', 'tell_killian', 'odile'], ['freddie', 'tell_freddie', 'mei'], ['suzune', 'tell_suzune', 'varun'], ['seoha', 'tell_seoha', 'ruoxi']]) {
+    assert.ok(knows(who, f, 0), who + '는 들은 말을 기억'); assert.ok(knows(partner, f, 1), partner + '는 면담 장면을 봄'); assert.ok(!knows(partner, f, 0), partner + '는 내용은 모름'); }
+  assert.ok(knows('varun', 'suzune_shared', 0) && knows('varun', 'varun_ladder', 0) && knows('freddie', 'freddie_locate', 0) && knows('odile', 'odile_ladder', 0), '바룬·프레디·오딜의 기억');
+  s.player.batAt = s.clock; s.player.batUsed = 0;   // 시험용 플레이어는 내내 화장실에 있었으니 전지만 새로
+  const loc = E.dispatch(w, s, { type: 'DEVICE', op: 'locate', npcId: 'justin' }).player.lastLocate, sl = w.map.landmarks.find(l => l.id === 'shore_ledge');
+  assert.deepEqual([loc.x, loc.y], [sl.x, sl.y], '팔찌를 던진 뒤 위치 조회는 팔찌 자리(바위 해안)');
+  // 사건 → 집합 대본(J1) → 조사(22:55 마감, 필수 단서 지급) → 마감 대사 → 재판 K1
+  const re = w.map.landmarks.find(l => l.id === 'rock_edge'); s.player.x = re.x; s.player.y = re.y; s.player.route = [];
+  for (let k = 0; k < 15 && !s.trial; k++) s = E.advance(w, s, 60);
+  assert.ok(s.trial && w.trials[s.trial.i].code === 'J1', '바위 끝에 가면 집합 대본이 열림');
+  s = E.trialStep(w, s, 'NEXT'); s = E.trialStep(w, s, 'NEXT'); assert.ok(E.inInvestigation(w, s), '집합 대사·자유 선택 뒤 조사');
+  assert.equal(E.clock(s.trial.sub).slice(0, 5), '22:55', '조사 마감 22:55');
+  const K1 = w.trials.find(t => t.code === 'K1'); for (const e of w.trials.find(t => t.code === 'J1').phases.find(p => p.type === 'investigate').grant) assert.ok(s.player.items[e] !== undefined, '조사 시작 때 지급: ' + e);
+  while (E.inInvestigation(w, s)) s = E.advance(w, s, 300);
+  assert.ok(E.clock(s.clock) >= '22:55', '마감 전에 조사가 끝나면 안 됨');
+  s = E.trialStep(w, s, 'NEXT'); assert.ok(!s.trial && s.flags.court_open && s.cases.J1[0] === 3, '마감 대사 뒤 재판장 소집(문 열림, 모이는 중)');
+  // 소집 뒤 시뮬레이션: 플레이어가 안 오면 마중(친한 정도+가중치 1위) → 지목 공지 3번 → 강제로 모셔 감(체력 −1)
+  const G = w.cases[0].gather, sv = E.clone(s);
+  let t = E.clone(s), fetched = null, calls = 0;
+  for (let k = 0; k < 400 && !t.trial; k++) { t = E.advance(w, t, 10);
+    if (t.block && t.block.kind === 'fetch') { fetched = fetched || t.block.npc; t = E.dispatch(w, t, { type: 'FETCH_REPLY', npcId: t.block.npc, go: false }); }
+    calls = G.callFlags.filter(f => t.flags[f]).length; }
+  assert.equal(fetched, 'suzune', '관계가 같으면 가중치 1위(스즈네)가 마중');
+  assert.equal(calls, 3, '지목 공지 3번'); assert.ok(t.flags[G.forceFlag], '강제 집행');
+  assert.ok(t.trial && w.trials[t.trial.i].code === 'K1' && t.trial.hp === (K1.hp || 5) - 1, '강제로 모셔 간 뒤 K1 개정, 체력 −1');
+  // 관계가 바뀌면 마중 오는 사람도 바뀐다
+  let u = E.clone(sv); E.relAdd(w, u, 'seoha', { trust: 40, affection: 40 }); let who = null;
+  for (let k = 0; k < 60 && !who; k++) { u = E.advance(w, u, 10); if (u.block && u.block.kind === 'fetch') who = u.block.npc; }
+  assert.equal(who, 'seoha', '서하와 친하면 서하가 마중');
+  // 스스로 재판장에 들어가면 바로 개정(체력 그대로)
+  let v = E.clone(sv); const ct = w.map.areas.find(a => a.name === '재판장'); v.player.x = ct.x0 + 2; v.player.y = ct.y0 + 2; v = E.advance(w, v, 5);
+  assert.ok(v.trial && w.trials[v.trial.i].code === 'K1' && v.trial.hp === (K1.hp || 5), '재판장에 들어가면 K1 개정');
+  for (const e of K1.evidence) assert.ok(v.player.items[e] !== undefined, 'K1 증거 보유: ' + e);
+  assert.deepEqual(C.unpack(w, C.pack(w, t)).cases, t.cases);
+});
+
+test('1장 재판(K1) 데이터: 인물·표정(36종)·증거·정답 위치·보기·동선·반론 연결이 맞음', () => {
+  const w = require('../src/world_ch1.json'), T = w.trials.find(t => t.code === 'K1'); assert.ok(T, 'K1 재판');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/component.jsx'), 'utf8');
+  const core = src.match(/const TR_FACES = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map(x => x.slice(1, -1));
+  const fb = src.match(/const TR_FB = \{([\s\S]+?)\};/)[1].match(/'?([가-힣 ]+)'?:/g).map(x => x.replace(/[':]/g, '').trim());
+  const FACES = new Set([...core, ...fb]), ids = new Set(w.npcs.map(n => n.id)), items = new Set(w.items.map(i => i.id)), iss = new Set(T.issues.map(i => i.id));
+  const see = (l, where) => { if (!l) return; if (l.face) assert.ok(FACES.has(l.face), where + ' 표정 ' + l.face); if (l.who && !['host', 'me'].includes(l.who)) assert.ok(ids.has(l.who), where + ' 인물 ' + l.who); (l.alt || []).forEach(a => see(a, where)); if (l.if && l.if.item) assert.ok(items.has(l.if.item), where + ' 물건 ' + l.if.item); };
+  T.evidence.forEach(e => assert.ok(items.has(e), '증거 ' + e));
+  T.phases.forEach((ph, k) => { const at = 'K1 ' + k + ' ' + ph.type;
+    if (ph.issue) assert.ok(iss.has(ph.issue), at + ' 쟁점');
+    (ph.lines || []).forEach(l => see(l, at)); Object.values(ph.miss || {}).forEach(l => see(l, at)); (ph.show || []).forEach(l => see(l, at));
+    if (ph.type === 'nonstop' || (ph.type === 'rebut' && ph.lines)) { const segs = ph.lines.map(l => (l.text.match(/\{[^}]+\}/g) || []).length);
+      ph.answers.forEach(a => { assert.ok(a.at[1] < segs[a.at[0]], at + ' 구절 위치'); (a.ev || []).forEach(e => assert.ok(T.evidence.includes(e), at + ' 증거 ' + e)); }); }
+    if (ph.type === 'choice') { assert.equal(ph.options.filter(o => o.ok).length, 1, at + ' 정답 하나'); ph.options.forEach(o => see(o.miss, at)); }
+    if (ph.type === 'crystal') ph.slots.forEach(sl => assert.ok(sl.options.includes(sl.answer), at + ' ' + sl.label));
+    if (ph.type === 'table') ph.rows.forEach(r => r.forEach((c, ci) => { if (c.ask) assert.ok((ph.opts[ci] || []).includes(c.a), at + ' 표 보기 ' + c.a); }));
+    if (ph.type === 'logs') { [].concat(ph.answer).forEach(a => assert.ok(a >= 0 && a < ph.logs.length, at + ' 정답 줄')); ph.logs.forEach(l => assert.ok(ids.has(l.who), at + ' 기록 인물')); see(ph.claim, at); }
+    if (ph.type === 'vote') assert.ok(ph.options.includes(ph.answer) && ph.options.every(o => ids.has(o)), at);
+    if (ph.type === 'dream') ph.rounds.forEach((r, ri) => r.ask.forEach(([sd, f]) => { const v = r[sd][f], opt = { who: [...ph.cast, ''], obj: [...ph.objs, ''], at: ph.ats, time: ph.times, act: ph.acts, to: ph.cast }[f];
+      assert.ok(opt && opt.includes(v), at + ' 조각 ' + ri + ' ' + sd + '.' + f + '=' + v); (ph.objs || []).forEach(o => assert.ok(items.has(o), at + ' 물건 ' + o)); }));
+    if (ph.type === 'route') { assert.ok(E.walkable(w, ...ph.start) && E.walkable(w, ...ph.end) && ph.via.every(v => E.walkable(w, ...v)), at + ' 동선 칸');
+      let s = E.createWorld(w); s.clock = E.absTime('2일 15:50'); s.player.x = ph.start[0]; s.player.y = ph.start[1]; assert.ok(E.dispatch(w, s, { type: 'MOVE_TO', x: ph.end[0], y: ph.end[1] }).player.route.length > 0, at + ' 길이 이어짐'); }
+  });
+  T.issues.filter(i => i.confirmAt !== undefined).forEach(i => assert.equal(T.phases[i.confirmAt].type, 'crystal'));
+  for (const [k, ev] of Object.entries(w.events)) { const TT = w.trials.find(t => t.code === ev.trial); assert.equal(TT.phases[ev.phase].type, 'rebut', k); }
+  const C = w.trials.find(t => t.code === 'J1'); assert.deepEqual(C.then, [{ code: 'K1', defer: true }]); C.phases.find(p => p.type === 'investigate').grant.forEach(g => assert.ok(items.has(g), '조사 지급 ' + g));
+});
+
+test('성향: 극 이름·축 id로 기울고, 단계(10·30)·한계(±50), AI p는 축마다 한 번·무게 1~5, 상태 코드 왕복', () => {
+  const w = require('../src/world_ch1.json'); let s = E.createWorld(w);
+  assert.deepEqual(s.player.pers, { e: 0, b: 0, h: 0, o: 0 });
+  E.persAdd(w, s, { '감정': 12, '신중': 31, o: -60 }); assert.deepEqual(s.player.pers, { e: 12, b: -31, h: 0, o: -50 });
+  assert.equal(E.persLevel(w, s, 'e'), 1); assert.equal(E.persLevel(w, s, 'b'), -2); assert.equal(E.persLevel(w, s, 'h'), 0); assert.equal(E.persLevel(w, s, 'o'), -2);
+  const r = E.applyPers(w, s, '이성+3 이성+ 대담+9 없는축+'); assert.deepEqual(r.state.player.pers, { e: 9, b: -26, h: 0, o: -50 }); assert.deepEqual(r.changed, { e: -3, b: 5 });
+  const back = C.unpack(w, C.pack(w, r.state)); assert.deepEqual(back.player.pers, r.state.player.pers);
+});
+
+test('팔찌 전지: 시간·기능으로 줄고, 교체하면 새로, 0 뒤 1분이면 사망, 상태 코드에 남음', () => {
+  const w = require('../src/world_ch1.json'); let s = E.createWorld(w);
+  let b = E.battery(w, s); assert.equal(b.left, 43200); assert.equal(b.cells, 7);
+  s = E.advance(w, s, 3600); assert.equal(E.battery(w, s).left, 43200 - 3600);
+  s = E.dispatch(w, s, { type: 'DEVICE', op: 'locate', npcId: 'justin' }); assert.equal(E.battery(w, s).left, 43200 - 3600 - 10800);
+  assert.ok(s.player.lastLocate && s.player.lastLocate.id === 'justin');
+  s = E.dispatch(w, s, { type: 'DEVICE', op: 'photo' }); s = E.dispatch(w, s, { type: 'DEVICE', op: 'call', minutes: 2 });
+  assert.equal(E.battery(w, s).left, 43200 - 3600 - 10800 - 300 - 1200);
+  const back = C.unpack(w, C.pack(w, s)); assert.equal(E.battery(w, back).left, E.battery(w, s).left); assert.equal(E.battery(w, back).cells, 7);
+  s = E.dispatch(w, s, { type: 'DEVICE', op: 'swap' }); s = E.advance(w, s, 60); assert.equal(E.battery(w, s).left, 43200); assert.equal(E.battery(w, s).cells, 6);
+  let q = JSON.parse(JSON.stringify(s)); q.player.batUsed = 43200 - 6900; q = E.dispatch(w, q, { type: 'DEVICE', op: 'locate', npcId: 'justin' });
+  assert.equal(E.battery(w, q).left, 6900, '남은 1시간 55분으로는 3시간짜리 조회를 못 함(쓰다 꺼지지 않음)'); assert.ok(q.devShort && q.devShort.op === 'locate');
+  q = E.dispatch(w, q, { type: 'DEVICE', op: 'swap' }); q = E.advance(w, q, 60); q = E.dispatch(w, q, { type: 'DEVICE', op: 'locate', npcId: 'justin' });
+  assert.equal(E.battery(w, q).left, 43200 - 10800, '일찍 갈아 끼우면(남은 시간은 버려짐) 바로 조회 가능');
+  let d = JSON.parse(JSON.stringify(s)); d.player.batUsed = 43200; d = E.advance(w, d, 59); assert.equal(E.battery(w, d).dead, false);
+  d = E.advance(w, d, 2); assert.equal(E.battery(w, d).dead, true);
+});
+
+test('재판장 문: 공지 전에는 막히고 1·2회 경고, 3회째 게임 오버, 열리면 통과', () => {
+  const w = require('../src/world_ch1.json'), G = w.map.guards[0]; let s = E.createWorld(w);
+  const [gx, gy] = G.cells[0]; s.player.x = gx - 1; s.player.y = gy; s.player.route = [];
+  for (let i = 1; i <= 3; i++) { s = E.dispatch(w, s, { type: 'MOVE_ONE', dx: 1, dy: 0 }); assert.deepEqual([s.player.x, s.player.y], [gx - 1, gy], '들어가면 안 됨'); assert.equal(s.guardHit.n, i); }
+  assert.equal(!!s.flags.court_warn1 && !!s.flags.court_warn2 && !!s.flags.court_over, true);
+  let o = E.createWorld(w); o.player.x = gx - 1; o.player.y = gy; o.flags.court_open = true;
+  o = E.dispatch(w, o, { type: 'MOVE_ONE', dx: 1, dy: 0 }); o = E.advance(w, o, 10); assert.deepEqual([o.player.x, o.player.y], [gx, gy], '열리면 지나감');
+});
 for (const [name, fn] of tests) { try { fn(); pass++; console.log('✓', name); } catch (e) { console.log('✗', name, '\n  ', e.message); } }
 console.log(`${pass}/${tests.length} 통과`);
 process.exit(pass === tests.length ? 0 : 1);

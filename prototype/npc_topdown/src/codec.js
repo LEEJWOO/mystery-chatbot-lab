@@ -5,7 +5,7 @@ const TroemereiCodec = (() => {
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const MODES = ['idle', 'moving', 'busy', 'paused', 'accompany'];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-  const VERSION = 11;
+  const VERSION = 13;   // 13: 플레이어 성향(pers)
   // 플레이어 외형 항목(체크인): 성별·앞머리·뒷머리·머리색·눈 모양·눈동자색·피부·옷·옷 색·장신구
   const LOOK_KEYS = ['g', 'hf', 'hb', 'hc', 'eye', 'ec', 'sk', 'of', 'oc', 'ac'];
   const KINDS = ['', 'T', 'I', 'A', 'P', 'R'];
@@ -19,14 +19,14 @@ const TroemereiCodec = (() => {
     return hash32(JSON.stringify(strip({ id: w.map.id, v: w.version || 1, dv: w.dataVersion || 0, rows: w.map.rows, areas: w.map.areas.map(a => [a.x0, a.y0, a.x1, a.y1]),
       lm: w.map.landmarks, props: w.map.props || [], npcs: w.npcs, rules: w.onComplete || [], pl: w.player, facts: (w.facts || []).map(f => [f.id, f.code]),
       flags: w.flagNames || [], items: w.items || [], scenes: w.scenes || [], events: w.events || {}, branches: w.branches || [], notices: (w.notices || []).map(n => n.time),
-      cases: w.cases || [], rel: ((w.rel || {}).scales || []).map(x => [x.id, x.key, (x.levels || []).length, !!x.opposite]), relGain: [(w.rel || {}).aiStep || 0, (w.rel || {}).firstTalk || {}], slots: w.slots || [], markers: w.markers || [], trials: w.trials || [], chapter: w.chapter || 1, search: w.searchSeconds || 0 })));
+      cases: w.cases || [], rel: ((w.rel || {}).scales || []).map(x => [x.id, x.key, (x.levels || []).length, !!x.opposite]), relGain: [(w.rel || {}).aiStep || 0, (w.rel || {}).firstTalk || {}], slots: w.slots || [], pers: ((w.pers || {}).axes || []).map(a => a.id), markers: w.markers || [], trials: w.trials || [], chapter: w.chapter || 1, search: w.searchSeconds || 0 })));
   }
   function taskTable(w) {
     const list = [];
     const add = t => { if (t && t.id && !list.some(x => x.id === t.id)) list.push(t); };
     for (const n of w.npcs) for (const t of n.agenda || []) add(t);
     for (const r of w.onComplete || []) add(r.queueTask);
-    for (const c of w.cases || []) add(c.task); // 사건 발견 시 모두 현장으로
+    for (const c of w.cases || []) { add(c.task); if (c.gather) { add(c.gather.task); add(c.gather.fetchTask); } } // 사건 발견 시 모두 현장으로 · 재판장 소집·마중
     return list;
   }
   function meta(w) {
@@ -75,6 +75,9 @@ const TroemereiCodec = (() => {
   const putTime = (o, t, clock) => o.uint(!t ? 0 : (t - clock < 0 ? -2 * (t - clock) - 1 : 2 * (t - clock)) + 1);
   const getTime = (r, clock) => { const v = r.uint(); if (!v) return 0; const z = v - 1; return clock + (z % 2 ? -(z + 1) / 2 : z / 2); };
   function putRoute(o, from, route) {
+    // 계단·사다리처럼 한 걸음에 건너뛰는 칸이 있으면 그 앞까지만 저장한다(불러온 뒤 그 자리에서 길을 다시 찾는다).
+    let cut = 0, q = from; for (const p of route) { if (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) !== 1) break; cut++; q = p; }
+    route = route.slice(0, cut);
     o.uint(route.length); let prev = from, acc = 0, k = 0;
     for (const p of route) {
       const d = DIRS.findIndex(([dx, dy]) => prev.x + dx === p.x && prev.y + dy === p.y);
@@ -109,6 +112,7 @@ const TroemereiCodec = (() => {
     { let gv = 0; (w.items || []).forEach((it, i) => { if ((s.player.given || {})[it.id]) gv += 2 ** i; }); o.uint(gv); } // 지배인이 지급한 자료
     // 체크인 외형: 없으면 0. 있으면 1 + 항목 번호들 + 이름(UTF-8)
     { const L = s.player.look; if (!L) o.uint(0); else { o.uint(1); for (const k of LOOK_KEYS) o.uint(Math.max(0, L[k] | 0)); const nb = Array.from(new TextEncoder().encode(String(L.name || '').slice(0, 12))); o.uint(nb.length); nb.forEach(v => o.byte(v)); } }
+    for (const a of (w.pers || {}).axes || []) o.uint(Math.max(0, Math.min(100, (((s.player.pers || {})[a.id]) | 0) + 50))); // 성향(−50~+50 → 0~100)
     for (const sc of w.scenes || []) { const v = (s.player.scenes || {})[sc.id]; o.uint(v === undefined ? 0 : clock - v + 1); } // 목격 장면 해금 시각
     let tk = 0; w.npcs.forEach((n, i) => { if ((s.player.talked || {})[n.id] !== undefined) tk |= 1 << i; }); o.uint(tk); // 말 걸어 본 인물
     const rs = (w.rel || {}).scales || [];
@@ -116,6 +120,7 @@ const TroemereiCodec = (() => {
     for (const c of w.cases || []) { const v = (s.cases || {})[c.id]; if (!v) o.uint(0); else { o.uint(v[0]); o.uint(Math.max(0, clock - v[1])); o.uint(v[2]); } } // 사건 진행
     if (s.trial) { o.uint(s.trial.i + 1); o.uint(s.trial.phase); o.uint(s.trial.hp); o.uint(s.trial.sub); o.uint(s.trial.failed ? 1 : 0); o.uint(s.trial.hold || 0); } else o.uint(0); // 재판 진행
     for (const spec of w.npcs) { const v = (s.player.seen || {})[spec.id]; if (!v) o.uint(0); else { o.uint(v[0] + 2); o.uint(Math.max(0, clock - v[1])); } }
+    if (w.device) { o.uint(Math.max(0, clock - (s.player.batAt || 0))); o.uint(Math.round((s.player.batUsed || 0) / 60)); o.uint(s.player.cells | 0); } // 팔찌 전지(끼운 뒤 지난 초·기능 소모 분·예비)
     for (const spec of w.npcs) {
       const n = s.npcs.find(x => x.id === spec.id);
       o.byte(n.x); o.byte(n.y); o.byte(MODES.indexOf(n.mode));
@@ -153,6 +158,7 @@ const TroemereiCodec = (() => {
     for (const it of w.items || []) { const v = r.uint(); if (v) s.player.items[it.id] = clock - (v - 1); }
     s.player.given = {}; { let gv = r.uint(); (w.items || []).forEach((it, i) => { if (Math.floor(gv / 2 ** i) % 2) s.player.given[it.id] = 1; }); }
     { if (r.uint()) { const L = {}; for (const k of LOOK_KEYS) L[k] = r.uint(); const n = r.uint(), nb = []; for (let q = 0; q < n; q++) nb.push(r.byte()); L.name = new TextDecoder().decode(new Uint8Array(nb)); s.player.look = L; } else s.player.look = null; }
+    s.player.pers = {}; for (const a of (w.pers || {}).axes || []) s.player.pers[a.id] = r.uint() - 50;
     s.player.scenes = {}; for (const sc of w.scenes || []) { const v = r.uint(); if (v) s.player.scenes[sc.id] = clock - (v - 1); }
     s.player.talked = {}; const tk = r.uint(); w.npcs.forEach((n, i) => { if (tk & (1 << i)) s.player.talked[n.id] = 0; });
     s.player.rel = {}; for (const spec of w.npcs) { const o = {}; for (const sc of ((w.rel || {}).scales || [])) if (spec.rel && spec.rel[sc.id] !== undefined) o[sc.id] = r.uint(); s.player.rel[spec.id] = o; }
@@ -160,6 +166,7 @@ const TroemereiCodec = (() => {
     const ti = r.uint(); s.trial = ti ? { i: ti - 1, phase: r.uint(), hp: r.uint(), sub: r.uint(), failed: r.uint(), hold: r.uint() } : null;
     if (s.trial && !(w.trials || [])[s.trial.i]) throw Error('상태 코드의 재판 번호가 세계 데이터에 없습니다');
     for (const spec of w.npcs) { const a = r.uint(); if (a) s.player.seen[spec.id] = [a - 2, clock - r.uint()]; }
+    if (w.device) { s.player.batAt = clock - r.uint(); s.player.batUsed = r.uint() * 60; s.player.cells = r.uint(); }
     s.npcs = w.npcs.map(() => {
       const n = { x: r.byte(), y: r.byte() };
       n.mode = MODES[r.byte()]; if (!n.mode) throw Error('NPC 상태 값 오류');
