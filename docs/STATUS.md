@@ -34,7 +34,7 @@
 
 | 받은 시각 | 사용자 지시(원문) | 상태 |
 |---|---|---|
-| 2026-11-29 13:46 (받음) / 14:52 시작 (session_01HGaMZoXeYwnQPoeFLGWCqN) | 사용자 결정 "이 방에서 꿈 조각·디버그 대화 → 새 방 첫 작업으로 화면 코드 나누기" → 화면 코드 원본(src/component.jsx 1,800줄) 나누기 — 재판 화면·체크인·손목 단말·탐색 화면 등으로 파일을 나누고 build.mjs가 하나로 합친다. 등록용 JSX 결과는 그대로 한 파일. 나누기 전후로 check.js 46항목이 똑같이 통과해야 한다. 14:52 새 방 원문: "LEEJWOO/mystery-chatbot-lab(브랜치 troemerei/v2.0)과 LEEJWOO/troemerei-private를 붙이고, docs/STATUS.md를 처음부터 끝까지 읽은 뒤 0절 순서대로 준비하고, 0-1절 '지금 진행 중인 요청'부터 이어 줘. 첫 작업은 0-1 표의 대기 줄인 '화면 코드 원본 나누기'야. JSX는 통독하지 말고 docs/JSX_MAP.md를 읽어." | 진행 중 — 준비 끝(npm test 52/52, check.js 46/46 = 나누기 전 기준) |
+| 2026-11-29 15:10 | (지시 없음 — 화면 코드 나누기 끝, 0-3절 3번대로 사용자에게 다음 순서를 물음) | 사용자 답 대기 |
 
 ## 0-2. 직전 방(2026-11-29 10:30~14시, session_01HGaMZmvYQhDjC7YtDWuVHY)에서 알아챈 일
 - 그 방에서 한 일: 메모리 49KB→8KB 재작성(3-1절), STATUS 재편(지난 기록은 HISTORY.md), JSX 지도·줄 번호 도구, 로어북 대기 목록·동업자 요약, 시험용 버튼 디버그 전용화, 휴식 함정 수정, 인물 상태 문장 개선, 예전 재판 3종·벡터 초상 삭제, 안 쓰는 CSS 정리, 체험판 깃발·대체 외형 삭제, **화면 자동 점검 도구 check.js**, 꿈 조각 결합형(form:'mix'), 디버그 대화 1장 데이터(인물별 관계 인사 — Claude 초안).
@@ -47,7 +47,7 @@
 
 ## 0-3. 후임자가 시작할 순서
 1. 0절 준비. puppeteer-core를 /tmp/pt에 설치하고 오프라인 시험본을 만들어 **check.js가 46/46 통과하는지 먼저 확인**(5절).
-2. **0-1 표의 대기 줄 = 첫 작업: 화면 코드 원본 나누기.** `src/component.jsx`(약 1,850줄)를 재판 화면·미니게임, 체크인, 손목 단말(시트·팔찌·지도·수첩), 탐색·대화 화면, 공용 도우미 등으로 나누고 build.mjs가 정해진 순서로 이어 붙인다(등록용 JSX는 그대로 한 파일, 대문자 함수 이름 주의 — 11절). 동작은 바꾸지 않는다. 나누기 전후 check.js 결과가 같아야 하고, 끝나면 JSX_MAP 6절·jsx_index.cjs의 파일 목록을 고친다. 단계마다 커밋.
+2. (2026-11-29 완료) 화면 코드 원본 나누기 — 이제 화면 코드는 `src/ui/` 조각 13개(JSX_MAP 1·6절). 10~15번은 본체 함수 안쪽 조각이라 이름순으로 합쳐야만 문법이 맞는다.
 3. 그다음은 사용자에게 순서를 묻는다: 1장 사건 전 장면 초안 + 겉모습 문장, check.js 2차(면담표·기록 대조·동선·꿈 조각·진상·투표 정답 풀이), 남성 5명 비켜 달라는 말 보강, 맵 2차, 장별 분리 시험 컴포넌트, PARTNER_BRIEF 사용자 검토.
 4. 사용자가 실기 결과를 주면 그 수정이 최우선.
 5. **1장 완성까지 남은 것**: 사건 전 장면(18:30 규칙 공지·전지 분배, 2일 07:00, 19:30), 재판 25~28단계 대본(동업자)·34단계 결말·처형, 1장 종료 → 2장 연결, 목격 장면·수첩 메모, 그림(배경·증거·사망 공지 전용·처형·주인공 외형·의상·입 모션), 로어북·프롬프트(뒤로 미룸), R2 이전·링크 공개 테스트, 실기 반복.
@@ -133,7 +133,7 @@
 ## 4. 어디에 무엇이 있나
 | 곳 | 내용 |
 |---|---|
-| GitHub `LEEJWOO/mystery-chatbot-lab` (공개) | 코드·문서. 작업 브랜치 **`troemerei/v2.0`** (마지막 기능 커밋 40e68d3) |
+| GitHub `LEEJWOO/mystery-chatbot-lab` (공개) | 코드·문서. 작업 브랜치 **`troemerei/v2.0`** (마지막 기능 커밋 df93962 — 화면 코드 나누기) |
 | 같은 저장소 브랜치 `troemerei/prototype-v0.2` | **공개 그림 브랜치** — `assets/pub/<sha1 앞 12자>.webp`. JSX가 raw.githubusercontent.com 주소로 불러옴 |
 | GitHub `LEEJWOO/troemerei-private` (비공개) | 아래 표 |
 | `prototype/npc_topdown/` | **작업본.** 아래 표 |
@@ -156,7 +156,7 @@
 `prototype/npc_topdown/` 안:
 | 파일 | 역할 |
 |---|---|
-| `src/component.jsx`, `src/engine.js`, `src/codec.js`, `src/style.css` | 화면·엔진·상태 코드. JSX로 합쳐짐 |
+| `src/ui/*.jsx`(화면 조각 13개, 이름순으로 합침), `src/engine.js`, `src/codec.js`, `src/style.css` | 화면·엔진·상태 코드. JSX로 합쳐짐 |
 | `src/assets.web.json` | 그림 주소표(인물·표정 모음판·맵) |
 | `maps/ch1/*.txt`, `theme.txt` | **글자 지도**(층별, 칸 하나 = 글자 하나), 맵 그림 테마. 형식은 [maps/README.md](../prototype/npc_topdown/maps/README.md) |
 | `tools/build_ch1_map.py` | 글자 지도 + 일정 + 재판 → `src/world_ch1.json`. 1장 인물 덮어쓰기(WOMEN_FIX·MEN), 성향 축, 마중 대사 |
