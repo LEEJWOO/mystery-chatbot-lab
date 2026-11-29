@@ -44,12 +44,12 @@ src/style.css · engine.js · codec.js · dialogue.js · component.jsx
 - **기억**: `learn`(인물당 12개) · `witness`(직접·목격) · `hearFacts`/`parseK`/`factCode`(AI 증언 `k` 검증 → 플레이어 단서).
 - **사건**: `checkCases`(발견 → 모두 현장으로 → 사건 대본 열기) · `startGather`/`gatherStep`/`fetchScore`(재판장 소집·마중·지목 공지·강제 이동·체력 벌) · `checkScenes`(목격 앨범). 사건 단계 `s.cases[id] = [단계, 시각, 발견자]` — 1 발견 · 2 사건 대본 · 3 모이는 중 · 4 K1 열림.
 - **NPC 행동**: `decide`(가능한 일정 중 최고 우선순위 가중 추첨) → `arrive` → `complete` · `npcStep`(막힘·비켜 서기·자리 바꾸기·우회) · `askMove`(플레이어가 자리를 막으면 `s.block`) · `finishCall`/`caller`(먼저 말 걸기).
-- **시간**: `nextDue` → `advance`(최대 2시간)/`advanceUntil`(최대 2일, 멈춤 조건)/`advanceSlow`(테스트 비교용). 재판 중(조사 제외)에는 시간이 멈춘다.
+- **시간**: `nextDue` → `advance`(최대 2시간)/`advanceUntil`(최대 2일, 멈춤 조건)/`advanceSlow`(1초씩, 테스트 비교용 — build.mjs가 등록용 JSX에서 뺀다). 재판 중(조사 제외)에는 시간이 멈춘다.
 - **관계·성향**: `relLevel/relAdd/applyRel`(AI `r`, 한 번에 ±1단계) · `persLevel/persAdd/applyPers`(AI `p`, 축마다 한 번, 1~5).
 - **재판**: `openTrial`(부족한 필수 증거는 지배인이 건넴) · `enterPhase`(조사 단계면 마감·지급) · `trialNext`(끝나면 `then`: defer면 소집) · `checkDeadline` · `trialHit`(체력, 노멀은 되감기·진엔딩은 실패) · `trialStep`(NEXT/SUB/QUIT).
 - **팔찌**: `battery`(남은 양·예비·사망 판정) · `batUse`.
 - **`dispatch(action)`**: DEVICE(photo/call/locate/swap) · MOVE_TO · MOVE_ONE(숨은 공간·막는 칸 경고 포함) · ACCOMPANY · RELEASE · TALK_REQUEST(대화 상대 잠금 `s.pend`) · WAIT · SEARCH(조사 20초) · FETCH_REPLY · DISMISS_CALL · UNSTUCK · CLEAR_ROUTE.
-- `applyTalk`(대화 시간 반영) · `talkSeconds`(글자 수 ÷ 6 + 4) · `describe`(AI에 넘기는 인물 상태 문장) · `markers`(로어북 표식 `#장1 #재판K1 #1일저녁A`).
+- `applyTalk`(대화 시간 반영) · `talkSeconds`(글자 수 ÷ 6 + 4) · `describe`(AI에 넘기는 인물 상태 문장: 지점 이름 → 없으면 방 이름, "…에 머무는 중/쪽으로 가는 중". 화면·AI 글에만 쓰고 일정·이동·상태 코드와 무관 — 더 사실적으로 하려면 일정마다 겉모습 문장을 두는 방안이 남아 있음) · `markers`(로어북 표식 `#장1 #재판K1 #1일저녁A`).
 - 상태 `s`: `clock`(초, 1일 0시 기준) · `player{x,y,route,mem,seen,items,given,talked,scenes,rel,pers,look,batAt,batUsed,cells,lastLocate}` · `npcs[]` · `flags` · `cases` · `trial{i,phase,hp,sub,failed,hold}` · `block` · `pend/pk/pc/pv`.
 
 ## 4. `src/codec.js` — `TroemereiCodec` (상태 코드)
@@ -74,6 +74,12 @@ src/style.css · engine.js · codec.js · dialogue.js · component.jsx
 - **화면 분기 순서**(본체 끝): 상태 없음 → 복원 화면 / `talk` → 1:1 대화 화면 / 체크인 / 재판 중(조사 제외) → 재판 화면 / 그 외 → 탐색 화면(지도·안개·인물·팔찌 띠·HUD·메뉴).
 
 **본체 뒤 모듈 수준**: `trStaticLayer`(그림 없을 때 칸 지도) · `trDebugBox`(디버그 도구) · `trGallery`(표정·자세·의상 갤러리) · 팔찌 `trBatPill`·`trFloorMap`·`trDevice` · `trNews`(속보풍 공지) · `trLocateCam`(위치 조회 카메라) · `TrWorldMap`(전체 지도 탭 — ⚠ 대문자 함수, 아래 9절) · `trSheet`(손목 단말 메뉴: 팔찌·지도·수첩·목격·증거·단서·휴식·설정) · `trRest` · `trNotebook`/`trScenes`/`trPortrait`/`trFaceImg`(표정 모음판 칸 자르기).
+- **기능 목적 메모**(목적을 들을 때마다 한 줄씩 더한다):
+  - 탐색 화면 「+10초」: 플레이어가 인물의 목적지를 막고 서 있을 때, 인물이 먼저 말을 걸고 계속 안 비켜 주면 단계적으로 심해지는지 **제자리에서 시간을 넘겨** 확인하려고 넣은 버튼(한 칸만 움직여도 비켜 준 것이 되고, 휴식으로는 볼 수 없음). 출시 전 디버그 전용화 검토.
+  - 디버그 대화(`trDebugTalk`, 세계 데이터 `debugTalk`): 디버그를 켜면 1:1 대화 화면 위에 버튼이 생겨 **AI 호출 없이** 관계 단계별 인사(alt)와 표정·자세·움직임 시험 대사를 흘려 본다. 1장 데이터가 비어 있어 지금은 버튼이 안 보임. 출시 후 디버깅용으로 유지.
+  - 갤러리 배경(`bgExtra`): 1장 배경이 오기 전까지 갤러리에서 인물을 배경 위에 얹어 보는 미리보기용(체험판 배경 5장).
+  - 디버그 상자 「옛 반론 연출(화면 가르기)」: 예전 반론 컷인(화면을 비스듬히 나눠 나와 상대가 맞섬, CSS `tr-split*`)을 다시 쓸지 보려고 남긴 시험 버튼.
+  - CSS `tr-slot`·`tr-line2`·`tr-sky`·`tr-bub`: 예전(v1.0~1.8) 꿈 조각 잇기(떠다니는 조각을 순서대로 눌러 칸에 채움)의 모양 — 꿈 조각 방식 확정 전까지 보관.
 - **디버그 전용 UI**: `debug` 상태(설정의 "디버그" 체크)가 켜졌을 때만 — 재판 「중단」, 설정의 재판 바로가기·관계/성향 ±·대사 분기 색·세계 제목, 디버그 상자. 새 시험용 UI도 `debug ?` 조건으로 넣는다.
 
 ## 7. 재판 단계 종류 (`trials[].phases[].type`)
@@ -89,7 +95,7 @@ src/style.css · engine.js · codec.js · dialogue.js · component.jsx
 | dream | 꿈 조각 잇기(`form:'sentence'`·`cast`·`objs`·`ats`·`rooms`·`acts`·`times`·`rounds[{a,b,ask,sa,sb}]`) |
 | crystal · vote | 진상 결정(`slots`) · 투표(`options`·`follow`·`beliefs`) |
 | investigate | 조사(`grant`·`declare`·`until`) — 사건 대본 J1에서 씀 |
-| debate · pairs · combine | 예전 방식(체험판 보존용, 1장 미사용) |
+| (삭제됨) debate · pairs · combine | 예전 증거 제시·두 문장 고르기·구절 짝짓기 — 2026-11-29 삭제. 필요하면 git 기록(커밋 "예전 재판 방식 3종")에서 되살린다 |
 
 ## 8. 자주 하는 수정은 어디서
 - 재판 대사·단계 → `tools/ch1_trial.py` / 발견 장면·자유 선택·소집 설정·일정·기억 → `tools/ch1_schedule.py` / 인물 덮어쓰기(이름·말투 대사·마중) → `tools/build_ch1_map.py`(WOMEN_FIX·MEN).
@@ -99,7 +105,8 @@ src/style.css · engine.js · codec.js · dialogue.js · component.jsx
 - 화면 확인 → `tools/screens/`(Puppeteer, README).
 
 ## 9. 알려진 고칠 거리 (2026-11-29 통독 결과 중 남은 것)
-- 체험판 찌꺼기: 1장에서 안 쓰는 깃발(brooch_gone·mei_early·recital_done·trial_brooch_done·trial_only), 그림표 items의 브로치 증거 그림 8개, bgExtra 5개, NPC `look` 전원 같은 대체값. 깃발 정리는 세계 지문이 바뀌므로 다른 변경과 한 번에.
+- 체험판 찌꺼기: 1장에서 안 쓰는 깃발(brooch_gone·mei_early·recital_done·trial_brooch_done·trial_only)과 NPC `look` 전원 같은 대체값 — 둘 다 세계 지문이 바뀌어 기존 상태 코드를 못 읽게 되므로 다른 큰 변경과 한 번에(사용자 확인 후). 브로치 증거 그림은 2026-11-29 1장 빌드에서 뺌.
+- CSS `tr-spot`·`tr-tbox`: 어디서도 안 쓰이지만 원래 용도를 확인하지 못해 남겨 둠.
 - 1장 배경 `bg` 비어 있음(그림 대기) · 1장 증거 그림 0개.
 - 남성 5명 `block` 대사가 한 줄뿐.
 - `TrWorldMap`: 대문자 함수 컴포넌트 — 코드 주석상 UUMMAI가 별도 컴포넌트로 볼 수 있음. 실기에서 지도 탭 이상이 있으면 소문자 함수(`trWorldMap(state)`)로 바꾸고, 그 안 `useState`는 본체로 옮긴다.
