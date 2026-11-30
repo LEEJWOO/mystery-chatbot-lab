@@ -19,12 +19,12 @@ WORLD=ch1 OFFLINE_DIR=/tmp/wt/assets/pub LOCAL_EXTRA=<local_extra.json> node bui
 |---|---|
 | **check.js** | **정식 점검 도구(1차)**: `node check.js <Troemerei_ch1_Offline.html> <src/world_ch1.json>` — 체크인, 단말 앱 8개, 디버그 숨김, K1 전 단계(엇갈린 증언·반론은 정답을 실제로 쏘고, 고르기·전환은 눌러 넘김, **2차(11-29): 면담표·팔찌 기록 대조·동선 재현·꿈 조각 결합형·진상 결정·투표도 세계 데이터 정답대로 실제로 풀어 다음 단계로 가는지**), 페이지 오류. 2차는 일부러 고장 낸 시험본(기록 대조·진상·꿈 조각 판정을 깨뜨림)으로 실패를 잡는 것까지 확인했다. 실패 시 종료 코드 1, 실패 화면은 /tmp/pt/check_k1_N.png. **코드를 고치면 커밋 전에 돌린다.** |
 | ckhelp.js | 체크인 흐름 도우미(다음×3 → 서명 그리기 → 체크인 → 3.2초 대기). 다른 스크립트가 require |
-| k1all.js | K1 재판 단계 순회. **인자 `<html> 34 <단계 번호 쉼표 목록>` 필수** — 목록 없이 돌리면 아무것도 확인하지 않고 통과함 |
 | gather.js | 재판장 소집·마중·지배인 지목 공지 확인 |
 | cam.js, camapp.js | 위치 조회 카메라 SVG(재판 장면·팔찌 앱) |
 | news.js | 지배인 공지(속보풍) |
 | nsov.js, ovf.js | 엇갈린 증언 탄창·대사 넘침 확인 |
 | dbg.js | 대사 분기 색 표식 |
-| j1*.js, ck*.js, 기타 | 그때그때 쓴 확인용 |
 
 결과 PNG는 /tmp/pt에 저장된다(저장소에 올리지 않음).
+
+2026-12-01: 일회성 확인 스크립트 20개(ck·g·j1·k1·k1all·mexp·miss·rb·shot·solve·ui·z 등)는 지웠다 — check.js가 대신하고, 필요하면 git 기록(커밋 18cde7e 이전)에서 되살린다.
