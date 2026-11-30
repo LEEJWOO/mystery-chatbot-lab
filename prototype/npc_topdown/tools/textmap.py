@@ -16,7 +16,7 @@
   막힌 칸: # ~ % ^ | = * (그리고 secret 표시). ~ % |는 시야를 막지 않는다(물 건너·절벽 아래가 보임).
 표시 종류(@marks 한 줄)
   x id 이름 아이콘                      조사 지점(그 칸은 걸을 수 있음). 가까운 * % 덩어리가 몸체가 된다
-  x link 이름 [off=플래그] [on=플래그]   연결 칸. 같은 이름의 표시 두 개가 서로 이어진다(계단·정문·사다리)
+  x link 이름 [off=플래그] [on=플래그]   연결 칸. 같은 이름의 표시 두 개가 서로 이어진다(계단·정문·사다리). 넓은 계단은 두 층에 같은 개수로 두면 순서대로 짝지어진다(12-01)
   x secret id flag=플래그 | 문장        숨은 공간 벽. 방 쪽 칸에서 그 벽으로 한 번 더 걸으면 열림. 반대편 칸이 틈
   x guard id open=… warn=a,b over=… who=… area=… | 대사1 | 대사2 | 대사3   막는 칸(같은 글자 칸 모두)
   1 prop 이름                           장식 가구(막힌 칸). 이어진 덩어리마다 그림 하나(theme.txt의 object 이름)
@@ -141,7 +141,7 @@ def build(folder, gap=2):
                 landmarks.append({'id': M['id'], 'name': M['name'], 'x': xx, 'y': y + yy, 'icon': M['icon'], 'hit': [[bx, y + by] for bx, by in bodies.get(c, [])]})
                 if M.get('read'): landmarks[-1]['read'] = M['read']
             elif M['kind'] == 'link':
-                for xx, yy in ps: ends.setdefault(M['name'], []).append(((xx, y + yy), M['kv']))
+                for xx, yy in sorted(ps): ends.setdefault(M['name'], []).append(((xx, y + yy), M['kv'], L['name']))
             elif M['kind'] == 'secret':
                 (xx, yy), = ps[:1]; frm = nook = None
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -179,12 +179,18 @@ def build(folder, gap=2):
             y += gap
     links = []
     for name, es in ends.items():
-        if len(es) != 2: errs.append('연결 %s: 끝이 %d개(두 개여야 함)' % (name, len(es))); continue
-        L_ = {'a': list(es[0][0]), 'b': list(es[1][0]), 'name': name}
-        kv = {**es[0][1], **es[1][1]}
-        if kv.get('off'): L_['off'] = kv['off']
-        if kv.get('on'): L_['on'] = kv['on']
-        links.append(L_)
+        # 끝 두 개 = 연결 하나. 넓은 계단(12-01): 두 층에 같은 개수(N칸씩)면 층마다 왼쪽→오른쪽·위→아래 순서로 짝지어 연결 N개
+        lv = sorted({e[2] for e in es})
+        if len(es) == 2: pairs = [(es[0], es[1])]
+        elif len(lv) == 2 and len([e for e in es if e[2] == lv[0]]) == len([e for e in es if e[2] == lv[1]]):
+            A_ = [e for e in es if e[2] == lv[0]]; B_ = [e for e in es if e[2] == lv[1]]; pairs = list(zip(A_, B_))
+        else: errs.append('연결 %s: 끝이 %d개(두 개, 또는 두 층에 같은 개수여야 함)' % (name, len(es))); continue
+        for ea, eb in pairs:
+            L_ = {'a': list(ea[0]), 'b': list(eb[0]), 'name': name}
+            kv = {**ea[1], **eb[1]}
+            if kv.get('off'): L_['off'] = kv['off']
+            if kv.get('on'): L_['on'] = kv['on']
+            links.append(L_)
     tide_cells = [[x, yy] for i in tide_rooms for yy in range(areas[i]['y0'], areas[i]['y1'] + 1) for x in range(areas[i]['x0'], areas[i]['x1'] + 1) if rows[yy][x] != '#']
     for L_ in links:
         for p in (L_['a'], L_['b']):
