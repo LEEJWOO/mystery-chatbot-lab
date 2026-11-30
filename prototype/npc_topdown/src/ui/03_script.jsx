@@ -125,7 +125,7 @@ function trWear(id, c, P) {
   const O = P.outfits; if (!O || TR_WEAR[id] === '-') return null;   // '-' = 맨몸(디버그 갤러리)
   return O[TR_WEAR[id]] || O[(c && c.wear) || 'casual'] || O[Object.keys(O)[0]] || null;
 }
-function trActor(id, expr, pose, onBad, bad) {
+function trActor(id, expr, pose, onBad, bad, talking) {
   const c = (TR_A.chars || {})[id], pick = trPick(c, expr, pose), P = pick.P;
   if (!P || !P.src || bad[trUrl(P.src)]) return trActorStub(id, pick.face, pose || TR_AUTO_POSE[pick.face] || 'default');
   // 표시 규칙(docs/DISPLAY_RULES.md): 같은 인물의 그림(자세·표정·의상)은 모두 같은 배율·같은 자리.
@@ -135,14 +135,20 @@ function trActor(id, expr, pose, onBad, bad) {
   const W = P.w * u, H = P.h * u, left = (TR_W - R.w * u) / 2, top = TR_FLOOR + (d.y || 0) * u - R.h * u;
   const f = (P.faces || {})[pick.face]; // 빈 얼굴 방식이면 기본 표정도 조각으로 덮는다
   const pct = (a, b) => (a / b * 100) + '%', layer = (L, k) => L && !bad[trUrl(L.src)] ? <img key={k} src={trUrl(L.src)} alt="" onError={() => onBad(trUrl(L.src))} style={{ position: 'absolute', left: pct(L.x, P.w), top: pct(L.y, P.h), width: pct(L.w, P.w), height: pct(L.h, P.h) }} /> : null;
+  // 입 모션(12-01, tools/mouth_kit.py): 말하는 동안(talking)만 표정의 입 두 개(f.m.t, 'own' = 원래 입)를 번갈아 보인다. 끝나면 원래 입.
+  // 공용 입 조각 판(P.mouth)에서 칸을 잘라, 표정마다 원래 입 자리(f.m.d 보정)에 덮는다.
+  const M = P.mouth, fm = f && f.m, mouthCell = (k, cls) => { const i = M.keys.indexOf(k); if (i < 0) return null; const x = M.x + fm.d[0], y = M.y + fm.d[1];
+    return <div key={'m' + k} className={cls} style={{ position: 'absolute', left: pct(x, P.w), top: pct(y, P.h), width: pct(M.tw, P.w), height: pct(M.th, P.h), backgroundImage: `url(${trUrl(M.src)})`, backgroundRepeat: 'no-repeat',
+      backgroundSize: `${M.w / M.tw * 100}% 100%`, backgroundPosition: `${M.w > M.tw ? i * (M.tw + M.pad) / (M.w - M.tw) * 100 : 0}% 0%` }} />; };
+  const mouth = talking && M && fm && !bad[trUrl(M.src)] ? [fm.t[0] !== 'own' ? mouthCell(fm.t[0], '') : null, fm.t[1] !== 'own' ? mouthCell(fm.t[1], 'tr-mouth') : null] : null;
   // 하라구로: 그림에는 그림자를 넣지 않고, 눈 위쪽에 어두운 그늘을 인물 윤곽 안에만 덮는다.
   const E = P.eye, D = P.ed || P.w * .12, shade = pick.face === '하라구로' && E && !P.noShade ? <div className="tr-shade" style={{ WebkitMaskImage: `url(${trUrl(P.src)})`, maskImage: `url(${trUrl(P.src)})`,
     background: `radial-gradient(ellipse ${D * 1.7 / P.w * 100}% ${D * 1.05 / P.h * 100}% at ${E[0] / P.w * 100}% ${(E[1] - D * .42) / P.h * 100}%, rgba(28,8,44,.62), rgba(28,8,44,.42) 55%, rgba(28,8,44,0) 100%)` }} /> : null;
   return <div style={{ position: 'absolute', left, top, width: W, height: H }}>
     <img src={trUrl(P.src)} alt="" onError={() => onBad(trUrl(P.src))} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
-    {layer(trWear(id, c, P), 'w')}{f && !bad[trUrl(f.src)] ? trFaceImg(P, f, { position: 'absolute', left: pct(f.x, P.w), top: pct(f.y, P.h), width: pct(f.w, P.w), height: pct(f.h, P.h) }, () => onBad(trUrl(f.src))) : null}{layer(P.over, 'o')}{shade}
+    {layer(trWear(id, c, P), 'w')}{f && !bad[trUrl(f.src)] ? trFaceImg(P, f, { position: 'absolute', left: pct(f.x, P.w), top: pct(f.y, P.h), width: pct(f.w, P.w), height: pct(f.h, P.h) }, () => onBad(trUrl(f.src))) : null}{mouth}{layer(P.over, 'o')}{shade}
     {/* 미리 받기: 표정 모음판(없으면 낱장 표정 전부)을 숨긴 채 불러 두어, 표정이 바뀔 때 기다리지 않게 한다 */}
-    <div style={{ display: 'none' }}>{P.atlas ? <img src={trUrl(P.atlas.src)} alt="" /> : Object.values(P.faces || {}).map(F => <img key={F.src} src={trUrl(F.src)} alt="" />)}</div>
+    <div style={{ display: 'none' }}>{P.atlas ? <img src={trUrl(P.atlas.src)} alt="" /> : Object.values(P.faces || {}).map(F => <img key={F.src} src={trUrl(F.src)} alt="" />)}{M ? <img src={trUrl(M.src)} alt="" /> : null}</div>
   </div>;
 }
 // 임시 실루엣: 머리색·옷색과 자세(팔 모양), 표정(눈·입)을 대충 그려 그림 없이도 연출을 확인한다.

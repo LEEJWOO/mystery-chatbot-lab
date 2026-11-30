@@ -120,3 +120,10 @@ python3 -I outfit_layer.py --body 맨몸.png --dressed 옷입은그림.png --out
 3. 공통 마스크로 표정 인페인트(표정별 png)
 4. 앞머리가 눈을 가리면 `hair_lock.py`, 아니면 `char_layers.py`로 묶기
 5. `-check.png` / `--preview` 그림으로 눈 점검
+
+## 입 모션(12-01) — `mouth_kit.py` + `mouths.json`
+- 감정(AI·대본이 고름)과 그림 조립(표시 코드)을 나눈다. **눈 감음은 감정이 아니라 상태** — 대본이 「기본+눈 감음」처럼 지정하고, AI가 '눈 감음'이라고 쓰면 기본 표정(00_names_faces.jsx `TR_FACE_STATES`).
+- 인물마다 공용 입 조각(닫힘·작게·크게 …)을 전신 원본(832×1216 같은 자리, `<비공개>/characters/<id>/received/mouth/`)에서 잘라 작은 판 한 장으로. 표정마다 말할 때 번갈아 쓸 입 두 개와 자리 보정(원래 입 중심 기준)을 주소표 `faces.<표정>.m`에 적는다.
+- 입이 크거나 이·주름이 감정의 핵심인 표정(웃음·격노·패닉·충격·공포·부끄러움·고통 등)은 `mouths.json`에 넣지 않는다 → 입이 움직이지 않는다. 말이 끝나면 늘 그 표정의 원래 입.
+- 순서: 표정 조각 PNG를 바꿨으면 `expr_atlas.py` → `mouth_kit.py <pub> <비공개>/characters --sheet 확인.png`(확인 그림: 표정마다 원래 입 / 바꾼 입) → `pub_layout.py`.
+- 화면 확인: `screen-tools/mouth_check.js <Offline.html> <재판 단계> <바룬 줄 번호> <출력 접두어>` — 말하는 동안 입 조각이 열림·닫힘을 오가고, 다 찍히면 사라지는지.

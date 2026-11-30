@@ -684,3 +684,6 @@
 .tr-dbgrel>div{display:flex;gap:3px;align-items:center}
 .tr-dbgrel span{font-size:10px;color:#cfe3f2;background:#0b1522c8;border-radius:6px;padding:2px 6px;min-width:62px}
 .tr-dbgrel button:disabled{opacity:.4}
+/* 입 모션(12-01): 말하는 동안 두 입을 불규칙하게 번갈아(열림 26% · 닫힘 18% · 열림 18% · 닫힘 38%) */
+.tr-mouth{animation:trMouth .72s steps(1,end) infinite}
+@keyframes trMouth{0%{opacity:1}26%{opacity:0}44%{opacity:1}62%{opacity:0}100%{opacity:0}}
