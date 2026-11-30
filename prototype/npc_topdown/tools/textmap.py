@@ -67,6 +67,7 @@ def parse_level(path):
             else:
                 toks = tail.split(' ')
                 L['marks'][ch] = {'kind': 'lm', 'id': kind, 'name': ' '.join(toks[:-1]) if len(toks) > 1 else toks[0], 'icon': toks[-1] if len(toks) > 1 else '·'}
+                if texts and texts[0]: L['marks'][ch]['read'] = texts[0]   # 조사 지점 | 읽을 내용(표지판 등, 관찰하면 보임)
     assert L.get('name'), path + ': @level 없음'
     return L
 
@@ -137,6 +138,7 @@ def build(folder, gap=2):
                 (xx, yy), = ps[:1]
                 if len(ps) > 1: errs.append('%s: 조사 지점 %s(%s)가 %d칸에 있음(한 칸만)' % (L['file'], c, M['name'], len(ps)))
                 landmarks.append({'id': M['id'], 'name': M['name'], 'x': xx, 'y': y + yy, 'icon': M['icon'], 'hit': [[bx, y + by] for bx, by in bodies.get(c, [])]})
+                if M.get('read'): landmarks[-1]['read'] = M['read']
             elif M['kind'] == 'link':
                 for xx, yy in ps: ends.setdefault(M['name'], []).append(((xx, y + yy), M['kv']))
             elif M['kind'] == 'secret':

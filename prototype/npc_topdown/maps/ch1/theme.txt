@@ -61,7 +61,8 @@ terrain ^ = cliff fsm_Forest01_A4 2 0
 terrain | = cliff fsm_Forest01_A4 2 0
 terrain = = a3 Ilmare_Outside_A3 2 0
 building_face = face Ilmare_Outside_A4 0 3
-building_window = tile Ilmare_Outside_E 10 12
+building_window = none
+# (12-01 사용자 문8 ㄴ) 정면 창문 없앰 — 전에는 2칸짜리 커튼 창 Ilmare_Outside_E 10 12~13의 윗칸만 찍혀 반쯤 잘린 창처럼 보였다
 building_door = tile Ilmare_Outside_E 14 4 2 2
 
 # ── 벽: wall 방이름 또는 층 = 벽면 조각(벽 아래 방 기준이 먼저) ; 윗면은 어두운 천장색

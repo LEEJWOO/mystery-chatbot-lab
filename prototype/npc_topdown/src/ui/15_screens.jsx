@@ -7,7 +7,7 @@
   }
   function menuDo(kind) {
     const m = menu; setMenu(null);
-    if (m.kind === 'lm') { const lm = TN_WORLD.map.landmarks.find(l => l.id === m.id); if (kind === 'LOOK') setToast(lm.name + '을(를) 살펴봤다 (0초)'); if (kind === 'GO') act({ type: 'MOVE_TO', x: lm.x, y: lm.y }); if (kind === 'SEARCH') { if (busy) return; const next = TroemereiNPC.dispatch(TN_WORLD, state, { type: 'SEARCH', landmark: lm.id }); const got = (TN_WORLD.items || []).filter(it => next.player.items[it.id] !== undefined && (state.player.items || {})[it.id] === undefined); setState(next); setToast((next.logs[next.logs.length - 1] || {}).text || ''); if (got.length) setFound(got); } return; }
+    if (m.kind === 'lm') { const lm = TN_WORLD.map.landmarks.find(l => l.id === m.id); if (kind === 'LOOK') { setToast(lm.name + '을(를) 살펴봤다 (0초)'); if (lm.read) setReadCard({ name: lm.name, text: lm.read }); } if (kind === 'GO') act({ type: 'MOVE_TO', x: lm.x, y: lm.y }); if (kind === 'SEARCH') { if (busy) return; const next = TroemereiNPC.dispatch(TN_WORLD, state, { type: 'SEARCH', landmark: lm.id }); const got = (TN_WORLD.items || []).filter(it => next.player.items[it.id] !== undefined && (state.player.items || {})[it.id] === undefined); setState(next); setToast((next.logs[next.logs.length - 1] || {}).text || ''); if (got.length) setFound(got); } return; }
     const n = state.npcs.find(v => v.id === m.id);
     if (kind === 'TALK') { setTalk({ npc: m.id, idx: 0, shown: 0, cut: false, fresh: true }); setText(''); return; }
     if (kind === 'LOOK') { setToast(trNpc(m.id).name + ' · ' + TR_IMP[n.mode] + ' (0초)'); return; }
@@ -153,6 +153,7 @@
         {!near ? <div className="tr-menu-why">{talkOk ? '동행은 바로 옆 칸에서 할 수 있다' : '대화는 ' + (TN_WORLD.talkRange || 2) + '칸 안(사이가 막히지 않을 때), 동행은 바로 옆 칸에서 할 수 있다'}</div> : mn.mode === 'busy' ? <div className="tr-menu-why">지금은 하던 일에 집중하고 있다</div> : null}</div> : null}
       {ml ? <div className="tr-menu"><div className="tr-menu-h"><b>{ml.name}</b><span>{Math.abs(p.x - ml.x) + Math.abs(p.y - ml.y)}칸</span></div>
         <div className="tr-menu-g"><button onClick={() => menuDo('LOOK')}>관찰 0초</button><button onClick={() => menuDo('SEARCH')}>조사</button><button onClick={() => menuDo('GO')}>여기로 이동</button><button onClick={() => setMenu(null)}>닫기</button></div></div> : null}
+      {readCard && !menu ? <div className="tr-menu" onClick={() => setReadCard(null)}><div className="tr-menu-h"><b>{readCard.name}</b><span>눌러서 닫기</span></div><div className="tr-read">{readCard.text}</div></div> : null}
       {sent ? <div className="tr-preview" style={{ left: 112 }}>전달했습니다. 새 화면에서 이어집니다.</div> : null}
       {gal ? trGallery(gal, setGal, badImg, setBadImg) : null}
       {splitDemo ? <div className="tr-over" style={{ background: '#05070d', display: 'block' }} onClick={() => setSplitDemo('')}>

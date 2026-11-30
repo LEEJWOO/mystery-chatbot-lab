@@ -238,7 +238,15 @@ const TroemereiNPC = (() => {
         const r=route(w,s,n,p,{ignoreNpc:n.id,passMoving:!!o.passMoving});
         if((r.length||manhattan(n,p)===0)&&(!best||r.length<best.length))best=r;
       }
-      return best;
+      if(best)return best;
+    }
+    // 목표 칸에 닿을 수 없으면(좁은 길을 먼저 간 사람이 막는 등) 같은 방에서 닿을 수 있는 가장 가까운 칸으로 간다(12-01).
+    // 전에는 빈 경로를 받아 제자리에서 2초마다 다시 시도만 했다(2일 20:20 전망 바위 모이기 때 7명이 바위 해안에 멈춘 원인).
+    const A=areaOf(w,g.goal.x,g.goal.y);
+    if(A>=0){const a=w.map.areas[A],cand=[];
+      for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++)if((x!==g.goal.x||y!==g.goal.y)&&walkable(w,x,y))cand.push({x,y,d:manhattan({x,y},g.goal)});
+      cand.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);
+      for(const p of cand.slice(0,24)){const r=route(w,s,n,p,{ignoreNpc:n.id,passMoving:!!o.passMoving});if(r.length||manhattan(n,p)===0)return r;}
     }
     return direct;
   }
