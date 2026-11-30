@@ -1,7 +1,12 @@
 """1장 호텔 레브리 지도 생성기 — maps/ch1/*.txt(글자 지도)를 읽어 src/world_ch1.json을 만든다.
 
-사용: python3 tools/build_ch1_map.py   (src/world.json을 바탕으로 src/world_ch1.json 생성)
+사용: python3 tools/build_ch1_map.py   (tools/ch1_base.json을 바탕으로 src/world_ch1.json 생성)
 지도 고치기: maps/ch1/의 층 파일만 고치면 된다(형식은 maps/README.md). 미리보기: python3 tools/render_map_preview.py
+
+tools/ch1_base.json: 예전 체험판 세계(src/world.json, 12-01 삭제)에서 1장이 그대로 물려받던 값만 남긴 바탕.
+  - 대화·시야 거리, 플레이어, 깃발 이름, 진행자(host), 관계(rel), 여성 6명의 이름·색·말 걸기 대사 등.
+  - 값이 null인 키는 아래에서 덮어쓰는 자리 — world_ch1.json의 키 순서를 예전과 같게 유지하려고 자리만 남겼다.
+  - 이 파일로 만든 world_ch1.json이 체험판 바탕으로 만들던 것과 바이트까지 같음을 확인했다(12-01).
 """
 import json, os, copy, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +22,7 @@ F1 = LV['1층']['y0']
 GUARDS = MAP['guards']
 
 if __name__ == '__main__':
-    base = json.load(open(os.path.join(ROOT, 'src', 'world.json'), encoding='utf-8'))
+    base = json.load(open(os.path.join(ROOT, 'tools', 'ch1_base.json'), encoding='utf-8'))
     w = copy.deepcopy(base)
     w.update({'kind': 'troemerei-ch1', 'title': '몽환의 트로이메라이 1장 (뼈대)', 'chapter': 1, 'startTime': '18:00', 'map': MAP,
               'notes': '1장 뼈대: 지도·기본 루트 일정(tools/ch1_schedule.py)·임시 사건 대본. 재판은 1장 초안 K1(tools/ch1_trial.py).',
@@ -74,7 +79,7 @@ if __name__ == '__main__':
         n['knows'] = SCH.KNOWS.get(n['id'], [])
         if n['id'] == 'justin': n['band'] = {'flag': 'band_thrown', 'at': 'shore_ledge'}   # 위치 조회는 팔찌 자리를 가리킨다
         if n['id'] == 'mei': n['short'] = '메이'   # 정체를 밝힌 뒤 이름표
-    # 본편 1장 재판(초안) — tools/ch1_trial.py. 체험판 데이터(world.json)는 건드리지 않는다.
+    # 본편 1장 재판(초안) — tools/ch1_trial.py.
     import ch1_trial as TRI
     LM = {l['id']: (l['x'], l['y']) for l in landmarks}
     K = TRI.trial(LM)

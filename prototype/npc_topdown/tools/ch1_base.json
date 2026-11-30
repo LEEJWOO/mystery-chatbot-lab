@@ -1,0 +1,353 @@
+{
+ "version": 3,
+ "kind": null,
+ "title": null,
+ "notes": null,
+ "chapter": null,
+ "dataVersion": 8,
+ "startTime": null,
+ "talkRange": 2,
+ "sightRange": 30,
+ "blockTalk": {
+  "tries": 1,
+  "wait": 40,
+  "reason": "당신이 서 있는 자리에 볼일이 있어, 잠시 비켜 주었으면 하는 듯하다"
+ },
+ "searchSeconds": 20,
+ "map": null,
+ "player": {
+  "x": 5,
+  "y": 7,
+  "moveSeconds": 4,
+  "sex": "m"
+ },
+ "npcs": [
+  {
+   "id": "suzune",
+   "name": "아자토 스즈네",
+   "call": [
+    "스즈네",
+    "아자토"
+   ],
+   "symbol": "스",
+   "color": "#f2a7c3",
+   "hair": "#f4b6cf",
+   "cloth": "#f6eadf",
+   "x": null,
+   "y": null,
+   "stepSeconds": 6,
+   "sex": "f",
+   "profile": "일본 · 20 · 미대생 — 그림마다 시각을 적는다",
+   "rel": {
+    "trust": 50,
+    "affection": 50
+   },
+   "agenda": null,
+   "notes": null,
+   "block": [
+    [
+     {
+      "text": "저기, 죄송한데…… 거기 잠깐만 비켜 주실 수 있을까요?",
+      "face": "곤란",
+      "alt": [
+       {
+        "if": {
+         "rel": {
+          "trust": [
+           4,
+           5
+          ]
+         }
+        },
+        "text": "아, 거기 계셨네요. 잠깐 지나가도 될까요? 금방이에요.",
+        "face": "미소"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "text": "저, 정말 죄송해요. 거기 꼭 가야 해서요…….",
+      "face": "곤란"
+     }
+    ],
+    [
+     {
+      "text": "……알겠어요. 제가 나중에 다시 올게요.",
+      "face": "슬픔"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "mei",
+   "name": "띠리 메이",
+   "alias": {
+    "name": "메이벨",
+    "until": "mei_real"
+   },
+   "call": [
+    "메이벨",
+    "메이벨 드 로슈벨",
+    "메이",
+    "띠리",
+    "로슈벨"
+   ],
+   "symbol": "메",
+   "color": "#e8c35a",
+   "hair": "#f1d27a",
+   "cloth": "#3f7a52",
+   "x": null,
+   "y": null,
+   "stepSeconds": 5,
+   "sex": "f",
+   "profile": null,
+   "rel": {
+    "trust": 45,
+    "affection": 50
+   },
+   "knows": null,
+   "agenda": null,
+   "notes": null,
+   "block": null
+  },
+  {
+   "id": "ruoxi",
+   "name": "션 루오시",
+   "call": [
+    "루오시",
+    "션"
+   ],
+   "symbol": "션",
+   "color": "#a97852",
+   "hair": "#8a5a3a",
+   "cloth": "#2f8f8a",
+   "x": null,
+   "y": null,
+   "stepSeconds": 6,
+   "sex": "f",
+   "profile": null,
+   "rel": {
+    "trust": 50,
+    "affection": 45
+   },
+   "agenda": null,
+   "notes": null,
+   "block": null
+  },
+  {
+   "id": "seoha",
+   "name": "윤서하",
+   "call": [
+    "서하",
+    "윤"
+   ],
+   "symbol": "윤",
+   "color": "#5a5a6a",
+   "hair": "#26242c",
+   "cloth": "#6b4a32",
+   "x": null,
+   "y": null,
+   "stepSeconds": 5,
+   "sex": "f",
+   "profile": "한국 · 33 · 직업 비밀 — 질문으로 대답한다",
+   "rel": {
+    "trust": 40,
+    "affection": 40
+   },
+   "agenda": null,
+   "notes": null,
+   "block": [
+    [
+     {
+      "text": "거기. 잠깐 비켜.",
+      "face": "기본",
+      "alt": [
+       {
+        "if": {
+         "rel": {
+          "trust": [
+           4,
+           5
+          ]
+         }
+        },
+        "text": "그쪽, 잠깐만. 그 자리 좀 쓰자.",
+        "face": "기본"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "text": "……일부러 막는 거야?",
+      "face": "의심",
+      "pose": "crossed"
+     }
+    ],
+    [
+     {
+      "text": "왜 거기서 안 움직이지? 이유를 듣고 싶은데.",
+      "face": "의심",
+      "pose": "think"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "clara",
+   "name": "클라라 베버",
+   "call": [
+    "클라라",
+    "베버"
+   ],
+   "symbol": "클",
+   "color": "#9b7fd1",
+   "hair": "#8f72c9",
+   "cloth": "#1d1a24",
+   "x": null,
+   "y": null,
+   "stepSeconds": 7,
+   "sex": "f",
+   "profile": "독일 · 25 · 피아니스트 — 소리에 예민하다",
+   "rel": {
+    "trust": 40,
+    "affection": 40
+   },
+   "agenda": null,
+   "notes": null,
+   "block": [
+    [
+     {
+      "text": "실례합니다. 그 자리에 볼일이 있습니다. 비켜 주시겠습니까?",
+      "face": "기본",
+      "alt": [
+       {
+        "if": {
+         "rel": {
+          "trust": [
+           4,
+           5
+          ]
+         }
+        },
+        "text": "죄송하지만, 잠시만 자리를 비켜 주시겠어요? 곧 끝납니다.",
+        "face": "미소"
+       },
+       {
+        "if": {
+         "rel": {
+          "trust": [
+           1,
+           2
+          ]
+         }
+        },
+        "text": "비켜 주십시오. 지금 바로요.",
+        "face": "불만",
+        "pose": "crossed"
+       }
+      ]
+     }
+    ],
+    [
+     {
+      "text": "다시 말씀드립니다. 그 자리에서 비켜 주십시오. 다음 곡까지 시간이 없습니다.",
+      "face": "불만",
+      "pose": "crossed"
+     }
+    ],
+    [
+     {
+      "text": "……일부러 그러시는 겁니까? 지금 저를 방해하고 계십니다.",
+      "face": "격노",
+      "pose": "point",
+      "fx": "shake"
+     }
+    ]
+   ]
+  },
+  {
+   "id": "odile",
+   "name": "오딜 르나르",
+   "call": [
+    "오딜",
+    "르나르"
+   ],
+   "symbol": "오",
+   "color": "#f08a3c",
+   "hair": "#f39a4a",
+   "cloth": "#2a2440",
+   "x": null,
+   "y": null,
+   "stepSeconds": 5,
+   "sex": "f",
+   "profile": null,
+   "rel": {
+    "trust": 45,
+    "affection": 50
+   },
+   "knows": null,
+   "agenda": null,
+   "notes": null,
+   "block": null
+  }
+ ],
+ "onComplete": null,
+ "flagNames": [
+  "brooch_gone",
+  "recital_done",
+  "mei_real",
+  "mei_early",
+  "true_route",
+  "trial_only",
+  "trial_brooch_done"
+ ],
+ "debugFlags": null,
+ "facts": null,
+ "events": null,
+ "markers": null,
+ "items": null,
+ "notices": null,
+ "slots": null,
+ "branches": null,
+ "scenes": null,
+ "trials": null,
+ "host": {
+  "name": "지배인"
+ },
+ "rel": {
+  "aiStep": 5,
+  "firstTalk": {
+   "trust": 6
+  },
+  "scales": [
+   {
+    "id": "trust",
+    "key": "t",
+    "name": "신뢰",
+    "levels": [
+     "적대",
+     "경계",
+     "보통",
+     "신뢰",
+     "깊은 신뢰"
+    ]
+   },
+   {
+    "id": "affection",
+    "key": "a",
+    "name": "애정",
+    "levels": [
+     "냉담",
+     "무심",
+     "보통",
+     "호감",
+     "애정"
+    ],
+    "opposite": false
+   }
+  ]
+ },
+ "cases": null
+}

@@ -12,14 +12,14 @@
 ## 1. 빌드 구조
 ```
 maps/ch1/*.txt + tools/ch1_schedule.py + tools/ch1_trial.py ──(tools/build_ch1_map.py)──▶ src/world_ch1.json
-src/assets.web.json (그림 주소표, tools/assets.py·expr_atlas.py 등이 갱신)
+src/assets.web.json (그림 주소표, expr_atlas.py 등이 갱신, tools/pub_layout.py가 하위 폴더 주소로 정리)
 src/style.css · engine.js · codec.js · dialogue.js · ui/*.jsx(화면 조각 13개, 이름순)
         └──(build.mjs, WORLD=ch1)──▶ dist/Troemerei_ch1.jsx (+ _Standalone.html 브라우저 시험본)
 ```
 - dist JSX의 줄 순서: 1~3 머리 주석(AI 출력 형식) → 4 `TN_WORLD`(세계 JSON) → 5 `TN_CSS` → 6 `TN_ASSETS` → engine → codec → dialogue → 화면 조각(`src/ui/00_…` ~ `22_…`).
 - **화면 조각(2026-11-29 나눔, 전에는 `src/component.jsx` 한 파일)**: build.mjs가 `src/ui/*.jsx`를 **파일 이름순**으로 이어 붙이고 각 파일 첫 줄 `//@조각 …`(설명)은 뺀다. 그래서 등록용 JSX는 예전과 같은 한 파일이다. **10~15번은 본체 `Troemerei` 함수 안쪽 조각**이라 혼자서는 문법이 맞지 않고 본체의 상태·함수를 그대로 쓴다 — 조각 사이로 코드를 옮길 땐 순서(이름 번호)를 지킨다. 새 조각을 만들면 이름 번호로 자리를 정하고 첫 줄에 `//@조각 이름 — 설명` 을 쓴다. 표정 이름표(`TR_FACES`·`TR_FB`)를 읽는 `test/test.cjs`·`tools/expr_table.py`도 조각을 이름순으로 합쳐 읽는다.
 - build.mjs가 `TroemereiNPC/Codec/Talk` → `trNPC/trCodec/trTalk`로 이름을 바꾼다(UUMMAI 컴포넌트 목록에 `Troemerei` 하나만 보이게). **원본에서는 긴 이름으로 쓴다.**
-- 본편 빌드는 체험판 지도·배경을 빼고 `mapCh1`·`overlaysCh1`을 쓴다(build.mjs 위쪽).
+- 주소표의 `map`이 1장 지도(12-01 체험판 지도·`mapCh1` 항목 정리), 덮개는 `overlaysCh1`. 예전 체험판 방 배경 `bg`는 디버그 갤러리의 보조 배경(`bgExtra`)으로만 쓴다(build.mjs 위쪽).
 - `src/world_ch1.json`은 **손으로 고치지 않는다** — 파이썬 도구를 고치고 다시 만든다. 체험판 `src/world.json`·`make_test_world.py`는 건드리지 않는다.
 - ⚠ **세계 지문**: 판정에 쓰는 규칙(지도·일정·사실·깃발·물건·사건·재판·관계 척도·성향 축 등)이 바뀌면 세계 지문이 바뀌어 **기존 상태 코드를 못 읽는다.** 대사 문구(text·desc 등)는 지문에서 빠진다(codec.js `fingerprint`).
 

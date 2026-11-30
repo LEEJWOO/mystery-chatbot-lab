@@ -16,7 +16,7 @@
    git worktree add /tmp/wt -b troemerei/prototype-v0.2 origin/troemerei/prototype-v0.2
    # LEEJWOO/troemerei-private (비공개, 타일셋·원본·노출 그림)
    git clone --depth 1 https://github.com/LEEJWOO/troemerei-private /home/claude/troemerei-private
-   cd mystery-chatbot-lab/prototype/npc_topdown && npm install && npm test   # 53개 통과 확인
+   cd mystery-chatbot-lab/prototype/npc_topdown && npm install && npm test   # 51개 통과 확인
    ```
    `npm install`이 package-lock.json을 바꾸면 `git checkout package-lock.json`으로 되돌린다.
 2. 이 문서를 끝까지 읽는다(2·3절 규칙 먼저).
@@ -35,7 +35,7 @@ PC에서는 저장소를 사용자 컴퓨터에 둔다. 저장소 맨 위 `CLAUD
    cd mystery-chatbot-lab && git fetch origin troemerei/prototype-v0.2 && git worktree add ../troemerei-pub troemerei/prototype-v0.2 && cd ..
    ```
    이미 있으면 각 폴더에서 `git pull`(그림 브랜치는 `../troemerei-pub`에서).
-2. Node 18 이상. `cd mystery-chatbot-lab/prototype/npc_topdown && npm install && npm test`(53개). package-lock.json이 바뀌면 되돌린다.
+2. Node 18 이상. `cd mystery-chatbot-lab/prototype/npc_topdown && npm install && npm test`(51개). package-lock.json이 바뀌면 되돌린다.
 3. 화면 점검 도구(처음 한 번): 저장소 밖 폴더에 `npm i puppeteer-core`, `tools/screens/*.js`를 그 폴더로 복사. 크롬 위치를 `CHROME_PATH`로 준다(예: Windows `C:\Program Files\Google\Chrome\Application\chrome.exe`, macOS `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`).
 4. 오프라인 시험본 빌드(5절과 같음, 경로만 PC 것):
    - `OFFLINE_DIR` = `../../../troemerei-pub/assets/pub`(그림 브랜치 작업 트리, 복사 불필요)
@@ -66,7 +66,8 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 
 | 받은 시각 | 사용자 지시(원문) | 상태 |
 |---|---|---|
-| 2026-12-01 00:20 | "(명령 허용 파일 PowerShell 실행 결과 붙여 넣음) 왜 아무것도 안된걸까? / 등록용 jsx는 갱신했어. / 문1 문2 말고 그냥 적당히 적을게 / 1. ㄴ  이전 버전이 더 나아. / 2. ㄱ / 3. ㄱ / 4. ㄱ / 건의 내용 확인 : 만약 다른곳에도 동시에 존재한다면 지워도 되고 아니라면 (그 파일이 유일하며 복구가 불가능하다면) 지우지마." (1 ㄴ = 서하 속옷 보행 도트를 OneDrive판(11-27)으로 / 2 ㄱ = 윤서하 최종(얼굴 빈 맨몸 바탕) → characters\seoha\poses\default\layers\base.png / 3 ㄱ = 체험판 정리: 의존 확인 → 지울 목록·이유 보이고 승인 뒤 삭제 / 4 ㄱ = 다음 정리 1→6: 도구 Windows 저장 수리, 안 쓰는 검증·화면 스크립트, 체험판, STATUS 다이어트, JSX 지도 점검, 비공개 중복 / _review 폴더: 다른 곳에 있는 그림이면 지우고, 유일·복구 불가면 지우지 말 것) | 진행 중 — 완료: 서하 도트·맨몸 바탕(비공개 6f87060), _review 삭제, ① 도구 LF·UTF-8 저장(9개 파일, world_ch1·표정 연결표 바이트 그대로), ④ STATUS 다이어트(52→45KB, 0-2 방 기록·끝난 0-1 줄 HISTORY로), ⑤ JSX 지도 점검(이름 250개 모두 코드에 있음), ⑥ 비공개 중복 압축 3개 삭제(de93ee4). 대기: ② 스크립트 삭제 목록 승인, ③ 체험판 삭제 목록 승인, 명령 허용 파일 BOM 문제(사용자 재작성) |
+| 2026-12-01 00:20 | "(명령 허용 파일 PowerShell 실행 결과 붙여 넣음) 왜 아무것도 안된걸까? / 등록용 jsx는 갱신했어. / 문1 문2 말고 그냥 적당히 적을게 / 1. ㄴ  이전 버전이 더 나아. / 2. ㄱ / 3. ㄱ / 4. ㄱ / 건의 내용 확인 : 만약 다른곳에도 동시에 존재한다면 지워도 되고 아니라면 (그 파일이 유일하며 복구가 불가능하다면) 지우지마." (1 ㄴ = 서하 속옷 보행 도트를 OneDrive판(11-27)으로 / 2 ㄱ = 윤서하 최종(얼굴 빈 맨몸 바탕) → characters\seoha\poses\default\layers\base.png / 3 ㄱ = 체험판 정리: 의존 확인 → 지울 목록·이유 보이고 승인 뒤 삭제 / 4 ㄱ = 다음 정리 1→6: 도구 Windows 저장 수리, 안 쓰는 검증·화면 스크립트, 체험판, STATUS 다이어트, JSX 지도 점검, 비공개 중복 / _review 폴더: 다른 곳에 있는 그림이면 지우고, 유일·복구 불가면 지우지 말 것) | 진행 중 — PR #43 main 병합(12-01, Claude가 직접). 완료: 서하 도트·맨몸 바탕(비공개 6f87060), _review 삭제, ① 도구 LF·UTF-8 저장(9개 파일, world_ch1·표정 연결표 바이트 그대로), ④ STATUS 다이어트(52→45KB, 0-2 방 기록·끝난 0-1 줄 HISTORY로), ⑤ JSX 지도 점검(이름 250개 모두 코드에 있음), ⑥ 비공개 중복 압축 3개 삭제(de93ee4). 대기: ② 스크립트 삭제 목록 승인, ③ 체험판 삭제 목록 승인, 명령 허용 파일 BOM 문제(사용자 재작성) |
+| 2026-12-01 00:36 | "문1.ㄱ 문2.ㄱ 문3.ㄱ  체험판이 어느 체험판을 말하는건지는 몰라도, 장기적으로는 체럼판 관련 데이터는 전부 없애는게 계획이야." (문1 ㄱ = tools의 verify*.py 11개 삭제 / 문2 ㄱ = tools/screens 일회성 스크립트 20개 삭제 / 문3 ㄱ = 체험판 정리: 1장이 물려받는 값을 1장 도구로 옮기고 world_ch1.json 바이트 확인 뒤 체험판 데이터·결과물·테스트 삭제. 장기 목표: 체험판 관련 데이터 전부 없앰) | 완료: 스크립트 31개 삭제(d1fd041), 체험판 정리 — 1장 바탕값을 tools/ch1_base.json(6KB, 58KB의 world.json에서 필요한 값만)으로 옮김, world.json·make_test_world·bake_map·pixelart·assets.py·assets.test.json·uummai 체험판 3개·dist 체험판 3개·시험 세계 테스트 2개(53→51) 삭제, 주소표의 체험판 지도·증거 그림 항목과 그림 브랜치 9장 삭제, 옛 README·실기 계획은 docs/archive. 1장 결과물 4종 바이트 그대로(재등록 불필요), check.js 46/46. 남은 체험판 흔적: test/fixture_world_v1.json(엔진 테스트용), bg 5장(디버그 갤러리 보조 배경) — 사용자에게 질문 |
 
 ## 0-2. 지난 방에서 남겨 둘 교훈 (방 기록 원문은 HISTORY.md「2026-11-29 방 기록」)
 - 코드를 고치면 커밋 전에 화면 점검(check.js, `/check`) — `npm test`는 화면을 보지 않는다(11-29 재판 미니게임 먹통 사고). 잘라낸 범위는 원래 코드와 diff로 대조.
@@ -104,7 +105,7 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 4. **RPG Maker 타일셋 원본은 공개 저장소에 올리지 않는다**(비공개 저장소 tilesets/에만). 구운 맵 그림만 공개 그림 브랜치에.
 5. **인물 표시 규칙** ([DISPLAY_RULES.md](../prototype/npc_topdown/docs/DISPLAY_RULES.md)): 같은 인물 그림 사이에 배율·위치 보정 금지(인물마다 배율 1개·y 1개). 실제 키로 위치 계산 금지. 문제는 그림을 고치고 표시를 고치지 않는다. 벗어나려면 먼저 사용자와 상의.
 6. **작업 단계가 끝날 때마다(JSX 전달·문서 정리 등 한 덩어리) 자동으로 main에 병합한다**(2026-11-29 11:19 사용자 지시, 이전: 요청할 때만 → 11:05 커밋마다). 작업 브랜치는 `troemerei/v2.0`. 방법은 0-2의 `gh api` PR 생성·병합.
-7. 체험판 데이터(`src/world.json`, `tools/make_test_world.py`, TEST_LOREBOOK, MAIN_PROMPT.txt)는 고치지 않는다. 1장용 덮어쓰기는 `tools/build_ch1_map.py`에서.
+7. (2026-12-01) 체험판(시험 세계 「라운지의 사라진 브로치」) 데이터·빌드·도구는 사용자 지시로 삭제했다(장기 목표: 체험판 관련 데이터 전부 없앰). 1장이 물려받던 값은 `tools/ch1_base.json`. 엔진 회귀 테스트용 고정 세계 `test/fixture_world_v1.json`만 남음. (이전 규칙: 체험판 데이터는 고치지 않는다. 1장용 덮어쓰기는 `tools/build_ch1_map.py`에서.
 8. Cloudflare 비밀번호는 묻지도 받지도 않는다. 버킷 한정 토큰만, 쓰고 나면 폐기.
 9. 잠긴 메모·장면에 힌트를 주지 않는다. UUMMAI에 그림을 직접 등록하지 않는다.
 10. 그림 제작·가공은 사용자 몫. Claude는 정해진 굽기·추출·색 바꾸기·모음판 도구만 쓰고, 나머지는 요청서를 쓴다.
@@ -207,15 +208,14 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | `CH1_LOREBOOK.txt` | 1장 조사·재판 로어북(진상·반론 판정) |
 | `dist/Troemerei_ch1.jsx` | **UUMMAI에 올리는 본편 1장 JSX** |
 | `dist/MEMORY_LOREBOOK_ch1.txt` | 기억 코드 로어북 |
-| `test/test.cjs` | 자동 테스트(53개) |
+| `test/test.cjs` | 자동 테스트(51개, 엔진 회귀는 고정 세계 `test/fixture_world_v1.json`) |
 
 ## 5. 만들고 확인하는 법
 ```
 cd prototype/npc_topdown
 python3 tools/build_ch1_map.py          # 지도·일정·재판 → src/world_ch1.json
-npm test                                # 53개 모두 통과해야 커밋 (체험판·1장 빌드 포함)
-WORLD=ch1 node build.mjs                # dist/Troemerei_ch1.jsx
-node build.mjs                          # 체험판 dist/Troemerei.jsx
+npm test                                # 1장 빌드 + 51개 모두 통과해야 커밋
+node build.mjs                          # dist/Troemerei_ch1.jsx (WORLD 기본값 ch1)
 ```
 **오프라인 시험본(로컬 전용, 화면 확인용)**
 ```
@@ -284,7 +284,7 @@ UUMMAI 실기 시험: `dist/Troemerei_ch1.jsx` + 본문 프롬프트(`docs/promp
 
 ### 9-3. Claude — 그 밖
 - (할 일 목록) **노출 그림(알몸 바탕 레이어·성인 장면)을 만들기 전에 R2 이전부터** — 공개 GitHub에 올릴 수 없어 넣을 곳이 없다. 의상 레이어를 못 불러오면 바탕이 그대로 보이는 위험도 같이 대비.
-- JSX_MAP 9절의 고칠 거리(체험판 찌꺼기 정리 등).
+- JSX_MAP 9절의 고칠 거리.
 - 실기에서 나온 문제 수정(최우선).
 - 입 모션(바룬 3장 받으면), R2 이전(정보 받으면, 토큰 폐기까지), 장별 분리 시험 컴포넌트 2개.
 - 주인공 부품 도구(바탕 받으면): 영역판 → 앞/뒷머리·옷·눈 추출 → 회색조 칠하기 → 체크인 연결 → 도트 대응표.
@@ -338,7 +338,6 @@ UUMMAI 실기 시험: `dist/Troemerei_ch1.jsx` + 본문 프롬프트(`docs/promp
 - **압축 JSX 실패**: 표준 파서·브라우저는 통과했는데 UUMMAI 미리보기 오류. 의심: 줄 첫머리 컴포넌트 감지, `?.` 변환, 붙은 속성. 다시 하려면 변형별 이분 시험 + 미리보기 오류 문구부터.
 - **컴포넌트 안 변수 이름 충돌**: props `p`와 지역 `p`가 겹쳐 오류 → props는 `p: pTag`.
 - **단계 번호로 찾는 코드**: 단계를 끼워 넣으면 깨짐(조사 단서 지급 누락 사례). 종류·id로 찾는다. 테스트가 '아무것도 안 하고 통과'하지 않는지 확인.
-- **k1all.js는 단계 목록 인자 필수**(없으면 빈 통과).
 - `.tr-card button`이 다른 버튼 모양을 덮어씀 → `.tr-card button.tr-blade`처럼 좁혀 쓴다.
 - SVG 안 transform-box % 이동이 안 먹음 → px 변수(--H).
 - 저장소 안 `npm i -D <패키지>`는 자동 승인에서 막힐 수 있음 → /tmp 임시 폴더에 설치. typescript@7은 네이티브라 파서 시험엔 typescript@5.

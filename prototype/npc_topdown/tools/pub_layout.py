@@ -2,13 +2,13 @@
 
 사용: python3 -I tools/pub_layout.py <그림 브랜치 assets/pub 폴더> [--prune] [--dry]
   새 그림을 만든 도구(expr_atlas·expr_faceless·avatar_sprites·bake_textmap 등)는 그림을 pub 맨 위에 평평하게 쓴다.
-  그다음 이 도구를 돌리면 src/assets.web.json(1장)·assets.test.json(체험판)에 적힌 그림만 아래 자리로 옮기고 주소를 고친다.
+  그다음 이 도구를 돌리면 src/assets.web.json(1장 주소표)에 적힌 그림만 아래 자리로 옮기고 주소를 고친다.
     chars/<id>/  인물 몸·표정 모음판      sd/  SD 아이콘      bg/  배경      items/  증거·물건
     sprites/  보행 도트 시트      avatar/  플레이어 외형(도트 층·파츠)      maps/  지도·지도 덮개
   - 파일 이름(sha1 앞 12자)은 그대로 — 이름만으로 무슨 그림인지(스포일러) 알 수 없게, R2로 옮길 때도 그대로.
   - 표정 모음판(atlas)이 있는 자세는 표정 낱장 주소(faces.*.src)를 지운다(화면은 모음판만 내려받음. 좌표 x·y·w·h·i는 남김).
     무손실 원본 조각 PNG는 비공개 저장소 characters/<id>/poses/default/faces/에 있다.
-  - --prune: 두 주소표 어디에도 없는 그림을 지운다(git 기록에는 남으니 필요하면 되살린다).
+  - --prune: 주소표에 없는 그림을 지운다(git 기록에는 남으니 필요하면 되살린다).
   - --dry: 바꾸지 않고 무엇을 할지만 보인다.
 """
 import json, os, re, sys
@@ -17,7 +17,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 if not args: print(__doc__); sys.exit(1)
 PUB = args[0]; PRUNE = '--prune' in sys.argv; DRY = '--dry' in sys.argv
 HERE = os.path.dirname(os.path.abspath(__file__))
-TABLES = [os.path.join(HERE, '..', 'src', 'assets.web.json'), os.path.join(HERE, '..', 'assets.test.json')]
+TABLES = [os.path.join(HERE, '..', 'src', 'assets.web.json')]
 NAME = re.compile(r'(?:[a-z0-9_]+/)*([0-9a-f]{12}\.webp)$')
 TOP = {'sd': 'sd', 'bg': 'bg', 'items': 'items', 'sprites': 'sprites', 'sprites_meta': 'sprites', 'avatar': 'avatar', 'parts': 'avatar',
        'map': 'maps', 'mapCh1': 'maps', 'overlaysCh1': 'maps'}
