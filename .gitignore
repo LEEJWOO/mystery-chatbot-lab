@@ -1,3 +1,6 @@
 prototype/npc_topdown/dist/*_Offline.html
 
 __pycache__/
+
+# Claude Code 개인 설정(권한 허용 등)
+.claude/settings.local.json

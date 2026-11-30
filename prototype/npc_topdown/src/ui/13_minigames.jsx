@@ -187,7 +187,7 @@
         <div className="tr-dr-bg" style={bg === undefined ? { background: '#120f1c' } : room(bg)} />
         {kind ? <i className={'tr-dr-prop ' + kind} style={{ left: ip[0] + '%' }} /> : null}{at && !['손', '바닥', '선반', '탁자', '순서표'].includes(at) ? <span className="tr-dr-atl" style={{ left: ip[0] + '%', top: (ip[1] + 9) + '%' }}>{at}</span> : null}
         {who === undefined ? <div className="tr-dr-ghost" style={{ left: cx + '%' }}>?</div>
-          : ch ? <div className={'tr-dr-who' + (run ? ' run' : '') + (give ? ' give' : '')} style={{ left: cx + '%' }}>{ch.src ? <>{<img src={trUrl(ch.src)} alt="" style={ch.crop} />}{ch.face ? <img src={trUrl(ch.face.src)} alt="" style={ch.face.style} /> : null}</> : <i className="tr-dr-dot" style={{ background: ch.hair }} />}{run ? <i className="tr-dr-speed" /> : null}</div> : null}
+          : ch ? <div className={'tr-dr-who' + (run ? ' run' : '') + (give ? ' give' : '')} style={{ left: cx + '%' }}>{ch.src ? <>{<img src={trUrl(ch.src)} alt="" style={ch.crop} />}{ch.face ? trFaceImg(ch.face.P, ch.face.F, ch.face.style) : null}</> : <i className="tr-dr-dot" style={{ background: ch.hair }} />}{run ? <i className="tr-dr-speed" /> : null}</div> : null}
         {pose === undefined && who ? <b className="tr-dr-q" style={{ left: cx + '%', top: '40%' }}>?</b> : null}
         {it && ip ? <div className={'tr-dr-item' + (give && at === '손' ? ' give' : '')} style={{ left: ip[0] + '%', top: ip[1] + '%' }}>{trItemPic(it, 30)}</div> : it && at === undefined ? <b className="tr-dr-q" style={{ left: (L ? 40 : 60) + '%', top: '62%' }}>?</b> : null}
         <span className="tr-dr-tag">{L ? '전' : '후'}</span></div>; };

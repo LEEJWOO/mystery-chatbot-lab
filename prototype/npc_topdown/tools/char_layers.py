@@ -29,10 +29,10 @@ CID, SRC, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(OUT, exist_ok=True)
 FIT = float(sys.argv[sys.argv.index('--fit') + 1]) if '--fit' in sys.argv else 1.0
 TABLE = sys.argv[sys.argv.index('--table') + 1] if '--table' in sys.argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'assets.web.json')
-if not os.path.exists(TABLE): json.dump({'chars': {}}, open(TABLE, 'w'))   # 확인용 빈 표
+if not os.path.exists(TABLE): json.dump({'chars': {}}, open(TABLE, 'w', encoding='utf-8', newline='\n'))   # 확인용 빈 표
 KO = {'neutral': '기본', 'smile': '미소', 'laugh': '웃음', 'suspicious': '의심', 'surprised': '놀람', 'troubled': '곤란', 'embarrassed': '부끄러움',
       'annoyed': '불만', 'sad': '슬픔', 'furious': '격노', 'panic': '패닉', 'darksmile': '하라구로',
-      # 추가 25종 (docs/plan/EXPRESSION_PROMPTS.txt)
+      # 추가 25종 (docs/art/EXPRESSION_PROMPTS.txt)
       'serious': '진지', 'eyesclosed': '눈 감음', 'blank': '멍함', 'burst': '폭소', 'shysmile': '수줍은 미소', 'smug': '의기양양',
       'wink': '장난', 'sneer': '냉소', 'relieved': '안도', 'moved': '감동', 'glare': '노려봄', 'irritated': '짜증', 'unimpressed': '질림',
       'disgust': '혐오', 'shock': '충격', 'nervous': '당황', 'holdtears': '눈물 참기', 'sob': '오열', 'pain': '고통', 'fear': '공포',
@@ -169,7 +169,7 @@ for pose in ['default', 'think', 'point', 'crossed']:
         P.setdefault('outfits', {})[mo.group(1)] = {'src': on, 'x': bb[0], 'y': bb[1], 'w': bb[2] - bb[0], 'h': bb[3] - bb[1]}
     print(pose, '빈 얼굴' if egg else '', '맨몸' if body else '', '의상', list((P.get('outfits') or {}).keys()), '표정', len(P['faces']), '눈', P.get('eye'), P.get('ed'), P.get('fit', ''))
 table['chars'][CID] = ch
-json.dump(table, open(TABLE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(table, open(TABLE, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
 print(CID, '합계', total // 1024, 'KB')
 if '--preview' in sys.argv:
     # 확인용 한 장: 자세·표정마다 얼굴 부분을 잘라 늘어놓는다(눈 위치 기준으로 같은 크기)

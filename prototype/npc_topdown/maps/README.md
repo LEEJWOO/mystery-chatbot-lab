@@ -1,7 +1,7 @@
 # 글자 지도 (maps/)
 
 장마다 폴더 하나(`maps/ch1/`), 층마다 파일 하나. 파일 이름 앞 숫자 순서대로 위에서 아래로 쌓인다(층 사이 벽 2줄).
-고친 뒤: `python3 tools/build_ch1_map.py` → `src/world_ch1.json`, `python3 tools/render_map_preview.py` → `docs/plan/maps/*.png`(칸 미리보기),
+고친 뒤: `python3 tools/build_ch1_map.py` → `src/world_ch1.json`, `python3 tools/render_map_preview.py` → `docs/art/maps/*.png`(칸 미리보기),
 `TILESET_DIR=… python3 tools/bake_textmap.py ch1 out.png [미리보기 폴더]` → 타일 그림 지도(그림 바꾸기는 `maps/ch1/theme.txt`). 타일셋 원본은 저장소에 두지 않는다.
 오류(방 사각형 겹침·짝 없는 계단·모르는 글자 등)는 빌드할 때 줄 번호 대신 좌표로 알려 준다.
 
@@ -48,5 +48,6 @@
 ## 맵 2차 되돌리기 (2026-11-29)
 - 맵 2차는 **그림만** 바꿨다(글자 지도·세계 데이터·세계 지문 그대로). 바뀐 것: 썰물 입구 젖은 바위, 바위 끝 갈라진 금, 바위벽 밑 그늘, 바위틈 그림 없앰, 계단 타일, 증언대 그림, 재판장 앞 긴 깔개, 리넨실 발판·창.
 - 규칙(사용자 11-29): 걸을 수 있는 칸에는 장애물처럼 보이는 그림을 두지 않는다. 보이는 것과 실제 막힌 칸이 다르면 기능상 차이가 생긴다.
-- 그림 파일: 맵 1차 `5783d0d51070.webp` → 맵 2차 첫판 `7ea7c53ac6b9.webp`(돌무더기 흩뿌림 등, 사용자 불만족) → 정리판 `ad5b44f42ce5.webp` → 이끼 잔돌 흩뿌림까지 제거 `9cbb080823ba.webp`(지금, 11-29 20:15 q3.a). 모두 공개 그림 브랜치 `assets/pub/`에 있다 — 옛 파일을 지우지 말 것(assets.py 정리 기능 주의).
-- 맵 1차로 되돌리는 법: `cp maps/ch1/theme_before_map2.txt maps/ch1/theme.txt` 후 다시 굽거나, 굽지 않고 `src/assets.web.json`의 `mapCh1.src`만 `5783d0d51070.webp`로 바꾼다(굽기 도구는 새 그리기 종류만 더했으므로 옛 테마도 그대로 구워진다). 코드 상태는 커밋 f5d77a8.
+- 그림 파일: 맵 1차 `5783d0d51070.webp` → 맵 2차 첫판 `7ea7c53ac6b9.webp`(돌무더기 흩뿌림 등, 사용자 불만족) → 정리판 `ad5b44f42ce5.webp` → 이끼 잔돌 흩뿌림까지 제거 `9cbb080823ba.webp`(지금, 11-29 20:15 q3.a — 11-30부터 `assets/pub/maps/9cbb080823ba.webp`).
+- **옛 지도 그림은 11-30 그림 브랜치에서 지웠다**(사용자 지시: 옛 버전 그림 446개 삭제). 지우기 직전 그림 브랜치 커밋은 `edbf689` — 되살리기: 그림 브랜치 작업 트리에서 `git checkout edbf689 -- assets/pub/<이름>.webp` 후 `git mv`로 `assets/pub/maps/`에 두고 커밋·푸시.
+- 맵 1차로 되돌리는 법: `cp maps/ch1/theme_before_map2.txt maps/ch1/theme.txt` 후 다시 굽기(굽기 도구는 새 그리기 종류만 더했으므로 옛 테마도 그대로 구워진다 — 같은 테마면 바이트까지 같은 그림), 또는 위처럼 옛 그림을 되살려 `src/assets.web.json`의 `mapCh1.src`를 `maps/5783d0d51070.webp`로. 코드 상태는 커밋 f5d77a8.

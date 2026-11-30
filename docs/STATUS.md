@@ -24,7 +24,7 @@
 4. **JSX를 통독하지 않는다.** `dist/Troemerei_ch1.jsx`는 48만 자 빌드 결과물이라 한 번 읽는 데 약 10만 토큰이 든다. 대신 [JSX_MAP.md](JSX_MAP.md)(JSX 지도)를 읽는다. 읽는 법: 지도에서 고칠 기능의 파일·함수 이름을 찾고 → `node tools/jsx_index.cjs <파일 일부>`로 현재 줄 번호를 보고 → 그 함수만 읽는다. 고치는 곳은 늘 `src/`·`tools/`의 원본이다. **구조를 바꾸면 지도도 같이 고친다.**
 5. 9-4절 질문은 장기 휴식 작업용이다. 사용자가 "휴식(장기 작업) 시작"을 말하기 전에는 묻지 않는다.
 6. 임시 파일(/tmp/pubcache 등)은 새 방에 없다. 만드는 법은 5절.
-7. **잊지 말 것: 너(후임자)도 컨텍스트가 차기 전에, 늦기 전에 다음 후임자에게 인수인계를 남겨야 한다.** 0-1·9절을 갱신하고, 끝난 0-1 줄은 HISTORY.md 맨 아래로 옮기고, 커밋·푸시한 뒤 사용자에게 새 방 이동을 권한다. 대화가 길어졌거나, 큰 파일을 여러 번 읽었거나, 앞의 일이 흐릿하게 느껴지면 그때가 신호다. 그리고 **이 7번 항목을 다음 문서에도 그대로 옮겨 적는다.**
+7. **잊지 말 것: 너(후임자)도 컨텍스트가 차기 전에, 늦기 전에 다음 후임자에게 인수인계를 남겨야 한다.** 0-1·9절을 갱신하고, 끝난 0-1 줄은 HISTORY.md 맨 아래로 옮기고, 커밋·푸시한다(**PC Claude Code에서는 새 방 이동·수동 압축을 권하지 않는다** — 사용자가 자동 압축 시점을 직접 보려고 그대로 둠, 2026-11-30). 대화가 길어졌거나, 큰 파일을 여러 번 읽었거나, 앞의 일이 흐릿하게 느껴지면 그때가 신호다. 그리고 **이 7번 항목을 다음 문서에도 그대로 옮겨 적는다.**
 
 ### 0-PC. PC의 Claude Code에서 이어 받는 법 (2026-11-29 사용자: 작업 환경을 Claude Code로 옮김)
 PC에서는 저장소를 사용자 컴퓨터에 둔다. 저장소 맨 위 `CLAUDE.md`가 시작할 때 자동으로 읽힌다(사용자 작업 방식·절대 규칙 요약 — claude.ai 메모리는 Claude Code에서 안 보임).
@@ -40,10 +40,20 @@ PC에서는 저장소를 사용자 컴퓨터에 둔다. 저장소 맨 위 `CLAUD
 4. 오프라인 시험본 빌드(5절과 같음, 경로만 PC 것):
    - `OFFLINE_DIR` = `../../../troemerei-pub/assets/pub`(그림 브랜치 작업 트리, 복사 불필요)
    - `LOCAL_EXTRA` = `troemerei-private/local_only/local_extra.json`을 복사한 뒤 안의 `/home/claude/local_assets/`를 PC의 `troemerei-private/local_only/` 절대 경로로 바꾼 파일
-   - `TILESET_DIR` = `troemerei-private/tilesets`(지도 굽기 때만)
+   - `TILESET_DIR` = `troemerei-private/tilesets/parts`(지도 굽기 때만)
    - `WORLD=ch1 node build.mjs` → `dist/Troemerei_ch1_Offline.html`은 브라우저로 바로 열어 볼 수 있다(사용자도 직접 확인 가능).
 5. 이후는 위 0절 2~7번과 같다. 컨텍스트 사용량은 `/context`로 본다. **`/compact`나 자동 압축 전에 사용자에게 먼저 말하고, 그 전에 0-1·9절을 갱신한다**(사용자 선호).
 6. 모바일 앱(클라우드 작업 공간)으로 다시 돌아가면 0절 1번(add_repo·/tmp 경로)으로 준비한다.
+7. **사용자 PC(Windows 11) 실제 배치(2026-11-29 21:35)**: `C:\Work\Troemerei\` 안에 `mystery-chatbot-lab`(troemerei/v2.0), `troemerei-private`, `troemerei-pub`(그림 브랜치 작업 트리), `screen-tools`(puppeteer-core + check.js 복사본 + 경로 고친 local_extra.json). 크롬 `C:/Program Files/Google/Chrome/Application/chrome.exe`. OneDrive 폴더(`문서\ai chatbot`)는 사용자 작업 자료 모음이지 저장소가 아니다.
+8. **Windows 함정**(21:45 사용자 PC에서는 모두 해결: 저장소별 autocrlf=false, `npm config set script-shell` Git Bash, Python312에 `python3.exe` 복사본, git 작성자 `LEEJWOO <114917422+LEEJWOO@users.noreply.github.com>`(저장소별), 명령 허용은 사용자가 직접 `mystery-chatbot-lab/.claude/settings.local.json`에 넣는다(Claude는 자기 권한 설정을 쓸 수 없음, git 제외됨) — 새 PC면 다시):
+   - git 전역 `core.autocrlf=true` → 원본이 CRLF로 풀려 dist에 `\r\n`이 섞인다. 저장소마다 `git config core.autocrlf false` 후 다시 받기(`git rm -rq --cached . && git reset -q --hard`). 빌드 후 `git status`에 dist 변경이 없어야 정상.
+   - npm 스크립트는 cmd로 돌아 `WORLD=ch1 node …`가 실패 → `npm_config_script_shell="C:/Program Files/Git/bin/bash.exe" npm test`(또는 `npm config set script-shell` 전역 설정).
+   - `python3`가 Microsoft Store 바로가기(종료 코드 9009)라 표정 연결표 테스트 1개가 실패. 실제 Python은 `python`(3.12). 고칠 때까지 `python tools/expr_table.py --check`로 따로 확인.
+   - check.js의 실패 그림 `/tmp/pt/`는 Windows에서 `C:\tmp\pt\`.
+   - 그림 브랜치 작업 트리(`../troemerei-pub`)는 저장소 설정을 같이 쓰지만, autocrlf를 끄기 전에 만든 작업 트리는 파일이 CRLF로 남아 `git add -A` 때 줄바꿈만 바뀐 텍스트가 섞인다(11-30 그림 브랜치 5684537에 61개 섞임 → 9d40699로 되돌리고 작업 트리도 LF로 다시 받음). 커밋 전 `git ls-files --eol | grep w/crlf`로 확인.
+   - 그림 도구는 `python3 -I`(격리)라 사용자 영역(`pip --user`) 패키지가 안 보인다 → Pillow·numpy·scipy를 Python 3.12 본체에 설치(`python -m pip install --no-user --ignore-installed pillow numpy scipy`, 11-30 설치: Pillow 13.0.0 — 표정 모음판 해시가 저장소와 같게 재현됨).
+   - 도구가 JSON을 쓸 때 `newline='\n'`·`encoding='utf-8'`이 없으면 CRLF·cp949로 저장된다(expr_atlas·expr_faceless는 11-30 고침, 다른 도구도 쓸 때 확인).
+9. **단축 명령**: `/check`(커밋 전 확인 전체), `/handoff`(인수인계), `/merge-step`(푸시·PR·병합). 내용은 `.claude/commands/`.
 
 PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 > 《몽환의 트로이메라이》 작업을 이어서 한다. CLAUDE.md와 docs/STATUS.md를 처음부터 끝까지 읽고 0-PC 순서로 준비한 뒤(npm test 53개, 화면 점검 46항목 확인), 0-1절 '지금 진행 중인 요청'부터 이어 줘.
@@ -56,32 +66,21 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 
 | 받은 시각 | 사용자 지시(원문) | 상태 |
 |---|---|---|
-| 2026-11-29 21:30 | (지시 없음 — 사용자가 PC Claude Code로 옮김. 다음 할 일은 0-3절) | 새 환경에서 0-3절부터 |
-| 2026-11-29 21:32 | "q1.a q2.a 건의 사항에 동의해. 좋은 아이디어야. 클로드코드 작업을 위해 프로젝트 파일을 만들려고 하는데, 어떤 구조로 관리하는게 좋을지 의갼을 정리해줘. 예를 들어 CLAUDE.md라던가 docs/STATUS.md를 포함한 파일들을 어떤 계층 구조로 관리할지. SD이미지, 배경이미지, 단서이미지, 인물별 보행 도트 스프라이트, 인물별 기본,경장,속옷,맨몸등의 이미지, 표정 이미지, 맵타일세트 부품, 맵타일세트 조립완료본 등등을 어떤 폴더에 어떤 계층구조로 저장할지 등등에 대한 의견을 제시해줘." (q1 a = 일정 반응 규칙을 넣는다 — 1장 사건 전 장면 작업 때 저스틴 사건부터 시안 / q2 a = 연회장 식사 자리는 연회장 가구 시안 때 식탁과 함께 / 건의 수용 = 그림을 바꾸는 작업은 Claude 수정 → 사용자가 브라우저로 시험본 확인 → 승인 후 병합) | 의견 채팅으로 전달 — 구조 변경은 사용자 답 대기 |
+| 2026-12-01 00:20 | "(명령 허용 파일 PowerShell 실행 결과 붙여 넣음) 왜 아무것도 안된걸까? / 등록용 jsx는 갱신했어. / 문1 문2 말고 그냥 적당히 적을게 / 1. ㄴ  이전 버전이 더 나아. / 2. ㄱ / 3. ㄱ / 4. ㄱ / 건의 내용 확인 : 만약 다른곳에도 동시에 존재한다면 지워도 되고 아니라면 (그 파일이 유일하며 복구가 불가능하다면) 지우지마." (1 ㄴ = 서하 속옷 보행 도트를 OneDrive판(11-27)으로 / 2 ㄱ = 윤서하 최종(얼굴 빈 맨몸 바탕) → characters\seoha\poses\default\layers\base.png / 3 ㄱ = 체험판 정리: 의존 확인 → 지울 목록·이유 보이고 승인 뒤 삭제 / 4 ㄱ = 다음 정리 1→6: 도구 Windows 저장 수리, 안 쓰는 검증·화면 스크립트, 체험판, STATUS 다이어트, JSX 지도 점검, 비공개 중복 / _review 폴더: 다른 곳에 있는 그림이면 지우고, 유일·복구 불가면 지우지 말 것) | 진행 중 — 완료: 서하 도트·맨몸 바탕(비공개 6f87060), _review 삭제, ① 도구 LF·UTF-8 저장(9개 파일, world_ch1·표정 연결표 바이트 그대로), ④ STATUS 다이어트(52→45KB, 0-2 방 기록·끝난 0-1 줄 HISTORY로), ⑤ JSX 지도 점검(이름 250개 모두 코드에 있음), ⑥ 비공개 중복 압축 3개 삭제(de93ee4). 대기: ② 스크립트 삭제 목록 승인, ③ 체험판 삭제 목록 승인, 명령 허용 파일 BOM 문제(사용자 재작성) |
 
-## 0-2a. 이 방(2026-11-29 14:52~, session_01HGaMZoXeYwnQPoeFLGWCqN)에서 알아챈 일
-- 한 일: 화면 코드 나누기(src/ui/ 13조각), 표정 연결표 갱신·npm test 대조, check.js 2차, 맵 2차.
-- main 병합 명령은 자동 승인에서 막힐 때가 있다(15:10 막힘 → 15:4x 같은 명령 통과). 막히면 우회하지 말고 PR 링크를 알린다(8절 15:29).
-- **dist/ 결과물(JSX·Standalone)은 git에 들어 있다** — 빌드 뒤 함께 커밋할 것(맵 2차 첫판 8b8f248 때 빠뜨림 → 19:35 정리 커밋에서 같이 넣음).
-- 지도 그림 저장 설정: webp 품질 85·method 6(기존 지도와 바이트까지 같게 재현됨). `bake_textmap.py`는 결정적이라 같은 테마면 같은 그림.
-- 맵을 그림만 바꾸면(theme.txt·bake_textmap.py) world_ch1.json이 그대로라 세계 지문이 안 바뀐다. 글자 지도(maps/ch1/*.txt)·막는 가구를 바꾸면 지문이 바뀌고 인물 동선 테스트도 다시 봐야 한다.
-
-## 0-2. 직전 방(2026-11-29 10:30~14시, session_01HGaMZmvYQhDjC7YtDWuVHY)에서 알아챈 일
-- 그 방에서 한 일: 메모리 49KB→8KB 재작성(3-1절), STATUS 재편(지난 기록은 HISTORY.md), JSX 지도·줄 번호 도구, 로어북 대기 목록·동업자 요약, 시험용 버튼 디버그 전용화, 휴식 함정 수정, 인물 상태 문장 개선, 예전 재판 3종·벡터 초상 삭제, 안 쓰는 CSS 정리, 체험판 깃발·대체 외형 삭제, **화면 자동 점검 도구 check.js**, 꿈 조각 결합형(form:'mix'), 디버그 대화 1장 데이터(인물별 관계 인사 — Claude 초안).
-- **사고와 교훈**: 예전 재판 3종을 범위째 잘라내다 엇갈린 증언·반론 분기 두 줄까지 지워 미니게임이 먹통이 됐다(사용자 실기로 발견, 13:05 복구). `npm test`는 화면을 보지 않아 통과했다 → 이제 **코드를 고치면 커밋 전에 check.js**(46항목). 잘라낸 범위는 원래 코드와 diff로 대조한다(3절).
-- 상태 코드: 세계 지문(규칙)이 바뀌면 옛 대화방 코드를 못 읽는다(기능은 그대로). JSX를 건넬 때 "새 대화방에서 시작해야 하는 버전인지" 함께 알린다. 2026-11-29 마지막 버전은 지문이 바뀐 버전.
-- 디버그 대화는 사용자가 예전에 요청한 기능(출시 후 디버깅에도 필요). 디버그를 켜고 1:1 대화를 열면 화면 위 버튼으로 나온다 — 데이터 로직은 확인했고 버튼 화면은 사용자 실기 확인 필요.
-- 겉모습 문장(일정마다 "저녁을 먹고 있다" 등)은 1장 사건 전 장면 작업과 함께 하기로 함(화면 문구 '집중하고 있다/바빠 보인다'와 AI용 인물 상태 문장을 한꺼번에 개선).
-- `gh`는 GraphQL이 막혀 있다 → PR은 `gh api repos/LEEJWOO/mystery-chatbot-lab/pulls -f title=… -f head=troemerei/v2.0 -f base=main`, 병합은 `gh api -X PUT …/pulls/<번호>/merge -f merge_method=merge`.
-- 메모리 크기(인수인계 확인): 작품 파일 약 8KB — 정상.
+## 0-2. 지난 방에서 남겨 둘 교훈 (방 기록 원문은 HISTORY.md「2026-11-29 방 기록」)
+- 코드를 고치면 커밋 전에 화면 점검(check.js, `/check`) — `npm test`는 화면을 보지 않는다(11-29 재판 미니게임 먹통 사고). 잘라낸 범위는 원래 코드와 diff로 대조.
+- `dist/` 결과물은 git에 들어 있다 — 빌드 뒤 함께 커밋. JSX를 건넬 때 세계 지문이 바뀌었는지(새 대화방에서 시작해야 하는지) 함께 알린다.
+- `gh`는 GraphQL이 막혀 있다 → PR은 `gh api repos/LEEJWOO/mystery-chatbot-lab/pulls …`, 병합은 `gh api -X PUT …/pulls/<번호>/merge` (`/merge-step`). 자동 승인에서 막히면 우회하지 말고 PR 링크를 알린다.
+- 지도 그림 저장: webp 품질 85·method 6, `bake_textmap.py`는 결정적(같은 테마 → 같은 그림). 글자 지도·막는 가구를 바꾸면 세계 지문이 바뀐다.
 
 ## 0-3. 후임자가 시작할 순서
-1. 준비: PC는 0-PC, 모바일(클라우드)은 0절 1번. 오프라인 시험본을 만들어 **check.js가 46/46 통과하는지 먼저 확인**(5절).
-2. (2026-11-29 완료) 화면 코드 나누기(`src/ui/` 13조각), check.js 2차, 맵 2차·정리, 디버그 대화 개편, 로비 몰림 수정(일정·엔진, 세계 지문 바뀜). 일정 시스템 설명은 [plan/SCHEDULE_SYSTEM.md](plan/SCHEDULE_SYSTEM.md).
-3. 다음 후보 — 사용자에게 순서를 묻는다: **빈 방 가구 시안**(연회장·재판장 앞·리넨실, 사용자 11-29 q3.a·q4.a: 방마다 배치 시안 그림을 먼저 보이고 고른 것만 적용, 벽에 붙여 통로 폭 유지, 막는 가구는 세계 지문 바뀜) + 연회장 식사 자리, 1장 사건 전 장면 초안 + 겉모습 문장 + 먼저 말 걸기 일정 시안(11-29 q2.a), 남성 5명 비켜 달라는 말 보강, 장별 분리 시험 컴포넌트, PARTNER_BRIEF 사용자 검토, 일정 '반응 규칙'(SCHEDULE_SYSTEM 7절, 사용자 결정 전), 혼잡 경고 화면 점검(제안, 답 없음).
+1. 준비: PC는 0-PC, 모바일(클라우드)은 0절 1번. 오프라인 시험본을 만들어 **check.js가 46/46 통과하는지 먼저 확인**(5절, PC는 `/check`).
+2. **지금은 기반 정리 단계**(2026-12-01 사용자: 대본 등 진행보다 파일 구조 정립·효율화·안 쓰는 파일 정리를 먼저). 순서 1→6: ① 도구 Windows 저장(LF·UTF-8) 수리(12-01 완료) ② 안 쓰는 검증·화면 스크립트 정리 ③ 체험판 정리 ④ STATUS 다이어트 ⑤ JSX 지도 점검 ⑥ 비공개 저장소 중복 정리. 삭제는 목록·이유를 보이고 승인받은 뒤(3절 지우기 규칙). 진행 상황은 0-1 표.
+3. 정리 뒤 후보 — 사용자에게 순서를 묻는다: **빈 방 가구 시안**(11-29 사용자 Q5 a로 다음 큰 작업, 연회장·재판장 앞·리넨실 — 방마다 배치 시안 그림을 먼저 보이고 고른 것만 적용, 벽에 붙여 통로 폭 유지, 막는 가구는 세계 지문 바뀜) + 연회장 식사 자리, 1장 사건 전 장면 초안 + 겉모습 문장 + 먼저 말 걸기 일정 시안 + 일정 '반응 규칙'(저스틴 사건부터), 남성 5명 비켜 달라는 말 보강, 장별 분리 시험 컴포넌트, PARTNER_BRIEF 사용자 검토, 혼잡 경고 화면 점검(제안, 답 없음).
 4. 사용자가 실기 결과를 주면 그 수정이 최우선.
 5. **1장 완성까지 남은 것**: 사건 전 장면(18:30 규칙 공지·전지 분배, 2일 07:00, 19:30), 재판 25~28단계 대본(동업자)·34단계 결말·처형, 1장 종료 → 2장 연결, 목격 장면·수첩 메모, 그림(배경·증거·사망 공지 전용·처형·주인공 외형·의상·입 모션), 로어북·프롬프트(뒤로 미룸), R2 이전·링크 공개 테스트, 실기 반복.
-6. 늦기 전에 다음 후임자에게 인수인계(0절 7번).
+6. 인수인계는 단계마다(0절 7번, `/handoff`).
 
 ## 1. 작품 한눈에
 | 항목 | 확정 |
@@ -93,9 +92,9 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | 루트 | 노멀(꿈 속) + 진엔딩(새 채팅방, 현실, 0명 사망) |
 | 무대 | 바다 위 섬의 폐업 리조트 '호텔 레브리(Rêverie)'. 직원 없음 |
 | 플랫폼 | UUMMAI: 본문 프롬프트 + JSX 컴포넌트(최대 20개, 각 100만 글자, 태그 중첩 ≤10, 훅은 네임스페이스 없이) + 로어북. 지금 1장 JSX 약 48만 1천 글자 |
-| 스토리 정본 | [STORY.md](../STORY.md) — [미정] 부분은 임의로 채우지 않는다 |
+| 스토리 정본 | [STORY.md](story/STORY.md) — [미정] 부분은 임의로 채우지 않는다 |
 
-**참가자 11명** (상세: [docs/prompt/MAIN_PROMPT_v3.txt](prompt/MAIN_PROMPT_v3.txt) §6, 성격·말투: [docs/lore/CAST_v2.txt](lore/CAST_v2.txt))
+**참가자 11명** (상세: [docs/prompt/MAIN_PROMPT_v3.txt](prompt/MAIN_PROMPT_v3.txt) §6, 성격·말투: [docs/story/CAST_v2.txt](story/CAST_v2.txt))
 아자토 스즈네 · 메이벨(=띠리 메이) · 션 루오시 · 윤서하 · 클라라 베버 · 오딜 르나르 · 바룬 가스파르 · 저스틴 트루먼 · 프레디 데이비스 · 킬리언 하퍼 · 카림 아타르. **전원 성인(성정상·외형상).**
 
 ## 2. 절대 규칙 (어기면 사용자가 크게 곤란해짐)
@@ -123,7 +122,8 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 **사용자 선호**
 - 한국어로 답한다. 잘한 것이 있으면 칭찬한다.
 - 질문은 모아서 한 번에. **보기(선택지·추천안)는 질문 바로 아래**에. 앞서 말한 내용을 근거로 물을 땐 그 내용을 질문 안에 다시 적는다(주로 모바일로 봄). "n번 참고"·"문서 읽어 보라"로 넘기지 않는다.
-- 질문 번호는 답변마다 Q1부터 새로.
+- 질문 번호는 답변마다 문1부터 새로. **형식: `문1.` + 보기 `ㄱ) ㄴ) ㄷ)`**(영어 Q1·a·b 금지 — 한글 자판 답변 때 한영 전환 없애기, 2026-11-30). 이전 질문을 다시 꺼낼 때는 질문·보기 전체를 다시 적는다.
+- 파일·폴더는 전체 경로로 말한다(같은 이름 폴더가 여러 곳에 있음, 2026-11-30).
 - 사소한 것은 알아서 정하고 큰 것만 묻는다. **Claude가 사용자 지정 없이 채운 세부는 임시**이며 확정이 아니다.
 - 사용자가 "왜 저렇게 말하지?"처럼 물으면 고치라는 뜻이 아닐 수 있다 — 먼저 설명하고 고칠지 확인.
 
@@ -143,12 +143,12 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 
 **결정 기록 규칙(2026-11-29)**
 - 사용자가 질문에 답하거나 결정을 내리면 **그 자리에서** 8절(확정 결정)이나 해당 문서에 적는다. 답이 대화에만 남지 않게 한다.
-- 로어북에 들어갈 사실은 로어북에 바로 쓰지 않고 [lore/PENDING.md](lore/PENDING.md)에 모은다(로어북 작성·테스트는 뒤로 미룸).
-- 동업자에게 넘길 공통 설명은 [PARTNER_BRIEF.md](PARTNER_BRIEF.md). 인물·1장 사건·대본 규칙이 바뀌면 같이 고친다.
+- 로어북에 들어갈 사실은 로어북에 바로 쓰지 않고 [story/LORE_PENDING.md](story/LORE_PENDING.md)에 모은다(로어북 작성·테스트는 뒤로 미룸).
+- 동업자에게 넘길 공통 설명은 [partner/PARTNER_BRIEF.md](partner/PARTNER_BRIEF.md). 인물·1장 사건·대본 규칙이 바뀌면 같이 고친다.
 
 **큰 작업은 새 방 초반에(2026-11-29 사용자 수용)**: 구조 변경·여러 파일을 건드리는 큰 작업은 컨텍스트가 깨끗한 새 방 초반에 한다. 긴 방에서는 범위가 작은 작업만.
 
-**구조만 바꾸는 작업의 검증(2026-11-29 15:29 사용자 수용)**: 동작은 그대로 두고 파일 나누기·이름 정리처럼 구조만 바꿀 때는 바꾸기 전에 `dist/`를 복사해 두고, 바꾼 뒤 등록용 JSX·시험본을 바이트 단위로 비교한다(`cmp`). 같으면 동작이 같다는 가장 확실한 증거이고, 다르면 차이를 설명할 수 있어야 한다. 도구가 만드는 문서(지금은 `docs/plan/EXPRESSION_TABLE.md`)는 `npm test`가 다시 만들어 보고 낡았으면 실패한다.
+**구조만 바꾸는 작업의 검증(2026-11-29 15:29 사용자 수용)**: 동작은 그대로 두고 파일 나누기·이름 정리처럼 구조만 바꿀 때는 바꾸기 전에 `dist/`를 복사해 두고, 바꾼 뒤 등록용 JSX·시험본을 바이트 단위로 비교한다(`cmp`). 같으면 동작이 같다는 가장 확실한 증거이고, 다르면 차이를 설명할 수 있어야 한다. 도구가 만드는 문서(지금은 `docs/art/EXPRESSION_TABLE.md`)는 `npm test`가 다시 만들어 보고 낡았으면 실패한다.
 
 **그림을 바꾸는 작업(2026-11-29 21:32 사용자 수용)**: 지도·타일·인물 그림 등 눈으로 판단하는 변경은 Claude가 고친 뒤 사용자가 브라우저로 시험본을 직접 확인하고 승인하면 병합한다(그 전엔 작업 브랜치에만). 코드·문서 작업은 기존대로 단계마다 병합.
 
@@ -168,23 +168,28 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | 곳 | 내용 |
 |---|---|
 | GitHub `LEEJWOO/mystery-chatbot-lab` (공개) | 코드·문서. 작업 브랜치 **`troemerei/v2.0`** (마지막 기능 커밋 8b8f248 — 맵 2차) |
-| 같은 저장소 브랜치 `troemerei/prototype-v0.2` | **공개 그림 브랜치** — `assets/pub/<sha1 앞 12자>.webp`. JSX가 raw.githubusercontent.com 주소로 불러옴 |
+| 같은 저장소 브랜치 `troemerei/prototype-v0.2` | **공개 그림 브랜치** — `assets/pub/<종류>/<sha1 앞 12자>.webp`(5절 구조). JSX가 raw.githubusercontent.com 주소로 불러옴 |
 | GitHub `LEEJWOO/troemerei-private` (비공개) | 아래 표 |
 | `prototype/npc_topdown/` | **작업본.** 아래 표 |
-| `docs/plan/` | 계획·결정 기록: [CH1_DECISIONS.md](plan/CH1_DECISIONS.md), [CH1_TIMELINE_v2.md](plan/CH1_TIMELINE_v2.md), [TRIAL_CH1_K1.md](plan/TRIAL_CH1_K1.md)(단축 재판 기획 포함), [PERSONALITY_SYSTEM.md](plan/PERSONALITY_SYSTEM.md), [MAPCHIPS_CH1.md](plan/MAPCHIPS_CH1.md), [EXPRESSION_TABLE.md](plan/EXPRESSION_TABLE.md), [IMAGE_PROMPTS_CH1.md](plan/IMAGE_PROMPTS_CH1.md) |
+| `docs/story/` | 이야기·결정: [STORY.md](story/STORY.md)(정본), [CAST_v2.txt](story/CAST_v2.txt)(인물 로어북), [CH1_DECISIONS.md](story/CH1_DECISIONS.md), [CH1_TIMELINE_v2.md](story/CH1_TIMELINE_v2.md), [TRIAL_CH1_K1.md](story/TRIAL_CH1_K1.md)(단축 재판 기획 포함), TRICK_NOTES·MAIN_PLAN_v1·v2·TRIAL_CH1_DRAFTS·PERSONALITY_REFS(작가용) |
+| `docs/systems/` | 게임 장치 설계: [SCHEDULE_SYSTEM.md](systems/SCHEDULE_SYSTEM.md), [PERSONALITY_SYSTEM.md](systems/PERSONALITY_SYSTEM.md), TRIAL_V2·STAGE_TIME_UI. 화면 표시 규칙·표정 가공 안내는 코드 주석이 경로를 가리켜 `prototype/npc_topdown/docs/`에 그대로 |
+| `docs/art/` | 그림: 요청서·필요 목록·[IMAGE_PROMPTS_CH1.md](art/IMAGE_PROMPTS_CH1.md)·표정 프롬프트·[EXPRESSION_TABLE.md](art/EXPRESSION_TABLE.md)(도구가 만듦)·[MAPCHIPS_CH1.md](art/MAPCHIPS_CH1.md)·`maps/`(지도 미리보기) |
+| `docs/archive/` | 옛 시간표 v1·초안 캐스트·옛 배포 상태(평소엔 안 읽음) |
 | `docs/JSX_MAP.md` | **JSX 지도** — 통독 대신 이것부터. 보조 도구 `prototype/npc_topdown/tools/jsx_index.cjs` |
 | `docs/HISTORY.md` | 끝난 요청·지난 방 기록·옛 결정 원문(평소엔 안 읽음) |
-| `docs/lore/PENDING.md`, `docs/PARTNER_BRIEF.md` | 로어북에 들어갈 사실 대기 목록, 동업자용 요약 |
-| `docs/prompt/`, `docs/lore/` | 본문 프롬프트 v3(§7 관계, §7-1 성향), 인물 로어북 v2 |
+| `docs/story/LORE_PENDING.md`, `docs/partner/PARTNER_BRIEF.md` | 로어북에 들어갈 사실 대기 목록, 동업자용 요약 |
+| `docs/prompt/` | 본문 프롬프트 v3(§7 관계, §7-1 성향), 작성 안내 |
+| `prototype/npc_topdown/uummai/` | UUMMAI 제출물 원본: 1장 로어북 `CH1_LOREBOOK.txt`, 체험판 `MAIN_PROMPT.txt`·`TEST_LOREBOOK*.txt`(고치지 않음), 실기 계획 |
 
-비공개 저장소 `troemerei-private`:
+비공개 저장소 `troemerei-private` (2026-11-30 정리 — 자세한 구조·인물 이름표·옛 경로 대응표는 그 저장소 README):
 | 폴더 | 내용 |
 |---|---|
-| `tilesets/`, `raw/` 일부 | RPG Maker 타일셋 원본 |
-| `raw/characters_women_1128/<이름>/` | 여성 원본: `99-faceless`, `의상차분-01-가벼운복장`, `-02-속옷`, `-03-하의속옷`, `-04-전라` |
-| `raw/characters_men_1129/<이름>/` | 남성 원본: `01-shirt`(=가벼운 차림), `02-tank`(미사용), `03-boxer-briefs`(=속옷/하의 속옷), `04-unclothed`, `99-faceless` |
-| `expressions_women_1128/`, `expressions_men_1129/` | 표정 조각 PNG + 좌표.json |
-| `local_only/` | 속옷 보행 도트(`sprites_under.png` 등), `local_extra.json`(오프라인 시험본용 목록) |
+| `characters/<id>/poses/default/full/` | 의상별 전신: `default`·`light`(남성=셔츠)·`underwear`(남성=박서)·`underwear_lower`(여성)·`nude`·`tank`(남성, 미사용) |
+| `characters/<id>/poses/default/faceless/`, `faces/` | 빈 얼굴 몸 원본 / 표정 조각 PNG + `00-faceless(몸).png` + 좌표.json (`expr_atlas.py`·`expr_faceless.py` 입력·출력) |
+| `characters/<id>/sprites/`, `sd/`, `received/` | 보행 도트 원본 PNG, SD 아이콘, 받은 그대로(남성 표정 전신 원본 `received/expressions/`) |
+| `player/parts/` | 플레이어 외형 파츠(`avatar_parts.py` 입력) |
+| `tilesets/parts/`, `tilesets/zips/` | RPG Maker 맵칩 원본(`TILESET_DIR`) / 받은 압축 |
+| `local_only/` | 오프라인 시험본 입력: `sprites_under.png`, `local_extra.json` |
 | push | `git -c push.negotiate=true push` |
 
 `prototype/npc_topdown/` 안:
@@ -214,15 +219,16 @@ node build.mjs                          # 체험판 dist/Troemerei.jsx
 ```
 **오프라인 시험본(로컬 전용, 화면 확인용)**
 ```
-mkdir -p /tmp/pubcache && cp /tmp/wt/assets/pub/*.webp /tmp/pubcache/
+# OFFLINE_DIR = 그림 브랜치 작업 트리의 assets/pub(하위 폴더째, 복사 불필요). PC는 0-PC 4번 경로
 # local_extra.json은 비공개 저장소 local_only/에서 복사하고 안의 "file" 경로를 실제 위치로 고친다
-WORLD=ch1 OFFLINE_DIR=/tmp/pubcache LOCAL_EXTRA=<local_extra.json> node build.mjs
+WORLD=ch1 OFFLINE_DIR=/tmp/wt/assets/pub LOCAL_EXTRA=<local_extra.json> node build.mjs
 ```
-**그림 올리기**: webp로 저장 → 이름 = sha1 앞 12자 → `/tmp/wt/assets/pub/`에 넣고 커밋 → `git push -q origin HEAD:refs/heads/troemerei/prototype-v0.2` → `assets.web.json` 주소 교체.
+**그림 브랜치 구조(2026-11-30)**: `assets/pub/` 아래 `chars/<id>/`(몸·표정 모음판) · `sd/` · `bg/` · `items/` · `sprites/` · `avatar/`(플레이어 도트 층·파츠) · `maps/`(지도·덮개). 파일 이름은 sha1 앞 12자 그대로, 주소표에는 `chars/clara/xxxx.webp`처럼 하위 폴더째 적힌다. 표정 낱장 webp는 두지 않는다(화면은 모음판만 씀, 무손실 원본 조각은 비공개 저장소). 옛 그림 684개는 11-30 삭제 — 직전 커밋 `edbf689`에서 되살릴 수 있다.
+**그림 올리기**: 가공 도구가 webp를 `assets/pub/` 맨 위에 평평하게 쓰고 `src/assets.web.json`을 고친다 → **`python3 -I tools/pub_layout.py <그림 브랜치>/assets/pub --prune`**(주소표 기준으로 하위 폴더에 옮기고 주소 고침, 모음판 있는 자세의 낱장 주소 뺌, 주소표에 없는 그림 삭제) → 그림 브랜치 커밋 → `git push -q origin HEAD:refs/heads/troemerei/prototype-v0.2` → 공개 저장소 빌드·커밋.
 **맵 다시 굽기**: `TILESET_DIR=<타일셋 폴더> python3 tools/bake_textmap.py ch1 /tmp/map_ch1.png /tmp/mapprev` → 위와 같이 올리고 `mapCh1.src` 교체.
 **화면 점검(커밋 전 필수)**: 오프라인 시험본을 만든 뒤 `node tools/screens/check.js dist/Troemerei_ch1_Offline.html src/world_ch1.json`(puppeteer-core는 /tmp/pt에 설치, 자세한 준비는 `tools/screens/README.md`). 화면 확인: 같은 README. puppeteer-core는 임시 폴더에 설치(저장소 안 `npm i -D`는 자동 승인에서 막혔던 적 있음). 크롬 `/usr/bin/google-chrome`.
 
-UUMMAI 실기 시험: `dist/Troemerei_ch1.jsx` + 본문 프롬프트(`docs/prompt/MAIN_PROMPT_v3.txt`) + 로어북(`docs/lore/CAST_v2.txt`, `CH1_LOREBOOK.txt`, `dist/MEMORY_LOREBOOK_ch1.txt`).
+UUMMAI 실기 시험: `dist/Troemerei_ch1.jsx` + 본문 프롬프트(`docs/prompt/MAIN_PROMPT_v3.txt`) + 로어북(`docs/story/CAST_v2.txt`, `CH1_LOREBOOK.txt`, `dist/MEMORY_LOREBOOK_ch1.txt`).
 재판만 빨리 보기: 화면 ≡ → 설정 → **디버그 체크** → 재판 단계 바로가기(11-29부터 재판 바로가기·관계/성향 ±·재판 「중단」·대사 분기 색은 디버그를 켰을 때만 보임).
 
 ## 6. 1장 사건 (확정 요약 — 상세는 CH1_DECISIONS·TIMELINE·TRIAL_CH1_K1)
@@ -337,3 +343,5 @@ UUMMAI 실기 시험: `dist/Troemerei_ch1.jsx` + 본문 프롬프트(`docs/promp
 - SVG 안 transform-box % 이동이 안 먹음 → px 변수(--H).
 - 저장소 안 `npm i -D <패키지>`는 자동 승인에서 막힐 수 있음 → /tmp 임시 폴더에 설치. typescript@7은 네이티브라 파서 시험엔 typescript@5.
 - 오프라인 시험본(data URI)은 절대 커밋·전달용 JSX에 섞지 않는다(.gitignore).
+- **PC Claude Code의 Bash 도구는 명령 안의 `\\`를 `\` 하나로 바꾼다**(따옴표 heredoc 안에서도). 파이썬 문자열에 역슬래시가 필요하면 `chr(92)`·`pathlib.as_posix()`를 쓰거나 Edit 도구로 고친다(12-01: 0-1 표 줄이 깨지고 `newline='\n'` 치환이 진짜 줄바꿈으로 들어간 사고 2건).
+- 0-1 표 줄을 스크립트로 고친 뒤에는 `git diff`로 줄 수(지운 줄 0, 바뀐 줄 1)를 확인한다 — 12-01에 23:45 지시 원문 줄이 지워졌다가 5ab15aa에서 되살림.

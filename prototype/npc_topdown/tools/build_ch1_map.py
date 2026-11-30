@@ -44,7 +44,7 @@ if __name__ == '__main__':
                   'profile': prof, 'rel': {'trust': 50, 'affection': 50}, 'block': [[{'text': line, 'face': '기본'}]]})
         n.pop('alias', None); n['look'] = dict(n.get('look') or {}, g=0)
         w['npcs'].append(n)
-    # 여성 6명은 시험판 인물을 바탕으로 하므로, 성격·말투가 바뀐 인물의 수첩 소개와 길 막힘 대사를 여기서 덮어쓴다(docs/lore/CAST_v2.txt).
+    # 여성 6명은 시험판 인물을 바탕으로 하므로, 성격·말투가 바뀐 인물의 수첩 소개와 길 막힘 대사를 여기서 덮어쓴다(docs/story/CAST_v2.txt).
     def B(t, f='기본', **k): return dict({'text': t, 'face': f}, **k)
     WOMEN_FIX = {
         'mei': ('「프랑스 귀족 영애」 · 21 — 말끝이 「~데스와」', [
@@ -120,5 +120,5 @@ if __name__ == '__main__':
     DROP = {'brooch_gone', 'mei_early', 'recital_done', 'trial_brooch_done', 'trial_only'}
     w['flagNames'] = [f for f in w['flagNames'] if f not in DROP]; w['debugFlags'] = [f for f in w.get('debugFlags', []) if f not in DROP]
     for n in w['npcs']: n.pop('look', None)
-    json.dump(w, open(os.path.join(ROOT, 'src', 'world_ch1.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(w, open(os.path.join(ROOT, 'src', 'world_ch1.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
     print('world_ch1.json:', W_, 'x', H_, '방', len(areas), '조사 지점', len(landmarks), '계단', len(links), '숨은 공간', len(secrets))
