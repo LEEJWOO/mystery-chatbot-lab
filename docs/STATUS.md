@@ -85,7 +85,7 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 
 ## 0-3. 후임자가 시작할 순서
 1. 준비: PC는 0-PC, 모바일(클라우드)은 0절 1번. 오프라인 시험본을 만들어 **check.js가 46/46 통과하는지 먼저 확인**(5절).
-2. (2026-11-29 완료) 화면 코드 나누기(`src/ui/` 13조각), check.js 2차, 맵 2차·정리, 디버그 대화 개편, 로비 몰림 수정(일정·엔진, 세계 지문 바뀜). 일정 시스템 설명은 [plan/SCHEDULE_SYSTEM.md](plan/SCHEDULE_SYSTEM.md).
+2. (2026-11-29 완료) 화면 코드 나누기(`src/ui/` 13조각), check.js 2차, 맵 2차·정리, 디버그 대화 개편, 로비 몰림 수정(일정·엔진, 세계 지문 바뀜). 일정 시스템 설명은 [systems/SCHEDULE_SYSTEM.md](systems/SCHEDULE_SYSTEM.md).
 3. 다음 후보 — 사용자에게 순서를 묻는다: **빈 방 가구 시안**(연회장·재판장 앞·리넨실, 사용자 11-29 q3.a·q4.a: 방마다 배치 시안 그림을 먼저 보이고 고른 것만 적용, 벽에 붙여 통로 폭 유지, 막는 가구는 세계 지문 바뀜) + 연회장 식사 자리, 1장 사건 전 장면 초안 + 겉모습 문장 + 먼저 말 걸기 일정 시안(11-29 q2.a), 남성 5명 비켜 달라는 말 보강, 장별 분리 시험 컴포넌트, PARTNER_BRIEF 사용자 검토, 일정 '반응 규칙'(SCHEDULE_SYSTEM 7절, 사용자 결정 전), 혼잡 경고 화면 점검(제안, 답 없음).
 4. 사용자가 실기 결과를 주면 그 수정이 최우선.
 5. **1장 완성까지 남은 것**: 사건 전 장면(18:30 규칙 공지·전지 분배, 2일 07:00, 19:30), 재판 25~28단계 대본(동업자)·34단계 결말·처형, 1장 종료 → 2장 연결, 목격 장면·수첩 메모, 그림(배경·증거·사망 공지 전용·처형·주인공 외형·의상·입 모션), 로어북·프롬프트(뒤로 미룸), R2 이전·링크 공개 테스트, 실기 반복.
@@ -101,9 +101,9 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | 루트 | 노멀(꿈 속) + 진엔딩(새 채팅방, 현실, 0명 사망) |
 | 무대 | 바다 위 섬의 폐업 리조트 '호텔 레브리(Rêverie)'. 직원 없음 |
 | 플랫폼 | UUMMAI: 본문 프롬프트 + JSX 컴포넌트(최대 20개, 각 100만 글자, 태그 중첩 ≤10, 훅은 네임스페이스 없이) + 로어북. 지금 1장 JSX 약 48만 1천 글자 |
-| 스토리 정본 | [STORY.md](../STORY.md) — [미정] 부분은 임의로 채우지 않는다 |
+| 스토리 정본 | [STORY.md](story/STORY.md) — [미정] 부분은 임의로 채우지 않는다 |
 
-**참가자 11명** (상세: [docs/prompt/MAIN_PROMPT_v3.txt](prompt/MAIN_PROMPT_v3.txt) §6, 성격·말투: [docs/lore/CAST_v2.txt](lore/CAST_v2.txt))
+**참가자 11명** (상세: [docs/prompt/MAIN_PROMPT_v3.txt](prompt/MAIN_PROMPT_v3.txt) §6, 성격·말투: [docs/story/CAST_v2.txt](story/CAST_v2.txt))
 아자토 스즈네 · 메이벨(=띠리 메이) · 션 루오시 · 윤서하 · 클라라 베버 · 오딜 르나르 · 바룬 가스파르 · 저스틴 트루먼 · 프레디 데이비스 · 킬리언 하퍼 · 카림 아타르. **전원 성인(성정상·외형상).**
 
 ## 2. 절대 규칙 (어기면 사용자가 크게 곤란해짐)
@@ -151,12 +151,12 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 
 **결정 기록 규칙(2026-11-29)**
 - 사용자가 질문에 답하거나 결정을 내리면 **그 자리에서** 8절(확정 결정)이나 해당 문서에 적는다. 답이 대화에만 남지 않게 한다.
-- 로어북에 들어갈 사실은 로어북에 바로 쓰지 않고 [lore/PENDING.md](lore/PENDING.md)에 모은다(로어북 작성·테스트는 뒤로 미룸).
-- 동업자에게 넘길 공통 설명은 [PARTNER_BRIEF.md](PARTNER_BRIEF.md). 인물·1장 사건·대본 규칙이 바뀌면 같이 고친다.
+- 로어북에 들어갈 사실은 로어북에 바로 쓰지 않고 [story/LORE_PENDING.md](story/LORE_PENDING.md)에 모은다(로어북 작성·테스트는 뒤로 미룸).
+- 동업자에게 넘길 공통 설명은 [partner/PARTNER_BRIEF.md](partner/PARTNER_BRIEF.md). 인물·1장 사건·대본 규칙이 바뀌면 같이 고친다.
 
 **큰 작업은 새 방 초반에(2026-11-29 사용자 수용)**: 구조 변경·여러 파일을 건드리는 큰 작업은 컨텍스트가 깨끗한 새 방 초반에 한다. 긴 방에서는 범위가 작은 작업만.
 
-**구조만 바꾸는 작업의 검증(2026-11-29 15:29 사용자 수용)**: 동작은 그대로 두고 파일 나누기·이름 정리처럼 구조만 바꿀 때는 바꾸기 전에 `dist/`를 복사해 두고, 바꾼 뒤 등록용 JSX·시험본을 바이트 단위로 비교한다(`cmp`). 같으면 동작이 같다는 가장 확실한 증거이고, 다르면 차이를 설명할 수 있어야 한다. 도구가 만드는 문서(지금은 `docs/plan/EXPRESSION_TABLE.md`)는 `npm test`가 다시 만들어 보고 낡았으면 실패한다.
+**구조만 바꾸는 작업의 검증(2026-11-29 15:29 사용자 수용)**: 동작은 그대로 두고 파일 나누기·이름 정리처럼 구조만 바꿀 때는 바꾸기 전에 `dist/`를 복사해 두고, 바꾼 뒤 등록용 JSX·시험본을 바이트 단위로 비교한다(`cmp`). 같으면 동작이 같다는 가장 확실한 증거이고, 다르면 차이를 설명할 수 있어야 한다. 도구가 만드는 문서(지금은 `docs/art/EXPRESSION_TABLE.md`)는 `npm test`가 다시 만들어 보고 낡았으면 실패한다.
 
 **그림을 바꾸는 작업(2026-11-29 21:32 사용자 수용)**: 지도·타일·인물 그림 등 눈으로 판단하는 변경은 Claude가 고친 뒤 사용자가 브라우저로 시험본을 직접 확인하고 승인하면 병합한다(그 전엔 작업 브랜치에만). 코드·문서 작업은 기존대로 단계마다 병합.
 
@@ -179,11 +179,15 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | 같은 저장소 브랜치 `troemerei/prototype-v0.2` | **공개 그림 브랜치** — `assets/pub/<sha1 앞 12자>.webp`. JSX가 raw.githubusercontent.com 주소로 불러옴 |
 | GitHub `LEEJWOO/troemerei-private` (비공개) | 아래 표 |
 | `prototype/npc_topdown/` | **작업본.** 아래 표 |
-| `docs/plan/` | 계획·결정 기록: [CH1_DECISIONS.md](plan/CH1_DECISIONS.md), [CH1_TIMELINE_v2.md](plan/CH1_TIMELINE_v2.md), [TRIAL_CH1_K1.md](plan/TRIAL_CH1_K1.md)(단축 재판 기획 포함), [PERSONALITY_SYSTEM.md](plan/PERSONALITY_SYSTEM.md), [MAPCHIPS_CH1.md](plan/MAPCHIPS_CH1.md), [EXPRESSION_TABLE.md](plan/EXPRESSION_TABLE.md), [IMAGE_PROMPTS_CH1.md](plan/IMAGE_PROMPTS_CH1.md) |
+| `docs/story/` | 이야기·결정: [STORY.md](story/STORY.md)(정본), [CAST_v2.txt](story/CAST_v2.txt)(인물 로어북), [CH1_DECISIONS.md](story/CH1_DECISIONS.md), [CH1_TIMELINE_v2.md](story/CH1_TIMELINE_v2.md), [TRIAL_CH1_K1.md](story/TRIAL_CH1_K1.md)(단축 재판 기획 포함), TRICK_NOTES·MAIN_PLAN_v1·v2·TRIAL_CH1_DRAFTS·PERSONALITY_REFS(작가용) |
+| `docs/systems/` | 게임 장치 설계: [SCHEDULE_SYSTEM.md](systems/SCHEDULE_SYSTEM.md), [PERSONALITY_SYSTEM.md](systems/PERSONALITY_SYSTEM.md), TRIAL_V2·STAGE_TIME_UI. 화면 표시 규칙·표정 가공 안내는 코드 주석이 경로를 가리켜 `prototype/npc_topdown/docs/`에 그대로 |
+| `docs/art/` | 그림: 요청서·필요 목록·[IMAGE_PROMPTS_CH1.md](art/IMAGE_PROMPTS_CH1.md)·표정 프롬프트·[EXPRESSION_TABLE.md](art/EXPRESSION_TABLE.md)(도구가 만듦)·[MAPCHIPS_CH1.md](art/MAPCHIPS_CH1.md)·`maps/`(지도 미리보기) |
+| `docs/archive/` | 옛 시간표 v1·초안 캐스트·옛 배포 상태(평소엔 안 읽음) |
 | `docs/JSX_MAP.md` | **JSX 지도** — 통독 대신 이것부터. 보조 도구 `prototype/npc_topdown/tools/jsx_index.cjs` |
 | `docs/HISTORY.md` | 끝난 요청·지난 방 기록·옛 결정 원문(평소엔 안 읽음) |
-| `docs/lore/PENDING.md`, `docs/PARTNER_BRIEF.md` | 로어북에 들어갈 사실 대기 목록, 동업자용 요약 |
-| `docs/prompt/`, `docs/lore/` | 본문 프롬프트 v3(§7 관계, §7-1 성향), 인물 로어북 v2 |
+| `docs/story/LORE_PENDING.md`, `docs/partner/PARTNER_BRIEF.md` | 로어북에 들어갈 사실 대기 목록, 동업자용 요약 |
+| `docs/prompt/` | 본문 프롬프트 v3(§7 관계, §7-1 성향), 작성 안내 |
+| `prototype/npc_topdown/uummai/` | UUMMAI 제출물 원본: 1장 로어북 `CH1_LOREBOOK.txt`, 체험판 `MAIN_PROMPT.txt`·`TEST_LOREBOOK*.txt`(고치지 않음), 실기 계획 |
 
 비공개 저장소 `troemerei-private` (2026-11-30 정리 — 자세한 구조·인물 이름표·옛 경로 대응표는 그 저장소 README):
 | 폴더 | 내용 |
@@ -231,7 +235,7 @@ WORLD=ch1 OFFLINE_DIR=/tmp/pubcache LOCAL_EXTRA=<local_extra.json> node build.mj
 **맵 다시 굽기**: `TILESET_DIR=<타일셋 폴더> python3 tools/bake_textmap.py ch1 /tmp/map_ch1.png /tmp/mapprev` → 위와 같이 올리고 `mapCh1.src` 교체.
 **화면 점검(커밋 전 필수)**: 오프라인 시험본을 만든 뒤 `node tools/screens/check.js dist/Troemerei_ch1_Offline.html src/world_ch1.json`(puppeteer-core는 /tmp/pt에 설치, 자세한 준비는 `tools/screens/README.md`). 화면 확인: 같은 README. puppeteer-core는 임시 폴더에 설치(저장소 안 `npm i -D`는 자동 승인에서 막혔던 적 있음). 크롬 `/usr/bin/google-chrome`.
 
-UUMMAI 실기 시험: `dist/Troemerei_ch1.jsx` + 본문 프롬프트(`docs/prompt/MAIN_PROMPT_v3.txt`) + 로어북(`docs/lore/CAST_v2.txt`, `CH1_LOREBOOK.txt`, `dist/MEMORY_LOREBOOK_ch1.txt`).
+UUMMAI 실기 시험: `dist/Troemerei_ch1.jsx` + 본문 프롬프트(`docs/prompt/MAIN_PROMPT_v3.txt`) + 로어북(`docs/story/CAST_v2.txt`, `CH1_LOREBOOK.txt`, `dist/MEMORY_LOREBOOK_ch1.txt`).
 재판만 빨리 보기: 화면 ≡ → 설정 → **디버그 체크** → 재판 단계 바로가기(11-29부터 재판 바로가기·관계/성향 ±·재판 「중단」·대사 분기 색은 디버그를 켰을 때만 보임).
 
 ## 6. 1장 사건 (확정 요약 — 상세는 CH1_DECISIONS·TIMELINE·TRIAL_CH1_K1)

@@ -2,7 +2,7 @@
 """1장 디버그 대화 데이터(2026-11-29). 디버그를 켜면 1:1 대화 화면 위 버튼으로 AI 호출 없이 흘려 본다.
 - 관계 인사: 인물별, 신뢰·애정 단계에 따라 바뀌는 인사(첫 번째로 맞는 변형). 설정의 관계 ± 버튼으로 단계를 바꿔 확인한다.
 - 시험 대사: 표정·자세·움직임 연출 확인용(전 인물 공통).
-※ 인사 대사는 전부 Claude 초안(임시) — 말투는 docs/lore/CAST_v2.txt·PARTNER_BRIEF.md 기준. 본편 대사가 아니다.
+※ 인사 대사는 전부 Claude 초안(임시) — 말투는 docs/story/CAST_v2.txt·partner/PARTNER_BRIEF.md 기준. 본편 대사가 아니다.
 """
 def G(base, bf, ah, ahf, th, thf, tl, tlf):
     return {'text': base, 'face': bf, 'alt': [

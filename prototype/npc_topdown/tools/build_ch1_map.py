@@ -44,7 +44,7 @@ if __name__ == '__main__':
                   'profile': prof, 'rel': {'trust': 50, 'affection': 50}, 'block': [[{'text': line, 'face': '기본'}]]})
         n.pop('alias', None); n['look'] = dict(n.get('look') or {}, g=0)
         w['npcs'].append(n)
-    # 여성 6명은 시험판 인물을 바탕으로 하므로, 성격·말투가 바뀐 인물의 수첩 소개와 길 막힘 대사를 여기서 덮어쓴다(docs/lore/CAST_v2.txt).
+    # 여성 6명은 시험판 인물을 바탕으로 하므로, 성격·말투가 바뀐 인물의 수첩 소개와 길 막힘 대사를 여기서 덮어쓴다(docs/story/CAST_v2.txt).
     def B(t, f='기본', **k): return dict({'text': t, 'face': f}, **k)
     WOMEN_FIX = {
         'mei': ('「프랑스 귀족 영애」 · 21 — 말끝이 「~데스와」', [

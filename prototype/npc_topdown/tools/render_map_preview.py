@@ -1,6 +1,6 @@
 """글자 지도 미리보기: maps/<장>/*.txt → 층별 PNG(방 이름·조사 지점·연결·숨은 공간·물때·시선 표시).
 
-사용: python3 tools/render_map_preview.py [장=ch1] [출력 폴더=../../docs/plan/maps]
+사용: python3 tools/render_map_preview.py [장=ch1] [출력 폴더=../../docs/art/maps]
 """
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -9,7 +9,7 @@ import textmap
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 CH = sys.argv[1] if len(sys.argv) > 1 else 'ch1'
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, '..', '..', 'docs', 'plan', 'maps')
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, '..', '..', 'docs', 'art', 'maps')
 os.makedirs(OUT, exist_ok=True)
 FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 FB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'

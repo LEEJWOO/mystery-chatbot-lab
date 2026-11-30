@@ -1,7 +1,7 @@
 # 글자 지도 (maps/)
 
 장마다 폴더 하나(`maps/ch1/`), 층마다 파일 하나. 파일 이름 앞 숫자 순서대로 위에서 아래로 쌓인다(층 사이 벽 2줄).
-고친 뒤: `python3 tools/build_ch1_map.py` → `src/world_ch1.json`, `python3 tools/render_map_preview.py` → `docs/plan/maps/*.png`(칸 미리보기),
+고친 뒤: `python3 tools/build_ch1_map.py` → `src/world_ch1.json`, `python3 tools/render_map_preview.py` → `docs/art/maps/*.png`(칸 미리보기),
 `TILESET_DIR=… python3 tools/bake_textmap.py ch1 out.png [미리보기 폴더]` → 타일 그림 지도(그림 바꾸기는 `maps/ch1/theme.txt`). 타일셋 원본은 저장소에 두지 않는다.
 오류(방 사각형 겹침·짝 없는 계단·모르는 글자 등)는 빌드할 때 줄 번호 대신 좌표로 알려 준다.
 
