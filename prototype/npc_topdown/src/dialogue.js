@@ -3,8 +3,8 @@
    색·속도·크기 같은 연출 기본값은 JSX가 가진다(AI가 매번 적지 않는다). */
 const TroemereiTalk = (() => {
   const LINE = /^([^:：*|()]{1,20})(?:\(([^()]{1,20})\))?\s*[:：]\s*(.+)$/s;
-  // 괄호 안: 표정과 움직임을 · , / 로 함께 쓸 수 있다. 예) 유리(놀람·흔들림):…  움직임: 흔들림·다가섬·번쩍·깨짐·가라앉음(슬픔·낙담, 12-01)
-  const FX = { '흔들림': 'shake', '흔들': 'shake', shake: 'shake', '다가섬': 'zoom', '다가': 'zoom', zoom: 'zoom', '번쩍': 'flash', flash: 'flash', '깨짐': 'crack', crack: 'crack', '가라앉음': 'sink', '가라앉': 'sink', '처짐': 'sink', sink: 'sink' };
+  // 괄호 안: 표정과 움직임을 · , / 로 함께 쓸 수 있다. 예) 유리(놀람·흔들림):…  움직임: 흔들림·다가섬·번쩍·깨짐·가라앉음(슬픔·낙담, 12-01)·부들부들(떨림, 12-01)
+  const FX = { '흔들림': 'shake', '흔들': 'shake', shake: 'shake', '다가섬': 'zoom', '다가': 'zoom', zoom: 'zoom', '번쩍': 'flash', flash: 'flash', '깨짐': 'crack', crack: 'crack', '가라앉음': 'sink', '가라앉': 'sink', '처짐': 'sink', sink: 'sink', '부들부들': 'tremble', '부들': 'tremble', '떨림': 'tremble', tremble: 'tremble' };
   // 자세 낱말(생각·지목·팔짱·기본자세)은 표정과 따로 뽑는다
   const POSE = { '생각': 'think', '고민': 'think', '추리': 'think', '지목': 'point', '가리킴': 'point', '삿대질': 'point', '팔짱': 'crossed', '기본자세': 'default', think: 'think', point: 'point', crossed: 'crossed' };
   function face(expr) { const t = String(expr || '').split(/[·,\/\s]+/).filter(Boolean); return { expression: t.filter(x => !FX[x] && !POSE[x]).join(' '), fx: (t.map(x => FX[x]).find(Boolean)) || '', pose: (t.map(x => POSE[x]).find(Boolean)) || '' }; }
