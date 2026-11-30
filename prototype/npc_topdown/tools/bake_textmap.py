@@ -239,7 +239,7 @@ for y in range(1, H):
 for y in range(H):
     if not inlevel(y): continue
     for x in range(W):
-        if not (TER[y][x] == '#' and y + 1 < H and walk(x, y + 1) and level_at(y + 1) == level_at(y)): continue
+        if not (TER[y][x] == '#' and y + 1 < H and (walk(x, y + 1) or TER[y + 1][x] == '*') and level_at(y + 1) == level_at(y)): continue   # 바로 아래가 가구 칸이어도 벽면엔 건다
         a = area_at(x, y + 1)
         if not a: continue
         outer = y - 3 < 0 or level_at(y - 3) != level_at(y)      # 벽 3줄 위가 층 밖 = 건물 바깥벽
