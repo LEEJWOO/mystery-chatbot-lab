@@ -108,7 +108,7 @@ function trThumb(id) {
   if (!P || !P.src) return { hair: n.hair || n.color || '#999' };
   const k = P.ed ? 24 / P.ed : 150 / P.w; // 눈 사이 24px 로 맞춘다
   const crop = { width: P.w * k, maxWidth: 'none', marginLeft: P.eye ? 75 - P.eye[0] * k : 75 - P.w * k / 2, marginBottom: P.eye ? 300 - (P.h - P.eye[1]) * k - 14 : 0 }, F = (P.faces || {})[P.def || '기본'];
-  return { src: P.src, crop, face: F ? { src: F.src, style: { position: 'absolute', left: '50%', bottom: 0, maxWidth: 'none', width: F.w * k, marginLeft: crop.marginLeft - 75 + F.x * k, marginBottom: crop.marginBottom + (P.h - F.y - F.h) * k } } : null };
+  return { src: P.src, crop, face: F ? { P, F, style: { position: 'absolute', left: '50%', bottom: 0, maxWidth: 'none', width: F.w * k, height: F.h * k, marginLeft: crop.marginLeft - 75 + F.x * k, marginBottom: crop.marginBottom + (P.h - F.y - F.h) * k } } : null };
 }
 // 레이어 방식 의상: 몸(P.src) 위에 얹는다. 인물별로 고른 옷(TR_WEAR) → 그림표의 wear → casual 순.
 // 방 이름으로 배경 찾기: 정확한 이름 → 끝 번호를 뗀 이름(객실 201 → 객실).

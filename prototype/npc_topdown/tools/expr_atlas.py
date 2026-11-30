@@ -36,7 +36,10 @@ for cid, c in t['chars'].items():
     A = Image.new('RGBA', (W, H), (0, 0, 0, 0)); src_n = 0
     for i, k in enumerate(keys):
         im = png_for(cid, k)
-        if im is None: im = Image.open(os.path.join(PUB, F[k]['src'])).convert('RGBA')
+        if im is None:
+            # 낱장 webp는 pub_layout.py가 정리하며 지운다 → 원본 조각 PNG(비공개 저장소)가 있어야 한다
+            if 'src' not in F[k]: sys.exit('%s %s: 원본 조각 PNG가 없다 — <비공개>/characters/%s/poses/default/faces/ 확인' % (cid, k, cid))
+            im = Image.open(os.path.join(PUB, F[k]['src'])).convert('RGBA')
         else: src_n += 1
         assert im.size == (tw, th), (cid, k, im.size)
         A.paste(im, ((i % cols) * (tw + PAD), (i // cols) * (th + PAD))); F[k]['i'] = i

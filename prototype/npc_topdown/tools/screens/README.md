@@ -10,8 +10,8 @@ cp <저장소>/prototype/npc_topdown/tools/screens/*.js /tmp/pt/
 ```
 시험 대상은 오프라인 시험본 HTML(그림이 data URI로 들어간 로컬 전용 파일):
 ```
-WORLD=ch1 OFFLINE_DIR=/tmp/pubcache LOCAL_EXTRA=<local_extra.json> node build.mjs
-# /tmp/pubcache = 공개 그림 브랜치 troemerei/prototype-v0.2 의 assets/pub/*.webp 복사본
+WORLD=ch1 OFFLINE_DIR=/tmp/wt/assets/pub LOCAL_EXTRA=<local_extra.json> node build.mjs
+# OFFLINE_DIR = 공개 그림 브랜치 troemerei/prototype-v0.2 작업 트리의 assets/pub (하위 폴더째)
 # local_extra.json = 비공개 저장소 local_only/ (안의 file 경로를 실제 위치로 고칠 것)
 ```
 

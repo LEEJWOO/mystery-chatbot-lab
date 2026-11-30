@@ -74,16 +74,22 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
       const cnt = await p.evaluate(() => { const m = [...document.querySelectorAll('.tr-mut')].map(e => /^(\d+)칸/.exec(e.textContent)).find(Boolean); return m ? +m[1] : -1; });
       const sub = await click('이 길이었다'), nx = await next(n, 4000);
       return { pass: cnt === path.length - 1 && sub && nx === n + 1, note: (path.length - 1) + '칸 그림(화면 ' + cnt + '칸) → ' + nx + '단계' }; },
-    async dream(ph, n) { let miss = 0;
+    async dream(ph, n) { let miss = 0; const thumbs = { who: 0, face: 0, broken: 0 };
       for (let ri = 0; ri < ph.rounds.length; ri++) { const R = ph.rounds[ri];
         for (let j = 0; j < R.ask.length; j++) { const [sd, f] = R.ask[j], v = R[sd][f];
           const lab = await p.evaluate((f, v) => f === 'who' || f === 'to' ? (v ? trNpc(v).name : '아무도 없음') : f === 'obj' ? (v ? (trItem(v) || {}).name || v : '없음') : v, f, v);
           if (ph.form === 'mix') { await p.evaluate(j => { const r = document.querySelectorAll('.tr-dr-ctl .tr-dr-row')[j]; if (r && !r.classList.contains('open')) r.querySelector('b').click(); }, j); await W(120);
             if (!(await clickIn('.tr-dsn-opts button', lab))) miss++; await W(120); }
           else miss++; } // 'sentence'·기본형은 1장에서 안 씀 — 쓰게 되면 여기에 조작을 더한다
+        // 작은 인물 그림(trThumb): 몸 위 얼굴은 표정 모음판에서 잘라 그린다(낱장 webp 없음, 11-30) — 얼굴 없음·깨진 그림 확인
+        const fc = await p.evaluate(() => { const w = [...document.querySelectorAll('.tr-dr-who')].filter(e => e.querySelector('img'));
+          return { who: w.length, face: w.filter(e => [...e.querySelectorAll('div')].some(d => /url\(/.test(d.style.backgroundImage) && d.offsetWidth > 4 && d.offsetHeight > 4)).length,
+            broken: [...document.querySelectorAll('.tr-dr img')].filter(i => i.complete && !i.naturalWidth).length }; });
+        thumbs.who += fc.who; thumbs.face += fc.face; thumbs.broken += fc.broken;
+        if (ri === 0) await p.screenshot({ path: '/tmp/pt/check_dream_thumb.png', clip: { x: 0, y: 0, width: 420, height: 640 } });
         if (!(await click('이 흐름으로 이어 붙인다'))) miss++; await W(900); }
-      const nx = await next(n, 4000);
-      return { pass: !miss && nx === n + 1, note: '조각 ' + ph.rounds.length + '개 정답' + (miss ? '(못 채움 ' + miss + ')' : '') + ' → ' + nx + '단계' }; },
+      const nx = await next(n, 4000), faceOk = thumbs.who > 0 && thumbs.face === thumbs.who && !thumbs.broken;
+      return { pass: !miss && nx === n + 1 && faceOk, note: '조각 ' + ph.rounds.length + '개 정답' + (miss ? '(못 채움 ' + miss + ')' : '') + ' · 인물 얼굴 ' + thumbs.face + '/' + thumbs.who + (thumbs.broken ? ' 깨진 그림 ' + thumbs.broken : '') + ' → ' + nx + '단계' }; },
     async crystal(ph, n) { let miss = 0;
       for (let i = 0; i < ph.slots.length; i++) { await p.evaluate(i => document.querySelectorAll('.tr-crys .tr-face')[i].click(), i); await W(200);
         if (!(await clickIn('.tr-fancard', ph.slots[i].answer))) miss++; await W(150); }

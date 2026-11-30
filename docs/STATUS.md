@@ -179,7 +179,7 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | 곳 | 내용 |
 |---|---|
 | GitHub `LEEJWOO/mystery-chatbot-lab` (공개) | 코드·문서. 작업 브랜치 **`troemerei/v2.0`** (마지막 기능 커밋 8b8f248 — 맵 2차) |
-| 같은 저장소 브랜치 `troemerei/prototype-v0.2` | **공개 그림 브랜치** — `assets/pub/<sha1 앞 12자>.webp`. JSX가 raw.githubusercontent.com 주소로 불러옴 |
+| 같은 저장소 브랜치 `troemerei/prototype-v0.2` | **공개 그림 브랜치** — `assets/pub/<종류>/<sha1 앞 12자>.webp`(5절 구조). JSX가 raw.githubusercontent.com 주소로 불러옴 |
 | GitHub `LEEJWOO/troemerei-private` (비공개) | 아래 표 |
 | `prototype/npc_topdown/` | **작업본.** 아래 표 |
 | `docs/story/` | 이야기·결정: [STORY.md](story/STORY.md)(정본), [CAST_v2.txt](story/CAST_v2.txt)(인물 로어북), [CH1_DECISIONS.md](story/CH1_DECISIONS.md), [CH1_TIMELINE_v2.md](story/CH1_TIMELINE_v2.md), [TRIAL_CH1_K1.md](story/TRIAL_CH1_K1.md)(단축 재판 기획 포함), TRICK_NOTES·MAIN_PLAN_v1·v2·TRIAL_CH1_DRAFTS·PERSONALITY_REFS(작가용) |
@@ -230,11 +230,12 @@ node build.mjs                          # 체험판 dist/Troemerei.jsx
 ```
 **오프라인 시험본(로컬 전용, 화면 확인용)**
 ```
-mkdir -p /tmp/pubcache && cp /tmp/wt/assets/pub/*.webp /tmp/pubcache/
+# OFFLINE_DIR = 그림 브랜치 작업 트리의 assets/pub(하위 폴더째, 복사 불필요). PC는 0-PC 4번 경로
 # local_extra.json은 비공개 저장소 local_only/에서 복사하고 안의 "file" 경로를 실제 위치로 고친다
-WORLD=ch1 OFFLINE_DIR=/tmp/pubcache LOCAL_EXTRA=<local_extra.json> node build.mjs
+WORLD=ch1 OFFLINE_DIR=/tmp/wt/assets/pub LOCAL_EXTRA=<local_extra.json> node build.mjs
 ```
-**그림 올리기**: webp로 저장 → 이름 = sha1 앞 12자 → `/tmp/wt/assets/pub/`에 넣고 커밋 → `git push -q origin HEAD:refs/heads/troemerei/prototype-v0.2` → `assets.web.json` 주소 교체.
+**그림 브랜치 구조(2026-11-30)**: `assets/pub/` 아래 `chars/<id>/`(몸·표정 모음판) · `sd/` · `bg/` · `items/` · `sprites/` · `avatar/`(플레이어 도트 층·파츠) · `maps/`(지도·덮개). 파일 이름은 sha1 앞 12자 그대로, 주소표에는 `chars/clara/xxxx.webp`처럼 하위 폴더째 적힌다. 표정 낱장 webp는 두지 않는다(화면은 모음판만 씀, 무손실 원본 조각은 비공개 저장소). 옛 그림 684개는 11-30 삭제 — 직전 커밋 `edbf689`에서 되살릴 수 있다.
+**그림 올리기**: 가공 도구가 webp를 `assets/pub/` 맨 위에 평평하게 쓰고 `src/assets.web.json`을 고친다 → **`python3 -I tools/pub_layout.py <그림 브랜치>/assets/pub --prune`**(주소표 기준으로 하위 폴더에 옮기고 주소 고침, 모음판 있는 자세의 낱장 주소 뺌, 주소표에 없는 그림 삭제) → 그림 브랜치 커밋 → `git push -q origin HEAD:refs/heads/troemerei/prototype-v0.2` → 공개 저장소 빌드·커밋.
 **맵 다시 굽기**: `TILESET_DIR=<타일셋 폴더> python3 tools/bake_textmap.py ch1 /tmp/map_ch1.png /tmp/mapprev` → 위와 같이 올리고 `mapCh1.src` 교체.
 **화면 점검(커밋 전 필수)**: 오프라인 시험본을 만든 뒤 `node tools/screens/check.js dist/Troemerei_ch1_Offline.html src/world_ch1.json`(puppeteer-core는 /tmp/pt에 설치, 자세한 준비는 `tools/screens/README.md`). 화면 확인: 같은 README. puppeteer-core는 임시 폴더에 설치(저장소 안 `npm i -D`는 자동 승인에서 막혔던 적 있음). 크롬 `/usr/bin/google-chrome`.
 
