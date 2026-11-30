@@ -532,8 +532,9 @@ test('1장 기본 루트 일정: 시간표 v2.1 순서대로 흘러가고, 20:10
   assert.equal(calls, 3, '지목 공지 3번'); assert.ok(t.flags[G.forceFlag], '강제 집행');
   assert.ok(t.trial && w.trials[t.trial.i].code === 'K1' && t.trial.hp === (K1.hp || 5) - 1, '강제로 모셔 간 뒤 K1 개정, 체력 −1');
   // 관계가 바뀌면 마중 오는 사람도 바뀐다
+  // 12-01 맵 확대로 지하 재판장 → 전망 바위가 멀어져 마중 도착이 약 11분 — 기준: 세 번째 지목 공지(15분) 전에 온다
   let u = E.clone(sv); E.relAdd(w, u, 'seoha', { trust: 40, affection: 40 }); let who = null;
-  for (let k = 0; k < 60 && !who; k++) { u = E.advance(w, u, 10); if (u.block && u.block.kind === 'fetch') who = u.block.npc; }
+  for (let k = 0; k < 90 && !who; k++) { u = E.advance(w, u, 10); if (u.block && u.block.kind === 'fetch') who = u.block.npc; }
   assert.equal(who, 'seoha', '서하와 친하면 서하가 마중');
   // 스스로 재판장에 들어가면 바로 개정(체력 그대로)
   let v = E.clone(sv); const ct = w.map.areas.find(a => a.name === '재판장'); v.player.x = ct.x0 + 2; v.player.y = ct.y0 + 2; v = E.advance(w, v, 5);
@@ -606,9 +607,11 @@ test('재판장 문: 공지 전에는 막히고 1·2회 경고, 3회째 게임 �
   let o = E.createWorld(w); o.player.x = gx - 1; o.player.y = gy; o.flags.court_open = true;
   o = E.dispatch(w, o, { type: 'MOVE_ONE', dx: 1, dy: 0 }); o = E.advance(w, o, 10); assert.deepEqual([o.player.x, o.player.y], [gx, gy], '열리면 지나감');
 });
-test('도구가 만드는 문서가 최신: 표정 연결표(EXPRESSION_TABLE.md)', () => {
-  const r = require('child_process').spawnSync('python3', [require('path').join(__dirname, '../tools/expr_table.py'), '--check'], { encoding: 'utf8' });
-  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+test('도구가 만드는 문서가 최신: 표정 연결표(EXPRESSION_TABLE.md)·타일 사용 목록(TILE_USAGE.md)', () => {
+  for (const tool of ['expr_table.py', 'tile_usage.py']) {   // 12-01 타일 사용 목록 추가 — theme.txt를 바꾸고 문서를 안 고치면 실패
+    const r = require('child_process').spawnSync('python3', [require('path').join(__dirname, '../tools/' + tool), '--check'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, tool + ': ' + (r.stdout || '') + (r.stderr || ''));
+  }
 });
 for (const [name, fn] of tests) { try { fn(); pass++; console.log('✓', name); } catch (e) { console.log('✗', name, '\n  ', e.message); } }
 console.log(`${pass}/${tests.length} 통과`);

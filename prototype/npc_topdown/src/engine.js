@@ -23,7 +23,7 @@ const TroemereiNPC = (() => {
   const walkable = (w,x,y,s) => { if(!inBounds(w,x,y))return false; if(guarded(w,x,y,s))return false; if(tideShut(w,x,y,s))return false; if(w.map.rows[y][x]!=='#')return true; const q=s&&secretAt(w,x,y); return !!(q&&s.flags&&s.flags[q.flag]); };
   // 계단 등 연결 칸: map.links [{a:[x,y], b:[x,y], name}]. 한 칸에서 다른 칸으로 한 걸음에 이어진다(층 사이 이동).
   // off: 그 플래그가 켜지면 끊김(예: 사다리를 걷음) · on: 그 플래그가 켜져야 이어짐. 상태를 안 넘기면 늘 이어진 것으로 본다.
-  const linkOf = (w,x,y,s) => { for(const L of w.map.links||[]){ if(s&&s.flags&&((L.off&&s.flags[L.off])||(L.on&&!s.flags[L.on])))continue; if(L.a[0]===x&&L.a[1]===y)return {x:L.b[0],y:L.b[1],L}; if(L.b[0]===x&&L.b[1]===y)return {x:L.a[0],y:L.a[1],L}; } return null; };
+  const linkOf = (w,x,y,s) => { for(const L of w.map.links||[]){ if(s&&s.flags&&((L.off&&s.flags[L.off])||(L.on&&!s.flags[L.on])))continue; if(L.a[0]===x&&L.a[1]===y){const o=L.bOut||L.b;return {x:o[0],y:o[1],L};} if(L.b[0]===x&&L.b[1]===y){const o=L.aOut||L.a;return {x:o[0],y:o[1],L};} } return null; }; // aOut·bOut: 넓은 계단의 도착 칸(계단 바로 앞, 12-01)
   const linked = (w,p,q) => { const o=linkOf(w,p.x,p.y); return !!o&&o.x===q.x&&o.y===q.y; };
   const node = (s,id) => s.npcs.find(n=>n.id===id);
   const landmark = (w,id) => w.map.landmarks.find(x=>x.id===id);

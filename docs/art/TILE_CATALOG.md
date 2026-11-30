@@ -1,6 +1,8 @@
 # 타일셋 목록 (2026-12-01)
 
-타일셋 원본은 비공개 저장소 `troemerei-private/tilesets/parts/`(152장, 48px 칸). 여기는 **무엇이 어디 있나**만 적는다 — 다음부터는 그림을 다시 보지 않고 이 목록으로 고른다.
+타일셋 원본은 비공개 저장소 `troemerei-private/tilesets/parts/`(152장 + 직접 가공 1장, 48px 칸). 여기는 **무엇이 어디 있나**만 적는다 — 다음부터는 그림을 다시 보지 않고 이 목록으로 고른다.
+**실제로 1장 지도에 쓰이는 시트·조각은 [TILE_USAGE.md](TILE_USAGE.md)**(theme.txt에서 자동 생성, npm test가 최신인지 검사). 쓰는 조각 미리보기: 비공개 `tilesets/USED_PIECES.png`.
+직접 가공한 시트: `Troemerei_custom_A5`(0,0 = Ilmare_Inside_A2 2,0 나무 바닥을 짙게 — 라운지 바).
 좌표는 `x,y` = 48px 칸 단위(시트 왼쪽 위 0,0). theme.txt 쓰는 법은 `prototype/npc_topdown/maps/ch1/theme.txt` 맨 위.
 시트 종류: **A2** 바닥(자동 타일, 2×3칸 블록 — `in 시트 x y`로 속칸), **A4** 벽(윗면+벽면), **A5** 바닥·벽 낱칸(`tile`), **B~E** 가구·물건(`tile 시트 x y w h`).
 

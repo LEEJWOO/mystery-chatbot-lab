@@ -16,11 +16,12 @@
   막힌 칸: # ~ % ^ | = * (그리고 secret 표시). ~ % |는 시야를 막지 않는다(물 건너·절벽 아래가 보임).
 표시 종류(@marks 한 줄)
   x id 이름 아이콘                      조사 지점(그 칸은 걸을 수 있음). 가까운 * % 덩어리가 몸체가 된다
-  x link 이름 [off=플래그] [on=플래그]   연결 칸. 같은 이름의 표시 두 개가 서로 이어진다(계단·정문·사다리)
+  x link 이름 [off=플래그] [on=플래그]   연결 칸. 같은 이름의 표시 두 개가 서로 이어진다(계단·정문·사다리). 넓은 계단은 두 층에 같은 개수로 두면 순서대로 짝지어진다(12-01)
   x secret id flag=플래그 | 문장        숨은 공간 벽. 방 쪽 칸에서 그 벽으로 한 번 더 걸으면 열림. 반대편 칸이 틈
   x guard id open=… warn=a,b over=… who=… area=… | 대사1 | 대사2 | 대사3   막는 칸(같은 글자 칸 모두)
   1 prop 이름                           장식 가구(막힌 칸). 이어진 덩어리마다 그림 하나(theme.txt의 object 이름)
   9 seat 이름                           앉는 자리(의자 등): 그림은 가구처럼, 칸은 걸을 수 있다. 엔진은 그 방에 머물 때 이 칸을 먼저 준다(12-01)
+  p deco 이름                           걸을 수 있는 장식(계단 그림 등): 그림은 가구처럼, 칸은 걸을 수 있다. 머무는 자리로는 주지 않는다(12-01)
 """
 import os, re, glob
 
@@ -60,7 +61,7 @@ def parse_level(path):
             ch, rest = line[0], line[2:]
             body, *texts = [p.strip() for p in rest.split('|')]
             kind, _, tail = body.partition(' ')
-            if kind in ('prop', 'seat'):
+            if kind in ('prop', 'seat', 'deco'):
                 L['marks'][ch] = {'kind': kind, 'name': tail.strip()}
             elif kind in ('link', 'secret', 'guard'):
                 kv = _kv(tail); first = re.split(r'\s+\w+=', ' ' + tail)[0].strip()
@@ -91,6 +92,19 @@ def build(folder, gap=2):
                 if c.isupper() and c not in ('=',):
                     if c not in L['rooms']: errs.append('%s (%d,%d): 방 글자 %s가 @rooms에 없음' % (L['file'], xx, yy, c)); continue
                     b = box.setdefault(c, [xx, yy, xx, yy]); b[0] = min(b[0], xx); b[1] = min(b[1], yy); b[2] = max(b[2], xx); b[3] = max(b[3], yy)
+        # 계단(12-01): 방 글자 칸과 이어진 계단 그림 칸(deco)·그에 붙은 연결 칸(link)도 그 방에 넣는다 — 방 가장자리 계단 위에서도 장소가 정해지게
+        mk = lambda c: L['marks'].get(c, {}).get('kind')
+        stair = {(xx, yy) for yy, r in enumerate(G) for xx, c in enumerate(r) if mk(c) == 'deco'}
+        stair |= {(xx, yy) for yy, r in enumerate(G) for xx, c in enumerate(r) if mk(c) == 'link' and any((xx + dx, yy + dy) in stair for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+        for c in list(box):
+            seen = {(xx, yy) for yy, r in enumerate(G) for xx, ch in enumerate(r) if ch == c}; st = [p for p in seen]
+            while st:
+                px, py = st.pop()
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    q = (px + dx, py + dy)
+                    if q in stair and q not in seen: seen.add(q); st.append(q)
+            ex = [p for p in seen if p in stair]
+            if ex: b = box[c]; b[0] = min([b[0]] + [p[0] for p in ex]); b[1] = min([b[1]] + [p[1] for p in ex]); b[2] = max([b[2]] + [p[0] for p in ex]); b[3] = max([b[3]] + [p[1] for p in ex])
         idx0 = len(areas)
         for c, (x0, y0, x1, y1) in box.items():
             for yy in range(y0, y1 + 1):
@@ -141,7 +155,7 @@ def build(folder, gap=2):
                 landmarks.append({'id': M['id'], 'name': M['name'], 'x': xx, 'y': y + yy, 'icon': M['icon'], 'hit': [[bx, y + by] for bx, by in bodies.get(c, [])]})
                 if M.get('read'): landmarks[-1]['read'] = M['read']
             elif M['kind'] == 'link':
-                for xx, yy in ps: ends.setdefault(M['name'], []).append(((xx, y + yy), M['kv']))
+                for xx, yy in sorted(ps): ends.setdefault(M['name'], []).append(((xx, y + yy), M['kv'], L['name']))
             elif M['kind'] == 'secret':
                 (xx, yy), = ps[:1]; frm = nook = None
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -155,7 +169,7 @@ def build(folder, gap=2):
                                'warn': [s for s in kv.get('warn', '').split(',') if s], 'over': kv.get('over', M['name'] + '_over'), 'who': kv.get('who', ''), 'lines': M['texts']})
         for c, ps in pos.items():
             M = L['marks'].get(c)
-            if not M or M['kind'] not in ('prop', 'seat'): continue
+            if not M or M['kind'] not in ('prop', 'seat', 'deco'): continue
             left = set(ps)
             while left:
                 st = [left.pop()]; comp = []
@@ -164,7 +178,7 @@ def build(folder, gap=2):
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                         q = (p[0] + dx, p[1] + dy)
                         if q in left: left.remove(q); st.append(q)
-                props.append({'name': M['name'], 'cells': comp, **({'seat': True} if M['kind'] == 'seat' else {})})
+                props.append({'name': M['name'], 'cells': comp, **({'seat': True} if M['kind'] == 'seat' else {}), **({'deco': True} if M['kind'] == 'deco' else {})})
         for a, b, d in L['sights']:
             if a in pos and b in pos: sights.append({'a': [pos[a][0][0], y + pos[a][0][1]], 'b': [pos[b][0][0], y + pos[b][0][1]], 'text': d, 'level': L['name']})
             else: errs.append('%s: @sight %s %s — 표시를 찾을 수 없음' % (L['file'], a, b))
@@ -179,12 +193,23 @@ def build(folder, gap=2):
             y += gap
     links = []
     for name, es in ends.items():
-        if len(es) != 2: errs.append('연결 %s: 끝이 %d개(두 개여야 함)' % (name, len(es))); continue
-        L_ = {'a': list(es[0][0]), 'b': list(es[1][0]), 'name': name}
-        kv = {**es[0][1], **es[1][1]}
-        if kv.get('off'): L_['off'] = kv['off']
-        if kv.get('on'): L_['on'] = kv['on']
-        links.append(L_)
+        # 끝 두 개 = 연결 하나. 넓은 계단(12-01): 두 층에 같은 개수(N칸씩)면 층마다 왼쪽→오른쪽·위→아래 순서로 짝지어 연결 N개
+        lv = sorted({e[2] for e in es})
+        if len(es) == 2: pairs = [(es[0], es[1])]
+        elif len(lv) == 2 and len([e for e in es if e[2] == lv[0]]) == len([e for e in es if e[2] == lv[1]]):
+            A_ = [e for e in es if e[2] == lv[0]]; B_ = [e for e in es if e[2] == lv[1]]; pairs = list(zip(A_, B_))
+        else: errs.append('연결 %s: 끝이 %d개(두 개, 또는 두 층에 같은 개수여야 함)' % (name, len(es))); continue
+        deco = {tuple(c) for p in props if p.get('deco') for c in p['cells']}
+        out = lambda q: next(([q[0] + dx, q[1] + dy] for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)) if (q[0] + dx, q[1] + dy) in deco), None)
+        for ea, eb in pairs:
+            L_ = {'a': list(ea[0]), 'b': list(eb[0]), 'name': name}
+            # 넓은 계단(12-01): 도착은 계단 칸(link)이 아니라 바로 앞 계단 그림 칸(deco) — 도착 뒤 옆으로 디뎌도 다시 이동하지 않게
+            if out(ea[0]): L_['aOut'] = out(ea[0])
+            if out(eb[0]): L_['bOut'] = out(eb[0])
+            kv = {**ea[1], **eb[1]}
+            if kv.get('off'): L_['off'] = kv['off']
+            if kv.get('on'): L_['on'] = kv['on']
+            links.append(L_)
     tide_cells = [[x, yy] for i in tide_rooms for yy in range(areas[i]['y0'], areas[i]['y1'] + 1) for x in range(areas[i]['x0'], areas[i]['x1'] + 1) if rows[yy][x] != '#']
     for L_ in links:
         for p in (L_['a'], L_['b']):
