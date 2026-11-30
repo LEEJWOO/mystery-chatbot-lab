@@ -18,8 +18,8 @@
 
 ## 저장소 상태와 참고 자료
 
-- `assets/`: 이미지 레이어 합성 시험용 자산.
-- `.github/workflows/`: 과거 웹/Worker 배포 시험 자동화. 실제 환경에서 재검증 필요.
+- 그림 배포본은 이 브랜치가 아니라 공개 그림 브랜치 `troemerei/prototype-v0.2`의 `assets/pub/`에 있다.
+- `.github/workflows/pages.yml` + `index.html`: main에 올리면 GitHub Pages 소개 페이지를 배포한다.
 - `prototype/npc_topdown/`: **현재 작업본.** 시험판 v1.0(TRM1). 변경 내역은 그 폴더의 README.
 - `docs/STATUS.md`: 현재 상태·확정 사항·남은 작업량(여기부터 읽는다). `docs/systems/`: 일정·성향·재판·무대 시간 설계.
 - `docs/story/STORY.md`: 스토리 정본. `docs/story/`: 인물·장별 결정·시간표. `docs/art/`: 그림 요청·프롬프트. `docs/archive/`: 옛 초안(정본 아님).
