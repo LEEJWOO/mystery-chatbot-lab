@@ -70,7 +70,7 @@ def spec(s):
         else: im.alpha_composite(p, (0, im.height - p.height))
     return {'im': im, **opts}
 
-TH = {'floor': {}, 'terrain': {}, 'wall': {}, 'object': {}, 'link': {}, 'guard': {}, 'overlay': {}, 'misc': {}, 'rug': {}, 'wallart': {}, 'ground': {}, 'patch': {}, 'dots': {}, 'walltop': {}}
+TH = {'floor': {}, 'terrain': {}, 'wall': {}, 'object': {}, 'link': {}, 'guard': {}, 'overlay': {}, 'misc': {}, 'rug': {}, 'wallart': {}, 'ground': {}, 'patch': {}, 'dots': {}, 'walltop': {}, 'wallin': {}}
 for line in open(os.path.join(ROOT, 'maps', CH, 'theme.txt'), encoding='utf-8'):
     line = line.strip()
     if not line or line.startswith('#') or '=' not in line: continue
@@ -79,12 +79,15 @@ for line in open(os.path.join(ROOT, 'maps', CH, 'theme.txt'), encoding='utf-8'):
     elif rest.startswith('= '): name, right = '', rest[2:]        # building_face = …
     else: i = rest.find(' = ', 1); name, right = rest[:i], rest[i + 3:]
     v = spec(right)
+    if kind == 'wall' and v and right.strip().startswith('face '):   # 벽면 2줄(12-01): A4 벽 블록(2×2칸)의 위 절반·아래 절반을 따로
+        t_ = right.split(); S_ = sheet(t_[1]); bx_, by_ = int(t_[2]), int(t_[3])
+        v['up'] = S_.crop((bx_ * T + 24, by_ * T, bx_ * T + 72, by_ * T + 48)); v['lo'] = S_.crop((bx_ * T + 24, by_ * T + 48, bx_ * T + 72, by_ * T + 96))
     if kind == 'rug':
         t = name.split(); TH['rug'][' '.join(t[:-4])] = TH['rug'].get(' '.join(t[:-4]), []) + [(tuple(int(q) for q in t[-4:]), v)]
     elif kind in ('patch', 'dots'):     # patch 방이름 밀도 크기 씨앗 = auto … / dots 방이름 밀도 씨앗 = tile …
         t = name.split(); n = 3 if kind == 'patch' else 2; TH[kind].setdefault(' '.join(t[:-n]), []).append((tuple(float(q) for q in t[-n:]), v))
-    elif kind == 'wallart':
-        t = name.split(); TH['wallart'][' '.join(t[:-1])] = (int(t[-1]), v)    # wallart 방이름 간격 = 조각
+    elif kind in ('wallart', 'wallin'):   # wallart 방이름 간격 = 조각 (바깥벽 — 창문), wallin = 안쪽 벽(복도 쪽 — 그림). wallin이 없으면 wallart를 안쪽 벽에도
+        t = name.split(); TH[kind][' '.join(t[:-1])] = (int(t[-1]), v)
     elif kind in TH and name: TH[kind][name.strip()] = v
     else: TH['misc'][kind] = v
 
@@ -211,12 +214,18 @@ for y in range(H):
                 put(TH['misc']['building_face']['im'], x, y)
                 if x % 3 == 1 and TH['misc'].get('building_window'): put(TH['misc']['building_window']['im'], x, y)   # building_window = none 이면 창 없음(12-01)
         elif t == '#' or (x, y) in secret:
-            below = y + 1 < H and (walk(x, y + 1) or TER[y + 1][x] == '*') and level_at(y + 1) == lv
-            if below: rb = (near_area(x, y + 1) or {}).get('name'); put((TH['wall'].get(rb) or TH['wall'].get(lv) or TH['wall']['*'])['im'], x, y)
+            # 가로벽(12-01): 바닥 바로 위 = 벽면 아래 절반, 그 위 = 벽면 위 절반, 나머지 = 천장(검은 심지·윗면). 벽면 2줄이라 창문·높이가 보인다.
+            flo = lambda xx, yy: 0 <= yy < H and (walk(xx, yy) or TER[yy][xx] == '*') and level_at(yy) == lv
+            iswall = lambda xx, yy: 0 <= yy < H and (TER[yy][xx] == '#' or (xx, yy) in secret)
+            wspec = lambda yy: (lambda rb: TH['wall'].get(rb) or TH['wall'].get(lv) or TH['wall']['*'])((near_area(x, yy) or {}).get('name'))
+            below = flo(x, y + 1); upper = not below and iswall(x, y + 1) and flo(x, y + 2) and 'up' in wspec(y + 2)
+            if below: v_ = wspec(y + 1); put(v_.get('lo', v_['im']), x, y)
+            elif upper: put(wspec(y + 2)['up'], x, y)
             else:
                 wt = TH['walltop'].get(lv) or TH['misc'].get('wall_top')
                 if wt and 'auto' in wt:
-                    istop = lambda xx, yy: not (0 <= xx < W and 0 <= yy < H) or level_at(yy) != lv or (TER[yy][xx] == '#' and not (yy + 1 < H and (walk(xx, yy + 1) or TER[yy + 1][xx] == '*') and level_at(yy + 1) == lv))
+                    isface = lambda xx, yy: flo(xx, yy + 1) or (iswall(xx, yy + 1) and flo(xx, yy + 2))
+                    istop = lambda xx, yy: not (0 <= xx < W and 0 <= yy < H) or level_at(yy) != lv or (TER[yy][xx] == '#' and not isface(xx, yy))
                     put(TH['misc']['wall_fill']['im'], x, y) if TH['misc'].get('wall_fill') else None
                     put(autotile(*wt['auto'], lambda dx, dy: istop(x + dx, y + dy)), x, y)
                 else: put(wt['im'], x, y)
@@ -232,10 +241,15 @@ for y in range(H):
     for x in range(W):
         if not (TER[y][x] == '#' and y + 1 < H and walk(x, y + 1) and level_at(y + 1) == level_at(y)): continue
         a = area_at(x, y + 1)
-        if not a or a['name'] not in TH['wallart'] and a['name'].rstrip('0123456789 ') not in TH['wallart']: continue
-        step, v = TH['wallart'].get(a['name']) or TH['wallart'][a['name'].rstrip('0123456789 ')]
+        if not a: continue
+        outer = y - 3 < 0 or level_at(y - 3) != level_at(y)      # 벽 3줄 위가 층 밖 = 건물 바깥벽
+        pick = lambda tb: tb.get(a['name']) or tb.get(a['name'].rstrip('0123456789 '))
+        art = pick(TH['wallart']) if outer else (pick(TH['wallin']) or pick(TH['wallart']))
+        if not art: continue
+        step, v = art
         if (x - a['x0']) % step != step // 2 or any(walk(x + d, y) for d in (-1, 1)) or any(TER[y][x + d] != '#' for d in (-1, 1)): continue
-        put(v['im'], x, y + 1 - v['im'].height / T)
+        two = y > 0 and TER[y - 1][x] == '#' and level_at(y - 1) == level_at(y)   # 벽면 2줄이면 두 줄 가운데에
+        put(v['im'], x - (v['im'].width / T - 1) / 2, (y - 1 + (2 - v['im'].height / T) / 2) if two else (y + 1 - v['im'].height / T))
 # 정문: 건물 아랫줄 가운데 문
 for L_ in MAP['links']:
     if L_['name'] == '정문':

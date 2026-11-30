@@ -2,6 +2,8 @@
 @level 2층
 @grid
 #######################################################
+#######################################################
+#######################################################
 #11BBB2#11DDD2#11FFF2#11HHH2#11JJJ2#11LLL2#44NNNN**N###
 #11BBBB#11DDDD#11FFFF#11HHHH#11JJJJ#11LLLL#NNNNNNaNN###
 #BBBBBB#DDDDDD#FFFFFF#HHHHHH#JJJJJJ#LLLLLL#NNNNNNNNN###
@@ -11,10 +13,12 @@
 #BBBBBB#DDDDDD#FFFFFF#HHHHHH#JJJJJJ#LLLLLL#NNNNNNNNN###
 #####+####+######+######+######+######+########+#######
 #####+####+######+######+######+######+########+#######
+#####+####+######+######+######+######+########+#######
 #AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA#
 #qqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAb#
 #qqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA#
 #uuuAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA#
+#####+####+######+######+######+######+########+#######
 #####+####+######+######+######+######+########+#######
 #####+####+######+######+######+######+########+#######
 #CCCCCC#EEEEEE#GGGGGG#IIIIII#KKKKKK#MMMMMM#OOOOOOOOOO5#

@@ -2,6 +2,8 @@
 @level 1층
 @grid
 #######################################################
+#######################################################
+#######################################################
 #A1A1A1AA#B44BBBBB#5CuuuCCCCCCCCCCC#DDDD*******DDDDDDD#
 #AAAAAAAA#BBBBBBBB#CCpppCCCCCCCCCCC#DDDDDDDgDDDDDDDDDD#
 #AAAAAAAA#BBBBBBBB#CCpppCCCCCCCCCCC#DDDDDDDDDDDDDDDDDD#
@@ -12,10 +14,12 @@
 #AAAAAAAA#BBBBBBBB#CCCCCCCCCCqqqCCC#DDDDDDDDDDDDDDDDDD#
 #AAAAAAAA#BBBBBBBB#5CCCCCCCCCtttCC5#DDDDDDDDDDDDDDDDDD#
 ####+####################++++###############++#########
+####+####################++++###############++#########
 ####+########*###########++++###############++#########
 #5EEEEEEEEEEEaEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE#
 #EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE#
 #EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE5#
+#######++################++++###############++#########
 #######++################++++###############++#########
 #######++################++++###############++#########
 #5FFFFFFFFFFFFFFF#5G***GGGGGGGGGGGG5#5HHHHHHHHHHHHHHH5#

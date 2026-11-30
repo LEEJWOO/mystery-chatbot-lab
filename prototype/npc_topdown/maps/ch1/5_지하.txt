@@ -2,6 +2,8 @@
 @level 지하
 @grid
 #######################################################
+#######################################################
+#######################################################
 #####11AAAAA22A#BBBBBBBBBBBB55BB#C********CCCCCCCCCCxn#
 #####11AAAAAAAA#BBBBB***BBBBBBBB#CCCCCCCCCCCCCCCCCCC###
 #####AAAAAAAAAA#BBBBBBaBBBBBBBBB#CCCCbCCCCCCCCCCCCCC###
@@ -11,9 +13,11 @@
 #ppp#AAAAAAAAAA#BBBBBBBBBBBBBBBB#CCCCCCCCCCCCCCCCCCC###
 #SSS#####+#############++#################+############
 #SSS#####+#############++#################+############
+#SSS#####+#############++#################+############
 #DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD#
 #DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD#
 #DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD#
+##############++#######################################
 ##############++#######################################
 ##############++#######################################
 #EEEEEEEEEEEEEEEEEEEEEEEEEEEEEE##FFFFFFFFFFFFFFFFFF####

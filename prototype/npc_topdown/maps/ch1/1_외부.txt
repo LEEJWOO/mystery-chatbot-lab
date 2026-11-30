@@ -14,10 +14,10 @@
 ~GGGGGfGGGG7==================7PPPPPpPPPPPP~~~~~
 ~GGGGGGGGGG7==================7PPPPPPPPPPPP~~~~~
 ~GGGGGGGGGG7==================7PPPPPPPPPPPP~~~~~
-~G1GGGGGGGGYYYYvYYYeYYYYYYYYYYYYYYYYY#LL**L~~~~~
-~GGGGGGGG1GYYYYYYYYYYYYYYYYYYYYYYYYYY#LLkLL~~~~~
-~GGGGGGGGGGYY4YYYYYYYYYYYYYY4YYYYYYYY#LLLLL~~~~~
-~1GGGGGGGGGYYYYYYYYYYYYYYYYYYYYYYYYYY######~~~~~
+~G1GGGGGGGGYYYYvYYYeYYYYYYYYYYYYYYYYY#LL**LLLL#~
+~GGGGGGGG1GYYYYYYYYYYYYYYYYYYYYYYYYYY#LLkLLLLL#~
+~GGGGGGGGGGYY4YYYYYYYYYYYYYY4YYYYYYYY#LLLLLLLL#~
+~1GGGGGGGGGYYYYYYYYYYYYYYYYYYYYYYYYYY##########~
 ~BBBBBBBBBBBBBBBBBBSSSSS6SSSSSSSS**SSSSSSS~~~~~~
 ~BBB1BBBBBBBBBBBBBBSSSSSSSSSSSSSSbSSSSSSSS~~~~~~
 ~BBBBBBBBBBBBBB1BBBSSSSSSSSSS6SSSSSSSSSSSS~~~~~~
@@ -29,13 +29,13 @@
 ~~~~BBBBBBBBBBBBB~~^^^RRRRRRRR5^^^^^^VVVVoVVVV^~
 ~~~~BBBBBBBBBBBBB~~^^^RRRRRRRRR^^^^^^VVVVVVVVV^~
 ~~~~BBBBBBBBBBBBB~~^^^RRRRRRRRR^^^^^^VVVVVVVVV^~
-~~~~~~~~~~DDD~~~~~~~~~~RRRRRRRRRRRRR^V^^^VVVVV^~
-~~~~~~~~~~DDD~~~~~~~~~~~RRRRRRRRRRrR^VVxVVVlhV~~
-~~~~~~~~~~DDD~~~~~~~~~~^^^^^^^RRRRRR^^^|^^^^^^~~
-~~~~~~~~~~DDD~~~~~~~~~~~~~~~~~~TTTTT^^TTTTwlTTT~
-~~~~~~~~~~DDD~~~~~~~~~~~~~~~~~~~TTTTTTTcTTTTTT~~
-~~~~~~~~~~DDD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~DqD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~DDDDD~~~~~~~~~RRRRRRRRRRRRR^V^^^VVVVV^~
+~~~~~~~~~DDDDD~~~~~~~~~~RRRRRRRRRRrR^VVxVVVlhV~~
+~~~~~~~~~DDDDD~~~~~~~~~^^^^^^^RRRRRR^^^|^^^^^^~~
+~~~~~~~~~DDDDD~~~~~~~~~~~~~~~~~TTTTT^^TTTTwlTTT~
+~~~~~~~~~DDDDD~~~~~~~~~~~~~~~~~~TTTTTTTcTTTTTT~~
+~~~~~~~~~DDDDD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~DDqDD~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 @rooms
 G 정원 #2d3a30

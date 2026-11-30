@@ -687,3 +687,9 @@
 /* 입 모션(12-01): 말하는 동안 두 입을 불규칙하게 번갈아(열림 26% · 닫힘 18% · 열림 18% · 닫힘 38%) */
 .tr-mouth{animation:trMouth .72s steps(1,end) infinite}
 @keyframes trMouth{0%{opacity:1}26%{opacity:0}44%{opacity:1}62%{opacity:0}100%{opacity:0}}
+/* 논스톱 증언 연출(12-01): 증언 중 숨쉬듯 조금씩(바깥) + 줄마다 움직임(안쪽, 줄이 바뀌면 다시) · 부들부들(tremble)은 대화·재판 공통 */
+.tr-actor.ns{animation:trbreathe 3.4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes trbreathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.008)}}
+.nsfx-shake{animation:trshake .4s 2}.nsfx-zoom{animation:trzoom .5s ease-out}.nsfx-sink{animation:trsink 1.6s ease-in-out}.nsfx-tremble{animation:trtremble .12s linear infinite}
+.fx-tremble .tr-actor{animation:trtremble .12s linear infinite}.tr-tfx.tremble{animation:trtremble .12s linear infinite}
+@keyframes trtremble{0%,100%{transform:translate(0,0)}25%{transform:translate(-1.5px,.5px)}50%{transform:translate(1.5px,-.5px)}75%{transform:translate(-1px,-.5px)}}

@@ -164,14 +164,17 @@ rug 휴게 코너 2 1 7 4 = auto Ilmare_Inside_A2 8 6
 rug 재판장 앞 0 3 30 2 = auto Ilmare_Inside_A2 10 0
 rug 리넨실 2 3 6 3 = auto Ilmare_Inside_A2 8 6
 # ── 벽 장식: wallart 방이름 간격 = 조각 (벽면 칸에 간격마다)
-wallart 로비 4 = tile Ilmare_Inside_E 4 14
-wallart 연회장 4 = tile Ilmare_Inside_E 4 14
+# 12-01 벽면 2줄: 바깥벽(wallart)엔 2칸 창문, 안쪽 벽(wallin, 복도 쪽)엔 그림. 창 없는 곳(화장실·지배인실·리넨실·지하)은 배경 그림과 맞춰 창 없음
+wallart 로비 4 = tile Ilmare_Inside_E 6 14 1 2
+wallart 연회장 4 = tile Ilmare_Inside_E 7 14 1 2
 wallart 라운지 바 4 = tile Ilmare_Inside_E 6 12
 wallart 1층 복도 6 = tile Ilmare_Inside_E 6 12
 wallart 2층 복도 6 = tile Ilmare_Inside_E 6 13
-wallart 객실 5 = tile Ilmare_Inside_E 0 14
+wallart 객실 5 = tile Ilmare_Inside_E 0 14 1 2
+wallin 객실 5 = tile Ilmare_Inside_E 6 13
+wallart 계단홀 6 = tile Ilmare_Inside_E 0 12 2 2
+wallart 주방 5 = tile Ilmare_Inside_E 4 14 1 2
 # 맵 2차: 리넨실 벽에 창
-wallart 리넨실 3 = tile Ilmare_Inside_E 0 14
 
 # ---- 1층 확대(12-01) ----
 # 연회장 의자(위·아래 줄 모두): 등받이 없는 둥근 나무 의자 RF_Inside_B 0,1 — 12-01 사용자 지시. 전: Ilmare_Inside_C 4,13(둥근 쿠션이라 나무 의자로 안 보임), 그 전: 위 C 0,13·아래 C 0,14
