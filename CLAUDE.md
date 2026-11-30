@@ -23,7 +23,7 @@ UUMMAI용 추리 데스게임 챗봇(JSX 탐색 화면 + AI 대화 + 재판 미�
 - 그림(맵 포함)을 base64·암호화로 JSX에 넣지 않는다. 그림은 공개 그림 브랜치 `troemerei/prototype-v0.2`의 `assets/pub/`(이름 = sha1 앞 12자).
 - 잠긴 메모·목격 장면에 힌트 문구를 넣지 않는다(??? 만).
 - 맵: 걸을 수 있는 칸에 장애물처럼 보이는 그림 금지. 지도 그림을 바꾸면 이전 버전을 되돌릴 수 있게 기록.
-- 비공개 저장소 `LEEJWOO/troemerei-private`의 원본(알만툴 타일셋 등)은 공개 저장소에 올리지 않는다.
+- 비공개 저장소 `LEEJWOO/troemerei-private`의 원본(알만툴 타일셋·인물 원본·노출 그림 등)은 공개 저장소·그림 브랜치에 원본 그대로 올리지 않는다(가공한 배포본만). PC에서는 이 저장소 옆 `../troemerei-private`, 구조는 그 README(`characters/<id>/poses/default/full·faceless·faces`, `sprites`, `sd`, `received`, `tilesets/parts`).
 - 작업 단계가 끝날 때마다 PR을 만들어 main에 병합한다(막히면 PR 링크를 알림). 단, **그림을 바꾸는 작업(지도·타일·인물 그림)은 사용자가 브라우저로 시험본을 확인하고 승인한 뒤** 병합한다.
 
 ## 확인
@@ -31,3 +31,4 @@ UUMMAI용 추리 데스게임 챗봇(JSX 탐색 화면 + AI 대화 + 재판 미�
 - 화면 점검: STATUS 5절 — `tools/screens/check.js`(46항목, 크롬 경로는 `CHROME_PATH`)
 - 구조만 바꾸는 작업은 바꾸기 전후 `dist/` 결과물을 바이트 비교한다.
 - `dist/` 결과물(JSX·Standalone)은 git에 들어 있다 — 빌드 뒤 함께 커밋. 결과물 JSX는 단계마다 사용자에게 전달.
+- 단축 명령(`.claude/commands/`): `/check` 커밋 전 확인(테스트·시험본·화면 점검), `/handoff` 인수인계 갱신, `/merge-step` 푸시·PR·병합. (기본 명령 `/ship`과 겹치지 않게 이름을 다르게 함)

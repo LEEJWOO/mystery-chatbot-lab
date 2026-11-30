@@ -50,6 +50,9 @@ PC에서는 저장소를 사용자 컴퓨터에 둔다. 저장소 맨 위 `CLAUD
    - npm 스크립트는 cmd로 돌아 `WORLD=ch1 node …`가 실패 → `npm_config_script_shell="C:/Program Files/Git/bin/bash.exe" npm test`(또는 `npm config set script-shell` 전역 설정).
    - `python3`가 Microsoft Store 바로가기(종료 코드 9009)라 표정 연결표 테스트 1개가 실패. 실제 Python은 `python`(3.12). 고칠 때까지 `python tools/expr_table.py --check`로 따로 확인.
    - check.js의 실패 그림 `/tmp/pt/`는 Windows에서 `C:\tmp\pt\`.
+   - 그림 도구는 `python3 -I`(격리)라 사용자 영역(`pip --user`) 패키지가 안 보인다 → Pillow·numpy·scipy를 Python 3.12 본체에 설치(`python -m pip install --no-user --ignore-installed pillow numpy scipy`, 11-30 설치: Pillow 13.0.0 — 표정 모음판 해시가 저장소와 같게 재현됨).
+   - 도구가 JSON을 쓸 때 `newline='\n'`·`encoding='utf-8'`이 없으면 CRLF·cp949로 저장된다(expr_atlas·expr_faceless는 11-30 고침, 다른 도구도 쓸 때 확인).
+9. **단축 명령**: `/check`(커밋 전 확인 전체), `/handoff`(인수인계), `/merge-step`(푸시·PR·병합). 내용은 `.claude/commands/`.
 
 PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 > 《몽환의 트로이메라이》 작업을 이어서 한다. CLAUDE.md와 docs/STATUS.md를 처음부터 끝까지 읽고 0-PC 순서로 준비한 뒤(npm test 53개, 화면 점검 46항목 확인), 0-1절 '지금 진행 중인 요청'부터 이어 줘.
@@ -62,10 +65,7 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 
 | 받은 시각 | 사용자 지시(원문) | 상태 |
 |---|---|---|
-| 2026-11-29 21:32 (클라우드 방) | "q1.a q2.a 건의 사항에 동의해. 좋은 아이디어야. 클로드코드 작업을 위해 프로젝트 파일을 만들려고 하는데, 어떤 구조로 관리하는게 좋을지 의갼을 정리해줘. 예를 들어 CLAUDE.md라던가 docs/STATUS.md를 포함한 파일들을 어떤 계층 구조로 관리할지. SD이미지, 배경이미지, 단서이미지, 인물별 보행 도트 스프라이트, 인물별 기본,경장,속옷,맨몸등의 이미지, 표정 이미지, 맵타일세트 부품, 맵타일세트 조립완료본 등등을 어떤 폴더에 어떤 계층구조로 저장할지 등등에 대한 의견을 제시해줘." (q1 a = 일정 반응 규칙을 넣는다 — 1장 사건 전 장면 작업 때 저스틴 사건부터 시안 / q2 a = 연회장 식사 자리는 연회장 가구 시안 때 식탁과 함께 / 건의 수용 = 그림을 바꾸는 작업은 Claude 수정 → 사용자가 브라우저로 시험본 확인 → 승인 후 병합) | 의견 채팅으로 전달 → 사용자가 그 정리안을 PC 방(아래 21:40 줄)에 붙여 평가 요청 |
-| 2026-11-29 21:3x (PC 방) | 《몽환의 트로이메라이》 작업을 이어서 해줘. CLAUDE.md와 docs/STATUS.md를 처음부터 끝까지 읽고 0-PC 순서로 준비한 뒤(npm test 53개, 화면 점검 46항목 확인), 0-1절 '지금 진행 중인 요청'부터 이어 줘. 그리고, 작업을 원활하게 수행하기 위해 필요한 권한을 요청하고, 폴더의 연결이나 첨부를 요청하고, 환경 세팅이 필요하다면 제안하고 어떤 세팅이 필요한지와 그 세팅 절차를 간단히 설명해줘. / (이어서) 깃허브 링크를 참조해줘. 내가 파일로 가지고 있지는 않아. 사실 방금 알려준 경로는 프로젝트 폴더도 아니야. 프로젝트 폴더를 아직 따로 만들거나 정리하지 않았어. | PC 준비 완료(21:35): `C:\Work\Troemerei`에 저장소 3개, npm test 53(52 자동 + python3 이름 문제 1개는 수동 통과), check.js 46/46. 다음 = 0-3절 3번 순서 질문 → 답 받음(아래 줄) |
-| 2026-11-29 21:40 | Q1 a, Q2 a, Q3 a, Q4 a, Q5 a / 우선, 이미 만들어놓은 이미지를 포함한 작업 리소스들을 네가 참조하기 편한 위치로 옮겨서, 프로젝트 폴더를 정돈하는 작업을 먼저 하자. 디자인 시안을 정한다거나 하는건 나중에 할 일이야. / 다음 내용을 읽어보고 타당성을 평가한 다음 네 의견을 답해줘. (붙여 넣은 글: 폴더 정리안 — 세 곳 분리 유지, 원본→도구→배포본→주소표 한 방향, 종류→인물→자세·의상 폴더, 날짜 없는 이름, docs/story·systems·art·prompt·partner·archive, 비공개 characters/<id>/poses/<pose>/full·faceless·faces·layers, .claude/settings·commands, 질문 Q1~Q4) | 환경 설정 적용(npm test 53/53 그냥 통과, 명령 허용 파일은 사용자가 직접 — Claude가 자기 권한 파일을 쓸 수 없음), PR #43 병합은 자동 승인에서 막힘 → 링크 전달. 정리안 평가 채팅으로 전달(조사: OneDrive `문서\ai chatbot` 514개 중 325개는 저장소에 이미 있음, 189개(약 287MB, 압축 포함)는 없음 — 남성 표정 전신 원본·SD 12장·보행 도트 PNG·클라라 속옷 2장(내용 다름)·타일 추가분·프롬프트 txt). 폴더 정리는 사용자 답 대기 → 아래 줄. Q5 a(가구 시안)는 폴더 정리 뒤로 |
-| 2026-11-30 22:07 | 추천안대로 시작 (= 정리안 Q1 a docs 재정리·Q2 a 비공개 그림 구조 이동+도구 경로+바이트 비교·Q3 a 영어 id·Q4 a 편의 파일(단 /ship 대신 /merge-step), 평가 답 Q1 a 남성 표정 전신 원본을 비공개 characters/<id>/received/에 보관·Q2 a 클라라 속옷 2장 비교 보여 주고 고르게·Q3 a 세션을 mystery-chatbot-lab로 이동, 진행 순서 1~5: ① OneDrive 없는 자료 189개를 비공개 새 구조로(압축 중복 제외, OneDrive 원본 안 지움) ② 비공개 기존 폴더 이동+도구 2개·local_extra 수정+바이트 비교 ③ docs 재정리+링크 ④ /check·/handoff·/merge-step·npc_topdown/CLAUDE.md ⑤ 초기 시제품 흔적은 확인 후 삭제 후보만 질문) | 진행 중 |
+| 2026-11-30 22:07 | 추천안대로 시작 (= 정리안 Q1 a docs 재정리·Q2 a 비공개 그림 구조 이동+도구 경로+바이트 비교·Q3 a 영어 id·Q4 a 편의 파일(단 /ship 대신 /merge-step), 평가 답 Q1 a 남성 표정 전신 원본을 비공개 characters/<id>/received/에 보관·Q2 a 클라라 속옷 2장 비교 보여 주고 고르게·Q3 a 세션을 mystery-chatbot-lab로 이동, 진행 순서 1~5: ① OneDrive 없는 자료 189개를 비공개 새 구조로(압축 중복 제외, OneDrive 원본 안 지움) ② 비공개 기존 폴더 이동+도구 2개·local_extra 수정+바이트 비교 ③ docs 재정리+링크 ④ /check·/handoff·/merge-step·npc_topdown/CLAUDE.md ⑤ 초기 시제품 흔적은 확인 후 삭제 후보만 질문) | 완료(비공개 1ad6f27, 도구 18fcce2, docs 500f805, 편의 파일·STATUS 다음 커밋) — 확인 대기: 클라라 속옷 비교(C:\Work\Troemerei\_review), 초기 시제품 흔적 삭제 후보 4가지, 받은 자료 중 내용 다른 것(비공개 README 확인 대기) |
 
 ## 0-2a. 이 방(2026-11-29 14:52~, session_01HGaMZoXeYwnQPoeFLGWCqN)에서 알아챈 일
 - 한 일: 화면 코드 나누기(src/ui/ 13조각), 표정 연결표 갱신·npm test 대조, check.js 2차, 맵 2차.
