@@ -45,7 +45,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   useEffect(() => { const N = nsRef.current; if (!N) return; const id = setTimeout(() => setTv(v => { const g = v.g || {}, li = g.li || 0, sh = (g.sh || 0) + 1;
     return { ...v, g: sh > N.lens[li] + N.hold ? { ...g, li: (li + 1) % N.lens.length, sh: 0 } : { ...g, sh } }; }), N.ms); return () => clearTimeout(id); });
   useEffect(() => { const L = typeRef.current; if (!L || tv.shown >= L.len) return; const id = setTimeout(() => setTv(v => ({ ...v, shown: v.shown + 1 })), L.ms); return () => clearTimeout(id); });
-  const [menu, setMenu] = useState(null);
+  const [menu, setMenu] = useState(null), [readCard, setReadCard] = useState(null); // readCard: 관찰한 표지판 등의 읽을 내용(12-01)
   const [preview, setPreview] = useState(null);
   const [sheet, setSheet] = useState('');
   // 체크인(외형 고르기): 새 게임 첫 화면, 또는 설정에서 다시 열기. AI 호출 없음.

@@ -20,6 +20,7 @@
   x secret id flag=플래그 | 문장        숨은 공간 벽. 방 쪽 칸에서 그 벽으로 한 번 더 걸으면 열림. 반대편 칸이 틈
   x guard id open=… warn=a,b over=… who=… area=… | 대사1 | 대사2 | 대사3   막는 칸(같은 글자 칸 모두)
   1 prop 이름                           장식 가구(막힌 칸). 이어진 덩어리마다 그림 하나(theme.txt의 object 이름)
+  9 seat 이름                           앉는 자리(의자 등): 그림은 가구처럼, 칸은 걸을 수 있다. 엔진은 그 방에 머물 때 이 칸을 먼저 준다(12-01)
 """
 import os, re, glob
 
@@ -59,14 +60,15 @@ def parse_level(path):
             ch, rest = line[0], line[2:]
             body, *texts = [p.strip() for p in rest.split('|')]
             kind, _, tail = body.partition(' ')
-            if kind == 'prop':
-                L['marks'][ch] = {'kind': 'prop', 'name': tail.strip()}
+            if kind in ('prop', 'seat'):
+                L['marks'][ch] = {'kind': kind, 'name': tail.strip()}
             elif kind in ('link', 'secret', 'guard'):
                 kv = _kv(tail); first = re.split(r'\s+\w+=', ' ' + tail)[0].strip()
                 L['marks'][ch] = {'kind': kind, 'name': first, 'kv': kv, 'texts': texts}
             else:
                 toks = tail.split(' ')
                 L['marks'][ch] = {'kind': 'lm', 'id': kind, 'name': ' '.join(toks[:-1]) if len(toks) > 1 else toks[0], 'icon': toks[-1] if len(toks) > 1 else '·'}
+                if texts and texts[0]: L['marks'][ch]['read'] = texts[0]   # 조사 지점 | 읽을 내용(표지판 등, 관찰하면 보임)
     assert L.get('name'), path + ': @level 없음'
     return L
 
@@ -137,6 +139,7 @@ def build(folder, gap=2):
                 (xx, yy), = ps[:1]
                 if len(ps) > 1: errs.append('%s: 조사 지점 %s(%s)가 %d칸에 있음(한 칸만)' % (L['file'], c, M['name'], len(ps)))
                 landmarks.append({'id': M['id'], 'name': M['name'], 'x': xx, 'y': y + yy, 'icon': M['icon'], 'hit': [[bx, y + by] for bx, by in bodies.get(c, [])]})
+                if M.get('read'): landmarks[-1]['read'] = M['read']
             elif M['kind'] == 'link':
                 for xx, yy in ps: ends.setdefault(M['name'], []).append(((xx, y + yy), M['kv']))
             elif M['kind'] == 'secret':
@@ -152,7 +155,7 @@ def build(folder, gap=2):
                                'warn': [s for s in kv.get('warn', '').split(',') if s], 'over': kv.get('over', M['name'] + '_over'), 'who': kv.get('who', ''), 'lines': M['texts']})
         for c, ps in pos.items():
             M = L['marks'].get(c)
-            if not M or M['kind'] != 'prop': continue
+            if not M or M['kind'] not in ('prop', 'seat'): continue
             left = set(ps)
             while left:
                 st = [left.pop()]; comp = []
@@ -161,7 +164,7 @@ def build(folder, gap=2):
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                         q = (p[0] + dx, p[1] + dy)
                         if q in left: left.remove(q); st.append(q)
-                props.append({'name': M['name'], 'cells': comp})
+                props.append({'name': M['name'], 'cells': comp, **({'seat': True} if M['kind'] == 'seat' else {})})
         for a, b, d in L['sights']:
             if a in pos and b in pos: sights.append({'a': [pos[a][0][0], y + pos[a][0][1]], 'b': [pos[b][0][0], y + pos[b][0][1]], 'text': d, 'level': L['name']})
             else: errs.append('%s: @sight %s %s — 표시를 찾을 수 없음' % (L['file'], a, b))
@@ -190,6 +193,13 @@ def build(folder, gap=2):
     MAP = {'width': W, 'height': len(rows), 'rows': rows, 'terrain': terrain, 'seeThrough': SEE_THROUGH, 'areas': areas, 'landmarks': landmarks,
            'props': [], 'floors': [], 'decor': [], 'links': links, 'secrets': secrets, 'levels': levels, 'guards': guards}
     if tide_cells: MAP['tide'] = {'cells': tide_cells, 'low': tides}
+    seats = {}
+    for p in props:
+        if not p.get('seat'): continue
+        for x, yy in p['cells']:
+            a = next((A['name'] for A in areas if A['x0'] <= x <= A['x1'] and A['y0'] <= yy <= A['y1']), None)
+            if a: seats.setdefault(a, []).append([x, yy])
+    if seats: MAP['seats'] = seats   # 방 이름 → 앉는 자리 칸(엔진 areaCell이 먼저 준다)
     # 낮은 가구(소파·탁자·침대…)는 시야를 막지 않는다(엔진 map.props의 low). 키 큰 것만 막는다.
     TALL = {'bookshelf', 'wardrobe', 'shelf', 'hedge', 'lockers', 'panel'}
     MAP['props'] = [{'x': c[0], 'y': c[1], 'w': 1, 'h': 1, 'low': True, 't': p['name']} for p in props if p['name'] not in TALL for c in p['cells']]

@@ -209,7 +209,7 @@ for y in range(H):
                 put(TH['misc']['sea_rocks']['im'], x, y)
             if t == '=' and not (y + 1 < H and TER[y + 1][x] == '='):
                 put(TH['misc']['building_face']['im'], x, y)
-                if x % 3 == 1: put(TH['misc']['building_window']['im'], x, y)
+                if x % 3 == 1 and TH['misc'].get('building_window'): put(TH['misc']['building_window']['im'], x, y)   # building_window = none 이면 창 없음(12-01)
         elif t == '#' or (x, y) in secret:
             below = y + 1 < H and (walk(x, y + 1) or TER[y + 1][x] == '*') and level_at(y + 1) == lv
             if below: rb = (near_area(x, y + 1) or {}).get('name'); put((TH['wall'].get(rb) or TH['wall'].get(lv) or TH['wall']['*'])['im'], x, y)

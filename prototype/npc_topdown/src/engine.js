@@ -215,7 +215,10 @@ const TroemereiNPC = (() => {
           for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){const nx=x+dx,ny=y+dy,nk=nx+','+ny;if(!pv.has(nk)&&inA(nx,ny)){pv.set(nk,x+','+y);Q.push([nx,ny]);}}}}
       for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++)if(walkable(w,x,y)&&!linkOf(w,x,y)&&!w.map.landmarks.some(l=>l.x===x&&l.y===y))o.push({x,y,d:Math.abs(x-cx)+Math.abs(y-cy),dd:dd(x,y)});
       const pick=[[2,1],[1,1],[1,0],[-1,0]].map(([r,ln])=>o.filter(c=>c.dd>r&&!(ln&&lane.has(c.x+','+c.y)))).find(l=>l.length);
-      m[name]=pick.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);}
+      m[name]=pick.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);
+      // 앉는 자리(map.seats: 연회장 의자 등)가 있는 방은 그 칸들을 머무는 자리로 준다 — 모임·식사 때 의자에 앉은 모습(12-01)
+      const st=((w.map.seats||{})[name]||[]).filter(([x,y])=>walkable(w,x,y)).map(([x,y])=>({x,y,d:Math.abs(x-cx)+Math.abs(y-cy)}));
+      if(st.length)m[name]=st.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);}
     const o=m[name];return o.length?{x:o[k%o.length].x,y:o[k%o.length].y}:null;}
   function routeFor(w,s,n,task,o={}){
     const g=goalOf(w,s,task);if(!g)return null;
@@ -238,7 +241,15 @@ const TroemereiNPC = (() => {
         const r=route(w,s,n,p,{ignoreNpc:n.id,passMoving:!!o.passMoving});
         if((r.length||manhattan(n,p)===0)&&(!best||r.length<best.length))best=r;
       }
-      return best;
+      if(best)return best;
+    }
+    // 목표 칸에 닿을 수 없으면(좁은 길을 먼저 간 사람이 막는 등) 같은 방에서 닿을 수 있는 가장 가까운 칸으로 간다(12-01).
+    // 전에는 빈 경로를 받아 제자리에서 2초마다 다시 시도만 했다(2일 20:20 전망 바위 모이기 때 7명이 바위 해안에 멈춘 원인).
+    const A=areaOf(w,g.goal.x,g.goal.y);
+    if(A>=0){const a=w.map.areas[A],cand=[];
+      for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++)if((x!==g.goal.x||y!==g.goal.y)&&walkable(w,x,y))cand.push({x,y,d:manhattan({x,y},g.goal)});
+      cand.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);
+      for(const p of cand.slice(0,24)){const r=route(w,s,n,p,{ignoreNpc:n.id,passMoving:!!o.passMoving});if(r.length||manhattan(n,p)===0)return r;}
     }
     return direct;
   }

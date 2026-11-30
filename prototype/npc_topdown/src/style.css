@@ -27,6 +27,7 @@
 .tr-menu-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;line-height:15px;margin:0 2px 4px}
 .tr-menu-h b{font-weight:600;color:#f2c48f}.tr-menu-h span{color:#93adc2;font-size:11px}
 .tr-menu-g{display:grid;grid-template-columns:1fr 1fr;gap:4px}.tr-menu-g button{height:34px;font-size:13px}
+.tr-read{font-size:12px;line-height:17px;color:#e7edf5;margin:0 2px 2px;white-space:pre-wrap}
 .tr-menu-why{font-size:10px;color:#93adc2;margin:3px 2px 0;line-height:13px}
 .tr-preview{position:absolute;left:116px;right:6px;bottom:6px;box-shadow:0 3px 8px #0008;padding:4px 7px;font-size:12px;line-height:16px;background:#f3e6c8;color:#3d2c14;border-radius:8px}
 .tr-sheet{position:absolute;inset:0;background:#0c1421;display:flex;flex-direction:column}
@@ -122,6 +123,7 @@
 .tr-actor-in{position:absolute;inset:0;transform:scale(.82);transform-origin:50% 100%}
 .fx-shake .tr-actor{animation:trshake .4s 2}
 .fx-zoom .tr-actor{animation:trzoom .5s ease-out}
+.fx-sink .tr-actor{animation:trsink 1.6s ease-in-out}
 .tr-flash{position:absolute;inset:0;background:#fff;animation:trflash .5s ease-out forwards;pointer-events:none}
 .tr-cutin{position:absolute;inset:0;pointer-events:none}
 .tr-cutband{position:absolute;left:-10%;right:-10%;top:90px;height:96px;display:flex;align-items:center;gap:14px;padding:0 22%;background:linear-gradient(90deg,#c0303a,#7a1020);transform:skewY(-8deg);animation:trcut 1.6s ease-out forwards;box-shadow:0 0 30px #000}
@@ -151,6 +153,8 @@
 .tr-later{opacity:0;animation:trwhisper .6s ease-out 2.4s forwards}
 .tr-rewind{animation:trdream 2.4s ease-in-out}
 @keyframes trzoom{0%{transform:none}40%{transform:scale(1.1)}100%{transform:none}}
+/* 가라앉음(슬픔·낙담): 천천히 살짝 내려앉고 어두워졌다가 돌아온다 */
+@keyframes trsink{0%{transform:none;filter:none}40%,65%{transform:translateY(7px);filter:brightness(.72) saturate(.85)}100%{transform:none;filter:none}}
 @keyframes trflash{from{opacity:.9}to{opacity:0}}
 @keyframes trcut{0%{transform:skewY(-8deg) translateX(110%)}18%{transform:skewY(-8deg) translateX(0)}80%{transform:skewY(-8deg) translateX(0);opacity:1}100%{transform:skewY(-8deg) translateX(-110%);opacity:0}}
 @keyframes trshard{0%{transform:none;opacity:1}30%{transform:none;opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 260px)) rotate(25deg);opacity:0}}
@@ -224,7 +228,7 @@
 .tr-issue.hold{border-color:#e0a050;color:#ffd9a0;border-style:dashed}.tr-issue.hold i{background:#e0a050;color:#120f1e}
 /* v1.6 자유 대화 연출: 줄마다 인물 그림이 흔들리거나 다가선다 */
 .tr-tfx{position:absolute;inset:0;transform-origin:50% 100%}
-.tr-tfx.shake{animation:trshake .4s 2}.tr-tfx.zoom{animation:trzoom .5s ease-out}.tr-tfx.crack{animation:trshake .3s 3}
+.tr-tfx.shake{animation:trshake .4s 2}.tr-tfx.zoom{animation:trzoom .5s ease-out}.tr-tfx.sink{animation:trsink 1.6s ease-in-out}.tr-tfx.crack{animation:trshake .3s 3}
 .tr-talk .tr-flash{z-index:3}
 /* v1.6 체크인 카드 — 낡은 크림색 종이 + 금박 테두리 */
 .tr-card.tr-ck{background:#efe4cb;color:#2b2118;display:flex;flex-direction:column;font-family:Georgia,"Noto Serif KR","Nanum Myeongjo",serif;overflow:hidden}
