@@ -9,6 +9,8 @@
   - 표정 모음판(atlas)이 있는 자세는 표정 낱장 주소(faces.*.src)를 지운다(화면은 모음판만 내려받음. 좌표 x·y·w·h·i는 남김).
     무손실 원본 조각 PNG는 비공개 저장소 characters/<id>/poses/default/faces/에 있다.
   - --prune: 주소표에 없는 그림을 지운다(git 기록에는 남으니 필요하면 되살린다).
+    단, 최근 KEEP_VERSIONS개 판의 주소표(git 기록)가 쓰던 그림은 남긴다 — 사용자가 아직 이전 JSX를 등록해 두었을 수 있다
+    (12-01: 새 지도를 올리며 옛 지도를 바로 지워, 바로 전에 보낸 JSX의 지도가 안 나온 사고).
   - --dry: 바꾸지 않고 무엇을 할지만 보인다.
 """
 import json, os, re, sys
@@ -74,7 +76,19 @@ missing = [n for n in where if n not in have]
 if missing: print('주소표에는 있는데 pub에 없는 그림:', missing[:5], len(missing)); sys.exit(1)
 
 moves = [(have[n][0], where[n] + '/' + n) for n in where if have[n][0] != where[n] + '/' + n]
-extra = sorted(r for n, rs in have.items() for r in (rs if n not in where else rs[1:]))
+KEEP_VERSIONS = 15
+recent = set()
+try:
+    import subprocess
+    _root = os.path.join(HERE, '..')
+    _revs = subprocess.run(['git', 'log', '-n', str(KEEP_VERSIONS), '--format=%H', '--', 'src/assets.web.json'], cwd=_root, capture_output=True, text=True).stdout.split()
+    for _h in _revs:
+        _txt = subprocess.run(['git', 'show', _h + ':./src/assets.web.json'], cwd=_root, capture_output=True).stdout.decode('utf-8', 'ignore')
+        recent |= set(re.findall(r'([0-9a-f]{12}\.webp)', _txt))
+except Exception as e: print('git 기록을 못 읽음(최근 판 그림 보호 없이 진행):', e)
+extra = sorted(r for n, rs in have.items() for r in (rs if n not in where else rs[1:]) if not (n not in where and n in recent))
+kept = sorted(n for n in have if n not in where and n in recent)
+if kept: print('최근 판이 쓰던 그림이라 남김:', len(kept), kept)
 print('주소표 그림 %d개(옮길 것 %d) · 표정 낱장 주소 뺌 %d · 주소표에 없는 그림 %d개%s' % (len(where), len(moves), stripped, len(extra), ' → 지움' if PRUNE else ''))
 from collections import Counter
 print('  자리별:', dict(sorted(Counter(where.values()).items(), key=lambda x: (not x[0].startswith('chars'), x[0]))))
