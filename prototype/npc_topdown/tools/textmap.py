@@ -21,6 +21,7 @@
   x guard id open=… warn=a,b over=… who=… area=… | 대사1 | 대사2 | 대사3   막는 칸(같은 글자 칸 모두)
   1 prop 이름                           장식 가구(막힌 칸). 이어진 덩어리마다 그림 하나(theme.txt의 object 이름)
   9 seat 이름                           앉는 자리(의자 등): 그림은 가구처럼, 칸은 걸을 수 있다. 엔진은 그 방에 머물 때 이 칸을 먼저 준다(12-01)
+  p deco 이름                           걸을 수 있는 장식(계단 그림 등): 그림은 가구처럼, 칸은 걸을 수 있다. 머무는 자리로는 주지 않는다(12-01)
 """
 import os, re, glob
 
@@ -60,7 +61,7 @@ def parse_level(path):
             ch, rest = line[0], line[2:]
             body, *texts = [p.strip() for p in rest.split('|')]
             kind, _, tail = body.partition(' ')
-            if kind in ('prop', 'seat'):
+            if kind in ('prop', 'seat', 'deco'):
                 L['marks'][ch] = {'kind': kind, 'name': tail.strip()}
             elif kind in ('link', 'secret', 'guard'):
                 kv = _kv(tail); first = re.split(r'\s+\w+=', ' ' + tail)[0].strip()
@@ -155,7 +156,7 @@ def build(folder, gap=2):
                                'warn': [s for s in kv.get('warn', '').split(',') if s], 'over': kv.get('over', M['name'] + '_over'), 'who': kv.get('who', ''), 'lines': M['texts']})
         for c, ps in pos.items():
             M = L['marks'].get(c)
-            if not M or M['kind'] not in ('prop', 'seat'): continue
+            if not M or M['kind'] not in ('prop', 'seat', 'deco'): continue
             left = set(ps)
             while left:
                 st = [left.pop()]; comp = []

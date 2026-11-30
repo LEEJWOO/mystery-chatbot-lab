@@ -125,5 +125,8 @@ if __name__ == '__main__':
     DROP = {'brooch_gone', 'mei_early', 'recital_done', 'trial_brooch_done', 'trial_only'}
     w['flagNames'] = [f for f in w['flagNames'] if f not in DROP]; w['debugFlags'] = [f for f in w.get('debugFlags', []) if f not in DROP]
     for n in w['npcs']: n.pop('look', None)
+    # 12-01 맵 확대(1층·2층·지하·전망 바위 쪽, 거리 약 1.3배)에 맞춰 걸음을 0.75배로 — 예전 걷는 시간과 비슷하게(마중·모이기·시간표)
+    WALK = 0.75
+    for n in w['npcs']: n['stepSeconds'] = max(3, round((n.get('stepSeconds') or 7) * WALK))
     json.dump(w, open(os.path.join(ROOT, 'src', 'world_ch1.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
     print('world_ch1.json:', W_, 'x', H_, '방', len(areas), '조사 지점', len(landmarks), '계단', len(links), '숨은 공간', len(secrets))
