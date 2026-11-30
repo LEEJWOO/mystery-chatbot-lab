@@ -72,13 +72,15 @@
 - (8, 2) 2×1 그대로 — object counter
 - (12, 3) 2×1 그대로 — object stove
 - (5, 8) 그대로 — object case
+- (0, 12) 2×2 그대로 — wallart 계단홀 6
 - (6, 12) 그대로 — wallart 1층 복도 6
 - (6, 12) 그대로 — wallart 라운지 바 4
 - (6, 13) 그대로 — wallart 2층 복도 6
-- (0, 14) 그대로 — wallart 객실 5
-- (0, 14) 그대로 — wallart 리넨실 3
-- (4, 14) 그대로 — wallart 로비 4
-- (4, 14) 그대로 — wallart 연회장 4
+- (6, 13) 그대로 — wallin 객실 5
+- (0, 14) 1×2 그대로 — wallart 객실 5
+- (4, 14) 1×2 그대로 — wallart 주방 5
+- (6, 14) 1×2 그대로 — wallart 로비 4
+- (7, 14) 1×2 그대로 — wallart 연회장 4
 
 ### `Ilmare_Outside_A1`
 - (8, 9) 자동 타일(가장자리까지) — terrain %
