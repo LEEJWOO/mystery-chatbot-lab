@@ -48,10 +48,13 @@ const TR_SYN = {
   놀람: ['놀', '깜짝', '어리둥절', '의아', '멍', '헉'], 웃음: ['웃음', '활짝', '폭소', '깔깔', '신나', '즐거', '기뻐', '환하', '장난'],
   미소: ['미소', '웃', '흐뭇', '반가', '상냥', '다정', '부드'], 기본: ['기본', '평상', '무표정', '담담', '차분', '진지', '덤덤'] };
 // 추가 표정 25종 → 그림이 없을 때 대신 보여 줄 핵심 표정.
-const TR_FB = { 진지: '기본', '눈 감음': '기본', 멍함: '놀람', 폭소: '웃음', '수줍은 미소': '부끄러움', 의기양양: '미소', 장난: '웃음', 냉소: '하라구로',
+const TR_FB = { 진지: '기본', 멍함: '놀람', 폭소: '웃음', '수줍은 미소': '부끄러움', 의기양양: '미소', 장난: '웃음', 냉소: '하라구로',
   안도: '미소', 감동: '미소', 노려봄: '의심', 짜증: '불만', 질림: '불만', 혐오: '불만', 충격: '놀람', 당황: '곤란', '눈물 참기': '슬픔', 오열: '슬픔',
   고통: '곤란', 공포: '패닉', 절망: '슬픔', 붕괴: '패닉', 결의: '기본', 피곤: '곤란' };
-const TR_FACES_ALL = [...TR_FACES, ...Object.keys(TR_FB)];
+// 상태 얼굴(12-01 사용자): 눈 감음은 감정이 아니라 상태 — AI가 고르는 감정 목록에서 빼고, 대본이 「표정+눈 감음」으로만 지정한다.
+// 그 인물에게 그 그림이 없으면 + 앞의 표정으로 보인다(trPick). AI가 '눈 감음'이라고 쓰면 기본 표정.
+const TR_FACE_STATES = ['기본+눈 감음'];
+const TR_FACES_ALL = [...TR_FACES, ...Object.keys(TR_FB), ...TR_FACE_STATES];
 const TR_FB_BY_LEN = Object.keys(TR_FB).sort((a, b) => b.length - a.length);
 function trFaceWord(expr) {
   const e = String(expr || '').trim(); if (!e) return '기본';
@@ -67,7 +70,7 @@ const trPoses = c => c ? (c.poses || { default: c }) : {};
 const trHasFace = (P, f) => !!P && (f === (P.def || '기본') || !!(P.faces || {})[f]);
 // 고를 그림: {pose, P, face}. 요청 자세에 그 표정이 없으면 기본 자세로.
 function trPick(c, expr, pose) {
-  const ps = trPoses(c), f0 = trFaceWord(expr), f = TR_FB[f0] && Object.values(ps).some(P => trHasFace(P, f0)) ? f0 : (TR_FB[f0] || f0), want = pose && ps[pose] ? pose : (TR_AUTO_POSE[f] && ps[TR_AUTO_POSE[f]] && trHasFace(ps[TR_AUTO_POSE[f]], f) ? TR_AUTO_POSE[f] : 'default');
+  const ps = trPoses(c), e0 = trFaceWord(expr), f0 = e0.includes('+') && !Object.values(ps).some(P => trHasFace(P, e0)) ? trFaceWord(e0.split('+')[0]) : e0, f = TR_FB[f0] && Object.values(ps).some(P => trHasFace(P, f0)) ? f0 : (TR_FB[f0] || f0), want = pose && ps[pose] ? pose : (TR_AUTO_POSE[f] && ps[TR_AUTO_POSE[f]] && trHasFace(ps[TR_AUTO_POSE[f]], f) ? TR_AUTO_POSE[f] : 'default');
   const k = trHasFace(ps[want], f) ? want : (ps.default ? 'default' : want);
   const P = ps[k] || ps.default; return { pose: k, P, face: trHasFace(P, f) ? f : (P && P.def) || '기본' };
 }

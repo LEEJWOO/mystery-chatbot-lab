@@ -543,13 +543,14 @@ test('1장 기본 루트 일정: 시간표 v2.1 순서대로 흘러가고, 20:10
   assert.deepEqual(C.unpack(w, C.pack(w, t)).cases, t.cases);
 });
 
-test('1장 재판(K1) 데이터: 인물·표정(36종)·증거·정답 위치·보기·동선·반론 연결이 맞음', () => {
+test('1장 재판(K1) 데이터: 인물·표정(36종+상태)·증거·정답 위치·보기·동선·반론 연결이 맞음', () => {
   const w = require('../src/world_ch1.json'), T = w.trials.find(t => t.code === 'K1'); assert.ok(T, 'K1 재판');
   const uiDir = require('path').join(__dirname, '../src/ui'); // 화면 코드 조각(이름순으로 합침, build.mjs와 같음)
   const src = require('fs').readdirSync(uiDir).filter(f => f.endsWith('.jsx')).sort().map(f => require('fs').readFileSync(uiDir + '/' + f, 'utf8')).join('');
   const core = src.match(/const TR_FACES = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map(x => x.slice(1, -1));
   const fb = src.match(/const TR_FB = \{([\s\S]+?)\};/)[1].match(/'?([가-힣 ]+)'?:/g).map(x => x.replace(/[':]/g, '').trim());
-  const FACES = new Set([...core, ...fb]), ids = new Set(w.npcs.map(n => n.id)), items = new Set(w.items.map(i => i.id)), iss = new Set(T.issues.map(i => i.id));
+  const states = src.match(/const TR_FACE_STATES = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map(x => x.slice(1, -1));   // 상태 얼굴(12-01: 기본+눈 감음)
+  const FACES = new Set([...core, ...fb, ...states]), ids = new Set(w.npcs.map(n => n.id)), items = new Set(w.items.map(i => i.id)), iss = new Set(T.issues.map(i => i.id));
   const see = (l, where) => { if (!l) return; if (l.face) assert.ok(FACES.has(l.face), where + ' 표정 ' + l.face); if (l.who && !['host', 'me'].includes(l.who)) assert.ok(ids.has(l.who), where + ' 인물 ' + l.who); (l.alt || []).forEach(a => see(a, where)); if (l.if && l.if.item) assert.ok(items.has(l.if.item), where + ' 물건 ' + l.if.item); };
   T.evidence.forEach(e => assert.ok(items.has(e), '증거 ' + e));
   T.phases.forEach((ph, k) => { const at = 'K1 ' + k + ' ' + ph.type;
