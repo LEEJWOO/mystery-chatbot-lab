@@ -40,7 +40,7 @@ PC에서는 저장소를 사용자 컴퓨터에 둔다. 저장소 맨 위 `CLAUD
 4. 오프라인 시험본 빌드(5절과 같음, 경로만 PC 것):
    - `OFFLINE_DIR` = `../../../troemerei-pub/assets/pub`(그림 브랜치 작업 트리, 복사 불필요)
    - `LOCAL_EXTRA` = `troemerei-private/local_only/local_extra.json`을 복사한 뒤 안의 `/home/claude/local_assets/`를 PC의 `troemerei-private/local_only/` 절대 경로로 바꾼 파일
-   - `TILESET_DIR` = `troemerei-private/tilesets`(지도 굽기 때만)
+   - `TILESET_DIR` = `troemerei-private/tilesets/parts`(지도 굽기 때만)
    - `WORLD=ch1 node build.mjs` → `dist/Troemerei_ch1_Offline.html`은 브라우저로 바로 열어 볼 수 있다(사용자도 직접 확인 가능).
 5. 이후는 위 0절 2~7번과 같다. 컨텍스트 사용량은 `/context`로 본다. **`/compact`나 자동 압축 전에 사용자에게 먼저 말하고, 그 전에 0-1·9절을 갱신한다**(사용자 선호).
 6. 모바일 앱(클라우드 작업 공간)으로 다시 돌아가면 0절 1번(add_repo·/tmp 경로)으로 준비한다.
@@ -185,14 +185,15 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | `docs/lore/PENDING.md`, `docs/PARTNER_BRIEF.md` | 로어북에 들어갈 사실 대기 목록, 동업자용 요약 |
 | `docs/prompt/`, `docs/lore/` | 본문 프롬프트 v3(§7 관계, §7-1 성향), 인물 로어북 v2 |
 
-비공개 저장소 `troemerei-private`:
+비공개 저장소 `troemerei-private` (2026-11-30 정리 — 자세한 구조·인물 이름표·옛 경로 대응표는 그 저장소 README):
 | 폴더 | 내용 |
 |---|---|
-| `tilesets/`, `raw/` 일부 | RPG Maker 타일셋 원본 |
-| `raw/characters_women_1128/<이름>/` | 여성 원본: `99-faceless`, `의상차분-01-가벼운복장`, `-02-속옷`, `-03-하의속옷`, `-04-전라` |
-| `raw/characters_men_1129/<이름>/` | 남성 원본: `01-shirt`(=가벼운 차림), `02-tank`(미사용), `03-boxer-briefs`(=속옷/하의 속옷), `04-unclothed`, `99-faceless` |
-| `expressions_women_1128/`, `expressions_men_1129/` | 표정 조각 PNG + 좌표.json |
-| `local_only/` | 속옷 보행 도트(`sprites_under.png` 등), `local_extra.json`(오프라인 시험본용 목록) |
+| `characters/<id>/poses/default/full/` | 의상별 전신: `default`·`light`(남성=셔츠)·`underwear`(남성=박서)·`underwear_lower`(여성)·`nude`·`tank`(남성, 미사용) |
+| `characters/<id>/poses/default/faceless/`, `faces/` | 빈 얼굴 몸 원본 / 표정 조각 PNG + `00-faceless(몸).png` + 좌표.json (`expr_atlas.py`·`expr_faceless.py` 입력·출력) |
+| `characters/<id>/sprites/`, `sd/`, `received/` | 보행 도트 원본 PNG, SD 아이콘, 받은 그대로(남성 표정 전신 원본 `received/expressions/`) |
+| `player/parts/` | 플레이어 외형 파츠(`avatar_parts.py` 입력) |
+| `tilesets/parts/`, `tilesets/zips/` | RPG Maker 맵칩 원본(`TILESET_DIR`) / 받은 압축 |
+| `local_only/` | 오프라인 시험본 입력: `sprites_under.png`, `local_extra.json` |
 | push | `git -c push.negotiate=true push` |
 
 `prototype/npc_topdown/` 안:

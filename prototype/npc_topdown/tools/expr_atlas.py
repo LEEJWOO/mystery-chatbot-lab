@@ -1,7 +1,8 @@
 """표정 모음판: 인물별 표정 조각(같은 크기)을 그림 한 장에 격자로 모은다 → 요청 수가 인물당 1번.
 
-사용: python3 -I tools/expr_atlas.py <공개 출력 폴더> <표정 조각 PNG 폴더들(인물 하위 폴더)...>
-- 원본 PNG 조각(비공개 저장소 expressions_*/<이름>/NN-표정.png)이 있으면 그것으로, 없으면 공개 webp 조각으로 만든다.
+사용: python3 -I tools/expr_atlas.py <공개 출력 폴더> <비공개 저장소>/characters
+- 원본 PNG 조각(비공개 저장소 characters/<id>/poses/default/faces/NN-표정.png)이 있으면 그것으로, 없으면 공개 webp 조각으로 만든다.
+  (옛 구조 <폴더>/<한글 이름>/NN-표정.png 도 읽는다.)
 - 칸 사이에 투명 여백 PAD를 두어 손실 압축의 번짐이 옆 칸으로 넘어가지 않게 한다.
 - assets.web.json: poses.default.atlas = {src, cols, w, h, tw, th, pad}, 각 표정에 i(칸 번호). 낱장 src는 대체용으로 남긴다.
 """
@@ -18,7 +19,7 @@ COLS, PAD = 5, 4
 
 def png_for(cid, face):
     for root in SRCS:
-        for f in glob.glob(os.path.join(root, NAMES[cid], '*.png')):
+        for f in glob.glob(os.path.join(root, cid, 'poses', 'default', 'faces', '*.png')) + glob.glob(os.path.join(root, NAMES[cid], '*.png')):
             m = re.match(r'\d+-(.+)\.png$', os.path.basename(f))
             if m and NAME.get(m.group(1), m.group(1)) == face: return Image.open(f).convert('RGBA')
     return None
@@ -43,4 +44,4 @@ for cid, c in t['chars'].items():
     n = hashlib.sha1(d).hexdigest()[:12] + '.webp'; open(os.path.join(PUB, n), 'wb').write(d)
     P['atlas'] = {'src': n, 'cols': cols, 'w': W, 'h': H, 'tw': tw, 'th': th, 'pad': PAD}
     print('%s: %d칸 %dx%d → %s %dKB (원본 PNG %d개)' % (cid, len(keys), W, H, n, len(d) // 1024, src_n))
-json.dump(t, open(TABLE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(t, open(TABLE, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)

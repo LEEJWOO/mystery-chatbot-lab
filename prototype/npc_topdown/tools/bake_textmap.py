@@ -1,6 +1,6 @@
 """글자 지도 + 테마 → 맵 그림 한 장(게임 칸 36px). 타일셋 원본은 저장소에 두지 않는다(TILESET_DIR).
 
-사용: TILESET_DIR=/path/to/tiles python3 tools/bake_textmap.py [장=ch1] [출력.png] [층별 미리보기 폴더]
+사용: TILESET_DIR=<비공개 저장소>/tilesets/parts python3 tools/bake_textmap.py [장=ch1] [출력.png] [층별 미리보기 폴더]
 - 칸 판정은 글자 지도 그대로. 그림은 판정을 바꾸지 않는다(막힌 칸은 막혀 보이게, 걷는 칸은 걷는 칸답게).
 - 자동 타일은 가장자리 없이 '속' 조각만 쓴다(대략 지도용). 바꿀 그림은 maps/<장>/theme.txt만 고치면 된다.
 """
