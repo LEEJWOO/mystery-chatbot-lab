@@ -3,11 +3,11 @@
 `prototype/npc_topdown/tools/tile_usage.py`가 `maps/ch1/theme.txt`에서 만든다. 테마를 바꾸면 다시 돌린다(`npm test`가 낡았는지 검사).
 좌표는 48px 칸 단위(시트 왼쪽 위 0,0). 시트 내용 설명은 [TILE_CATALOG.md](TILE_CATALOG.md), 원본은 비공개 저장소 `tilesets/parts/`, 쓰는 조각 미리보기는 비공개 `tilesets/USED_PIECES.png`.
 
-## 지금 1장 지도가 쓰는 시트 25장
+## 지금 1장 지도가 쓰는 시트 27장
 
-### `AQ_fsm_C_Inside01_B1`
-- (13, 6) 3×3 그대로 — object stairs_up
-- (12, 10) 3×2 그대로 — object stairs_down
+### `AQ_fsm_C_Inside01_A4`
+- (4, 10) 자동 타일(가장자리까지) — walltop 지하
+- (4, 13) 벽면 — wall 지하
 
 ### `Ilmare_Inside_A2`
 - (6, 0) 자동 타일 속칸 — floor 로비
@@ -42,7 +42,6 @@
 - (0, 3) 벽면 — wall *
 - (2, 5) 자동 타일(가장자리까지) — wall_top
 - (8, 8) 2×2 그대로 — guard court
-- (0, 13) 벽면 — wall 지하
 
 ### `Ilmare_Inside_A5`
 - (0, 8) 그대로 — link 계단
@@ -125,6 +124,9 @@
 - (14, 4) 2×2 그대로 — building_door
 - (0, 12) 그대로 — object flowers
 
+### `RF_Inside_D2`
+- (0, 9) 3×5 그대로 — object stairs_up
+
 ### `SF_Inside_A4`
 - (0, 3) 벽면 — wall 재판장
 - (0, 3) 벽면 — wall 재판장 앞
@@ -140,6 +142,10 @@
 
 ### `Troemerei_custom_A5`
 - (0, 0) 그대로 — floor 라운지 바
+
+### `Troemerei_custom_B`
+- (0, 0) 3×5 그대로 — object stairs_down
+- (0, 0) 3×4 그대로 — object stairs_down4
 
 ### `Tuscan_B`
 - (8, 11) 4×3 그대로 — object fountain
@@ -168,8 +174,8 @@
 - (3, 0) 그대로 — dots 정원 0.08 3
 - (5, 0) 그대로 — dots 정원 0.03 9
 
-## 안 쓰는 시트 128장
+## 안 쓰는 시트 127장
 
-`AQ_DarkTown_Hotel_A2`, `AQ_DarkTown_Hotel_B`, `AQ_Station_Restaurant_E`, `AQ_Store_A2`, `AQ_Store_B`, `AQ_beach`, `AQ_beach_sand`, `AQ_beach_set`, `AQ_church_floor`, `AQ_fsm_C_Inside01_A1`, `AQ_fsm_C_Inside01_A2_1`, `AQ_fsm_C_Inside01_A4`, `AQ_fsm_C_Inside01_A5_1`, `AQ_fsm_C_Inside01_C`, `AQ_fsm_C_Inside01_D1`, `AQ_fsm_C_Inside01_E`, `AQ_fsm_Castle01_A1`, `AQ_fsm_Castle01_A2`, `AQ_fsm_Castle01_A4`, `AQ_fsm_Castle01_A5`, `AQ_fsm_Castle01_B`, `AQ_fsm_Castle01_C`, `AQ_fsm_Castle01_D`, `AQ_fsm_Castle01_E`, `AQ_library_floor`, `AQ_mansion_tile`, `AQ_room_floor`, `AQ_room_wall`, `Ilmare_Inside_hotel_E`, `Ilmare_Outside_A5`, `Ilmare_Outside_D`, `Outside_C`, `Outside_E`, `RF_Asylum_A2_dirty`, `RF_Asylum_A4`, `RF_Dungeon2_A2`, `RF_Dungeon2_A4`, `RF_Dungeon2_A5`, `RF_Dungeon3_A4`, `RF_Dungeon4_A2`, `RF_Dungeon4_A4`, `RF_Dungeon_A1`, `RF_Dungeon_A2`, `RF_Dungeon_A3`, `RF_Dungeon_A4`, `RF_Dungeon_A5`, `RF_Dungeon_B`, `RF_Dungeon_C`, `RF_Fantasy_Dungeon_A1`, `RF_Fantasy_Dungeon_A2`, `RF_Fantasy_Dungeon_A4`, `RF_Fantasy_Dungeon_A5`, `RF_Fantasy_Dungeon_B`, `RF_Fantasy_Dungeon_C`, `RF_Fantasy_Dungeon_D`, `RF_Fantasy_Dungeon_E`, `RF_Fantasy_Outside_A5`, `RF_Inside_A2`, `RF_Inside_A22`, `RF_Inside_A4`, `RF_Inside_A42`, `RF_Inside_B`, `RF_Inside_B2`, `RF_Inside_B3`, `RF_Inside_C`, `RF_Inside_C2`, `RF_Inside_D`, `RF_Inside_D2`, `RF_Inside_E`, `RF_Inside_E2`, `RF_Outside_A1`, `RF_Outside_A2`, `RF_Outside_A3`, `RF_Outside_A4`, `RF_Outside_A5`, `RF_Outside_B`, `RF_Outside_D`, `RF_Outside_Town_A2`, `RF_Outside_Town_A3`, `RF_Outside_Town_A4`, `RF_Outside_Town_A5`, `RF_Outside_Town_B`, `RF_Outside_Town_C`, `RF_Outside_Town_D`, `RF_Outside_Town_E`, `RF_SF_Outside_A3`, `RF_SF_Outside_A4`, `RF_SF_Outside_A5`, `RF_SF_Outside_B`, `RF_SF_Outside_C`, `RF_Tileset_Laboratory_C`, `RF_Tileset_Laboratory_D`, `RF_World_A2`, `RF_World_B`, `RF_World_C`, `RF_deepocean_B_deep`, `RF_deepocean_C_deep`, `RF_deepocean_D_deep`, `RF_deepocean_E_deep`, `RF_kraken_B`, `RF_lab_A2`, `RF_lab_A4`, `RF_lab_Inside_A1`, `RF_lab_capsel`, `RF_mermaid_B`, `RF_parallaxes_A2`, `Tileset_Hotel_C`, `Tileset_Hotel_D`, `Tileset_Interior_D`, `bloodtile`, `fsm_Dungeon01_A1`, `fsm_Dungeon01_A2`, `fsm_Dungeon01_A4`, `fsm_Dungeon01_A5`, `fsm_Dungeon01_C`, `fsm_Dungeon01_D`, `fsm_Forest01_A1`, `fsm_Forest01_A3`, `fsm_Forest01_A5`, `fsm_Forest01_C`, `fsm_Forest01_D`, `fsm_Forest01_E`, `fsm_Forest01n_A2`, `fsm_Forest01n_A4`, `fsm_Forest01n_A5`, `fsm_Forest01n_B`, `fsm_Forest01n_D`, `fsm_Town01_B`
+`AQ_DarkTown_Hotel_A2`, `AQ_DarkTown_Hotel_B`, `AQ_Station_Restaurant_E`, `AQ_Store_A2`, `AQ_Store_B`, `AQ_beach`, `AQ_beach_sand`, `AQ_beach_set`, `AQ_church_floor`, `AQ_fsm_C_Inside01_A1`, `AQ_fsm_C_Inside01_A2_1`, `AQ_fsm_C_Inside01_A5_1`, `AQ_fsm_C_Inside01_B1`, `AQ_fsm_C_Inside01_C`, `AQ_fsm_C_Inside01_D1`, `AQ_fsm_C_Inside01_E`, `AQ_fsm_Castle01_A1`, `AQ_fsm_Castle01_A2`, `AQ_fsm_Castle01_A4`, `AQ_fsm_Castle01_A5`, `AQ_fsm_Castle01_B`, `AQ_fsm_Castle01_C`, `AQ_fsm_Castle01_D`, `AQ_fsm_Castle01_E`, `AQ_library_floor`, `AQ_mansion_tile`, `AQ_room_floor`, `AQ_room_wall`, `Ilmare_Inside_hotel_E`, `Ilmare_Outside_A5`, `Ilmare_Outside_D`, `Outside_C`, `Outside_E`, `RF_Asylum_A2_dirty`, `RF_Asylum_A4`, `RF_Dungeon2_A2`, `RF_Dungeon2_A4`, `RF_Dungeon2_A5`, `RF_Dungeon3_A4`, `RF_Dungeon4_A2`, `RF_Dungeon4_A4`, `RF_Dungeon_A1`, `RF_Dungeon_A2`, `RF_Dungeon_A3`, `RF_Dungeon_A4`, `RF_Dungeon_A5`, `RF_Dungeon_B`, `RF_Dungeon_C`, `RF_Fantasy_Dungeon_A1`, `RF_Fantasy_Dungeon_A2`, `RF_Fantasy_Dungeon_A4`, `RF_Fantasy_Dungeon_A5`, `RF_Fantasy_Dungeon_B`, `RF_Fantasy_Dungeon_C`, `RF_Fantasy_Dungeon_D`, `RF_Fantasy_Dungeon_E`, `RF_Fantasy_Outside_A5`, `RF_Inside_A2`, `RF_Inside_A22`, `RF_Inside_A4`, `RF_Inside_A42`, `RF_Inside_B`, `RF_Inside_B2`, `RF_Inside_B3`, `RF_Inside_C`, `RF_Inside_C2`, `RF_Inside_D`, `RF_Inside_E`, `RF_Inside_E2`, `RF_Outside_A1`, `RF_Outside_A2`, `RF_Outside_A3`, `RF_Outside_A4`, `RF_Outside_A5`, `RF_Outside_B`, `RF_Outside_D`, `RF_Outside_Town_A2`, `RF_Outside_Town_A3`, `RF_Outside_Town_A4`, `RF_Outside_Town_A5`, `RF_Outside_Town_B`, `RF_Outside_Town_C`, `RF_Outside_Town_D`, `RF_Outside_Town_E`, `RF_SF_Outside_A3`, `RF_SF_Outside_A4`, `RF_SF_Outside_A5`, `RF_SF_Outside_B`, `RF_SF_Outside_C`, `RF_Tileset_Laboratory_C`, `RF_Tileset_Laboratory_D`, `RF_World_A2`, `RF_World_B`, `RF_World_C`, `RF_deepocean_B_deep`, `RF_deepocean_C_deep`, `RF_deepocean_D_deep`, `RF_deepocean_E_deep`, `RF_kraken_B`, `RF_lab_A2`, `RF_lab_A4`, `RF_lab_Inside_A1`, `RF_lab_capsel`, `RF_mermaid_B`, `RF_parallaxes_A2`, `Tileset_Hotel_C`, `Tileset_Hotel_D`, `Tileset_Interior_D`, `bloodtile`, `fsm_Dungeon01_A1`, `fsm_Dungeon01_A2`, `fsm_Dungeon01_A4`, `fsm_Dungeon01_A5`, `fsm_Dungeon01_C`, `fsm_Dungeon01_D`, `fsm_Forest01_A1`, `fsm_Forest01_A3`, `fsm_Forest01_A5`, `fsm_Forest01_C`, `fsm_Forest01_D`, `fsm_Forest01_E`, `fsm_Forest01n_A2`, `fsm_Forest01n_A4`, `fsm_Forest01n_A5`, `fsm_Forest01n_B`, `fsm_Forest01n_D`, `fsm_Town01_B`
 
-<!-- 전체 시트: AQ_DarkTown_Hotel_A2,AQ_DarkTown_Hotel_B,AQ_Station_Restaurant_E,AQ_Store_A2,AQ_Store_B,AQ_beach,AQ_beach_sand,AQ_beach_set,AQ_church_floor,AQ_fsm_C_Inside01_A1,AQ_fsm_C_Inside01_A2_1,AQ_fsm_C_Inside01_A4,AQ_fsm_C_Inside01_A5_1,AQ_fsm_C_Inside01_B1,AQ_fsm_C_Inside01_C,AQ_fsm_C_Inside01_D1,AQ_fsm_C_Inside01_E,AQ_fsm_Castle01_A1,AQ_fsm_Castle01_A2,AQ_fsm_Castle01_A4,AQ_fsm_Castle01_A5,AQ_fsm_Castle01_B,AQ_fsm_Castle01_C,AQ_fsm_Castle01_D,AQ_fsm_Castle01_E,AQ_library_floor,AQ_mansion_tile,AQ_room_floor,AQ_room_wall,Ilmare_Inside_A2,Ilmare_Inside_A4,Ilmare_Inside_A5,Ilmare_Inside_B,Ilmare_Inside_C,Ilmare_Inside_D,Ilmare_Inside_E,Ilmare_Inside_hotel_E,Ilmare_Outside_A1,Ilmare_Outside_A2,Ilmare_Outside_A3,Ilmare_Outside_A4,Ilmare_Outside_A5,Ilmare_Outside_B,Ilmare_Outside_C,Ilmare_Outside_D,Ilmare_Outside_E,Outside_C,Outside_E,RF_Asylum_A2_dirty,RF_Asylum_A4,RF_Dungeon2_A2,RF_Dungeon2_A4,RF_Dungeon2_A5,RF_Dungeon3_A4,RF_Dungeon4_A2,RF_Dungeon4_A4,RF_Dungeon_A1,RF_Dungeon_A2,RF_Dungeon_A3,RF_Dungeon_A4,RF_Dungeon_A5,RF_Dungeon_B,RF_Dungeon_C,RF_Fantasy_Dungeon_A1,RF_Fantasy_Dungeon_A2,RF_Fantasy_Dungeon_A4,RF_Fantasy_Dungeon_A5,RF_Fantasy_Dungeon_B,RF_Fantasy_Dungeon_C,RF_Fantasy_Dungeon_D,RF_Fantasy_Dungeon_E,RF_Fantasy_Outside_A5,RF_Inside_A2,RF_Inside_A22,RF_Inside_A4,RF_Inside_A42,RF_Inside_B,RF_Inside_B2,RF_Inside_B3,RF_Inside_C,RF_Inside_C2,RF_Inside_D,RF_Inside_D2,RF_Inside_E,RF_Inside_E2,RF_Outside_A1,RF_Outside_A2,RF_Outside_A3,RF_Outside_A4,RF_Outside_A5,RF_Outside_B,RF_Outside_D,RF_Outside_Town_A2,RF_Outside_Town_A3,RF_Outside_Town_A4,RF_Outside_Town_A5,RF_Outside_Town_B,RF_Outside_Town_C,RF_Outside_Town_D,RF_Outside_Town_E,RF_SF_Outside_A3,RF_SF_Outside_A4,RF_SF_Outside_A5,RF_SF_Outside_B,RF_SF_Outside_C,RF_Tileset_Laboratory_C,RF_Tileset_Laboratory_D,RF_World_A2,RF_World_B,RF_World_C,RF_deepocean_B_deep,RF_deepocean_C_deep,RF_deepocean_D_deep,RF_deepocean_E_deep,RF_kraken_B,RF_lab_A2,RF_lab_A4,RF_lab_Inside_A1,RF_lab_capsel,RF_mermaid_B,RF_parallaxes_A2,SF_Inside_A4,SF_Inside_B,SF_Inside_C,Tileset_Hotel_C,Tileset_Hotel_D,Tileset_Interior_D,Troemerei_custom_A5,Tuscan_B,World_A1,bloodtile,fsm_Dungeon01_A1,fsm_Dungeon01_A2,fsm_Dungeon01_A4,fsm_Dungeon01_A5,fsm_Dungeon01_B,fsm_Dungeon01_C,fsm_Dungeon01_D,fsm_Forest01_A1,fsm_Forest01_A2,fsm_Forest01_A3,fsm_Forest01_A4,fsm_Forest01_A5,fsm_Forest01_B,fsm_Forest01_C,fsm_Forest01_D,fsm_Forest01_E,fsm_Forest01n_A2,fsm_Forest01n_A4,fsm_Forest01n_A5,fsm_Forest01n_B,fsm_Forest01n_D,fsm_Town01_B -->
+<!-- 전체 시트: AQ_DarkTown_Hotel_A2,AQ_DarkTown_Hotel_B,AQ_Station_Restaurant_E,AQ_Store_A2,AQ_Store_B,AQ_beach,AQ_beach_sand,AQ_beach_set,AQ_church_floor,AQ_fsm_C_Inside01_A1,AQ_fsm_C_Inside01_A2_1,AQ_fsm_C_Inside01_A4,AQ_fsm_C_Inside01_A5_1,AQ_fsm_C_Inside01_B1,AQ_fsm_C_Inside01_C,AQ_fsm_C_Inside01_D1,AQ_fsm_C_Inside01_E,AQ_fsm_Castle01_A1,AQ_fsm_Castle01_A2,AQ_fsm_Castle01_A4,AQ_fsm_Castle01_A5,AQ_fsm_Castle01_B,AQ_fsm_Castle01_C,AQ_fsm_Castle01_D,AQ_fsm_Castle01_E,AQ_library_floor,AQ_mansion_tile,AQ_room_floor,AQ_room_wall,Ilmare_Inside_A2,Ilmare_Inside_A4,Ilmare_Inside_A5,Ilmare_Inside_B,Ilmare_Inside_C,Ilmare_Inside_D,Ilmare_Inside_E,Ilmare_Inside_hotel_E,Ilmare_Outside_A1,Ilmare_Outside_A2,Ilmare_Outside_A3,Ilmare_Outside_A4,Ilmare_Outside_A5,Ilmare_Outside_B,Ilmare_Outside_C,Ilmare_Outside_D,Ilmare_Outside_E,Outside_C,Outside_E,RF_Asylum_A2_dirty,RF_Asylum_A4,RF_Dungeon2_A2,RF_Dungeon2_A4,RF_Dungeon2_A5,RF_Dungeon3_A4,RF_Dungeon4_A2,RF_Dungeon4_A4,RF_Dungeon_A1,RF_Dungeon_A2,RF_Dungeon_A3,RF_Dungeon_A4,RF_Dungeon_A5,RF_Dungeon_B,RF_Dungeon_C,RF_Fantasy_Dungeon_A1,RF_Fantasy_Dungeon_A2,RF_Fantasy_Dungeon_A4,RF_Fantasy_Dungeon_A5,RF_Fantasy_Dungeon_B,RF_Fantasy_Dungeon_C,RF_Fantasy_Dungeon_D,RF_Fantasy_Dungeon_E,RF_Fantasy_Outside_A5,RF_Inside_A2,RF_Inside_A22,RF_Inside_A4,RF_Inside_A42,RF_Inside_B,RF_Inside_B2,RF_Inside_B3,RF_Inside_C,RF_Inside_C2,RF_Inside_D,RF_Inside_D2,RF_Inside_E,RF_Inside_E2,RF_Outside_A1,RF_Outside_A2,RF_Outside_A3,RF_Outside_A4,RF_Outside_A5,RF_Outside_B,RF_Outside_D,RF_Outside_Town_A2,RF_Outside_Town_A3,RF_Outside_Town_A4,RF_Outside_Town_A5,RF_Outside_Town_B,RF_Outside_Town_C,RF_Outside_Town_D,RF_Outside_Town_E,RF_SF_Outside_A3,RF_SF_Outside_A4,RF_SF_Outside_A5,RF_SF_Outside_B,RF_SF_Outside_C,RF_Tileset_Laboratory_C,RF_Tileset_Laboratory_D,RF_World_A2,RF_World_B,RF_World_C,RF_deepocean_B_deep,RF_deepocean_C_deep,RF_deepocean_D_deep,RF_deepocean_E_deep,RF_kraken_B,RF_lab_A2,RF_lab_A4,RF_lab_Inside_A1,RF_lab_capsel,RF_mermaid_B,RF_parallaxes_A2,SF_Inside_A4,SF_Inside_B,SF_Inside_C,Tileset_Hotel_C,Tileset_Hotel_D,Tileset_Interior_D,Troemerei_custom_A5,Troemerei_custom_B,Tuscan_B,World_A1,bloodtile,fsm_Dungeon01_A1,fsm_Dungeon01_A2,fsm_Dungeon01_A4,fsm_Dungeon01_A5,fsm_Dungeon01_B,fsm_Dungeon01_C,fsm_Dungeon01_D,fsm_Forest01_A1,fsm_Forest01_A2,fsm_Forest01_A3,fsm_Forest01_A4,fsm_Forest01_A5,fsm_Forest01_B,fsm_Forest01_C,fsm_Forest01_D,fsm_Forest01_E,fsm_Forest01n_A2,fsm_Forest01n_A4,fsm_Forest01n_A5,fsm_Forest01n_B,fsm_Forest01n_D,fsm_Town01_B -->

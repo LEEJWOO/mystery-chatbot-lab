@@ -92,6 +92,19 @@ def build(folder, gap=2):
                 if c.isupper() and c not in ('=',):
                     if c not in L['rooms']: errs.append('%s (%d,%d): 방 글자 %s가 @rooms에 없음' % (L['file'], xx, yy, c)); continue
                     b = box.setdefault(c, [xx, yy, xx, yy]); b[0] = min(b[0], xx); b[1] = min(b[1], yy); b[2] = max(b[2], xx); b[3] = max(b[3], yy)
+        # 계단(12-01): 방 글자 칸과 이어진 계단 그림 칸(deco)·그에 붙은 연결 칸(link)도 그 방에 넣는다 — 방 가장자리 계단 위에서도 장소가 정해지게
+        mk = lambda c: L['marks'].get(c, {}).get('kind')
+        stair = {(xx, yy) for yy, r in enumerate(G) for xx, c in enumerate(r) if mk(c) == 'deco'}
+        stair |= {(xx, yy) for yy, r in enumerate(G) for xx, c in enumerate(r) if mk(c) == 'link' and any((xx + dx, yy + dy) in stair for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+        for c in list(box):
+            seen = {(xx, yy) for yy, r in enumerate(G) for xx, ch in enumerate(r) if ch == c}; st = [p for p in seen]
+            while st:
+                px, py = st.pop()
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    q = (px + dx, py + dy)
+                    if q in stair and q not in seen: seen.add(q); st.append(q)
+            ex = [p for p in seen if p in stair]
+            if ex: b = box[c]; b[0] = min([b[0]] + [p[0] for p in ex]); b[1] = min([b[1]] + [p[1] for p in ex]); b[2] = max([b[2]] + [p[0] for p in ex]); b[3] = max([b[3]] + [p[1] for p in ex])
         idx0 = len(areas)
         for c, (x0, y0, x1, y1) in box.items():
             for yy in range(y0, y1 + 1):
@@ -165,7 +178,7 @@ def build(folder, gap=2):
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                         q = (p[0] + dx, p[1] + dy)
                         if q in left: left.remove(q); st.append(q)
-                props.append({'name': M['name'], 'cells': comp, **({'seat': True} if M['kind'] == 'seat' else {})})
+                props.append({'name': M['name'], 'cells': comp, **({'seat': True} if M['kind'] == 'seat' else {}), **({'deco': True} if M['kind'] == 'deco' else {})})
         for a, b, d in L['sights']:
             if a in pos and b in pos: sights.append({'a': [pos[a][0][0], y + pos[a][0][1]], 'b': [pos[b][0][0], y + pos[b][0][1]], 'text': d, 'level': L['name']})
             else: errs.append('%s: @sight %s %s — 표시를 찾을 수 없음' % (L['file'], a, b))
@@ -186,8 +199,13 @@ def build(folder, gap=2):
         elif len(lv) == 2 and len([e for e in es if e[2] == lv[0]]) == len([e for e in es if e[2] == lv[1]]):
             A_ = [e for e in es if e[2] == lv[0]]; B_ = [e for e in es if e[2] == lv[1]]; pairs = list(zip(A_, B_))
         else: errs.append('연결 %s: 끝이 %d개(두 개, 또는 두 층에 같은 개수여야 함)' % (name, len(es))); continue
+        deco = {tuple(c) for p in props if p.get('deco') for c in p['cells']}
+        out = lambda q: next(([q[0] + dx, q[1] + dy] for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)) if (q[0] + dx, q[1] + dy) in deco), None)
         for ea, eb in pairs:
             L_ = {'a': list(ea[0]), 'b': list(eb[0]), 'name': name}
+            # 넓은 계단(12-01): 도착은 계단 칸(link)이 아니라 바로 앞 계단 그림 칸(deco) — 도착 뒤 옆으로 디뎌도 다시 이동하지 않게
+            if out(ea[0]): L_['aOut'] = out(ea[0])
+            if out(eb[0]): L_['bOut'] = out(eb[0])
             kv = {**ea[1], **eb[1]}
             if kv.get('off'): L_['off'] = kv['off']
             if kv.get('on'): L_['on'] = kv['on']
