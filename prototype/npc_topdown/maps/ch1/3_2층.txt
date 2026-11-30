@@ -11,7 +11,7 @@
 #BBBBBB#DDDDDD#FFFFFF#HHHHHH#JJJJJJ#LLLLLL#NNNNNNNNN###
 #####+####+######+######+######+######+########+#######
 #####+####+######+######+######+######+########+#######
-#qqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA#
+#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA#
 #qqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAb#
 #qqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA#
 #uuuAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA#
@@ -47,7 +47,7 @@ O 휴게 코너 #2f3a33
 3 prop sofa
 2 prop wardrobe
 1 prop bed
-q deco stairs_down4
+q deco stairs_down3
 a linen_shelf 리넨 선반 ▥
 b roof_door 옥상 문(잠김) 🔒
 u link 계단(1층↔2층)

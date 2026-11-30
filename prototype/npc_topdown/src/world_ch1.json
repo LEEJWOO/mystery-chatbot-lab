@@ -2591,7 +2591,7 @@
     "w": 1,
     "h": 1,
     "low": true,
-    "t": "stairs_down4"
+    "t": "stairs_down3"
    },
    {
     "x": 1,
@@ -2599,47 +2599,7 @@
     "w": 1,
     "h": 1,
     "low": true,
-    "t": "stairs_down4"
-   },
-   {
-    "x": 1,
-    "y": 77,
-    "w": 1,
-    "h": 1,
-    "low": true,
-    "t": "stairs_down4"
-   },
-   {
-    "x": 2,
-    "y": 77,
-    "w": 1,
-    "h": 1,
-    "low": true,
-    "t": "stairs_down4"
-   },
-   {
-    "x": 3,
-    "y": 77,
-    "w": 1,
-    "h": 1,
-    "low": true,
-    "t": "stairs_down4"
-   },
-   {
-    "x": 3,
-    "y": 78,
-    "w": 1,
-    "h": 1,
-    "low": true,
-    "t": "stairs_down4"
-   },
-   {
-    "x": 3,
-    "y": 79,
-    "w": 1,
-    "h": 1,
-    "low": true,
-    "t": "stairs_down4"
+    "t": "stairs_down3"
    },
    {
     "x": 2,
@@ -2647,7 +2607,23 @@
     "w": 1,
     "h": 1,
     "low": true,
-    "t": "stairs_down4"
+    "t": "stairs_down3"
+   },
+   {
+    "x": 3,
+    "y": 78,
+    "w": 1,
+    "h": 1,
+    "low": true,
+    "t": "stairs_down3"
+   },
+   {
+    "x": 3,
+    "y": 79,
+    "w": 1,
+    "h": 1,
+    "low": true,
+    "t": "stairs_down3"
    },
    {
     "x": 2,
@@ -2655,7 +2631,7 @@
     "w": 1,
     "h": 1,
     "low": true,
-    "t": "stairs_down4"
+    "t": "stairs_down3"
    },
    {
     "x": 53,

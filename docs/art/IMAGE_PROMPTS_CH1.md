@@ -3,7 +3,8 @@
 완성본 = **[작가·퀄리티 블록] + [공통 블록] + [장소/물건 태그]** 를 그대로 이어 붙인다. 제외 프롬프트(UC)는 배경용·증거용 하나씩.
 - 배경: 세로 **832×1216**, 낮. 인물 없음. 특정 소품을 강조하지 않는다(사건 물건은 증거 이미지로). 장소 이름 옆 ☾ 표시는 창 없는 곳 — 공통 블록에서 `day, natural light,` 를 빼고 붙인다.
 - 증거: 정사각 **1024×1024**, 물건 하나 가운데. 글자 없이(화면이 얹음). 「장면형」 2장은 단색 배경 대신 근접 장면.
-- 객실 12개·복도는 1장씩 공용. 숨긴 전지 3곳은 「전지」 1장 공용.
+- 객실 12개·복도는 1장씩 공용. 숨긴 전지 3곳은 「전지」 1장 공용. 지하 계단참(12-01 새 방)은 「지하 복도」 배경을 같이 쓴다.
+- **완성본(이어 붙인 전문)과 증거별 한글 설명은 [IMAGE_PROMPTS_CH1_FULL.md](IMAGE_PROMPTS_CH1_FULL.md)** — 이 문서의 블록을 고친 뒤 스크립트로 다시 만든다(12-01).
 
 ## 작가·퀄리티 블록 (배경·증거 공통)
 ```
@@ -81,7 +82,7 @@ indoors, hotel lobby, reception desk, glass door, entrance hall, marble floor, c
 ```
 13. **라운지 바**
 ```
-indoors, hotel bar, lounge, upright piano, bar counter, liquor bottles, shelves, bar stool, armchair, carpet, large window, ocean view, wooden interior, warm lighting,
+indoors, hotel bar, lounge, grand piano, bar counter, liquor bottles, shelves, bar stool, armchair, carpet, large window, ocean view, wooden interior, warm lighting,
 ```
 14. **연회장**
 ```
