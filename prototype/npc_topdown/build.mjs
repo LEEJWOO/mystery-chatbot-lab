@@ -9,14 +9,14 @@ const strip = code => code.replace(/\nif\s*\(typeof module[^\n]*\n?/g, '\n');
 const UI_DIR = new URL('./src/ui/', import.meta.url);
 const uiFiles = fs.readdirSync(UI_DIR).filter(f => f.endsWith('.jsx')).sort();
 const readUi = () => uiFiles.map(f => fs.readFileSync(new URL(f, UI_DIR), 'utf8').replace(/^\/\/@조각[^\n]*\n/, '')).join('');
-// WORLD=ch1 이면 본편 1장 세계(src/world_ch1.json)로, 결과 파일 이름에 _ch1을 붙인다. 기본은 시험 세계.
-const WN = process.env.WORLD || '', SUF = WN ? '_' + WN : '';
+// 본편 1장 세계(src/world_ch1.json)로 묶는다. 결과 파일 이름에 _ch1. (예전 체험판 세계 src/world.json은 12-01 삭제 — WORLD 기본값이 ch1)
+const WN = process.env.WORLD || 'ch1', SUF = WN ? '_' + WN : '';
 const world = JSON.parse(read('./src/world' + SUF + '.json'));
-// 그림 주소 표(tools/assets.py가 만든다). ASSET_URL을 주면 주소 앞부분만 바꾼다(브라우저 시험용 로컬 경로 등).
+// 그림 주소 표(가공 도구들이 고치고 tools/pub_layout.py가 하위 폴더 주소로 정리). ASSET_URL을 주면 주소 앞부분만 바꾼다(브라우저 시험용 로컬 경로 등).
 const assets = JSON.parse(read('./src/assets.' + (process.env.ASSETS || 'web') + '.json'));
 if (process.env.ASSET_URL) assets.url = process.env.ASSET_URL;
-// 본편 세계는 시험판 지도 그림·방 배경을 쓰지 않는다(1장 지도 그림 mapCh1이 있으면 그것을 씀).
-if (WN) { if (assets.mapCh1) assets.map = assets.mapCh1; else delete assets.map; if (assets.overlaysCh1) assets.mapOverlays = assets.overlaysCh1; assets.bgExtra = assets.bg; assets.bg = assets.bgCh1 || {}; assets.items = assets.itemsCh1 || {}; } // 체험판 증거 그림(브로치 사건)은 1장에 넣지 않는다(2026-11-29). bgExtra는 1장 배경이 오기 전까지 갤러리 미리보기용  // 1장 지도 그림(대략판) · 시험판 배경은 갤러리 미리보기용으로만
+// 지도 그림: 주소표의 map이 1장 지도(12-01, 체험판 지도·mapCh1 항목 정리). mapCh1이 있으면 그것을 쓴다(옛 표 호환). 체험판 방 배경 bg는 디버그 지도의 보조 배경(bgExtra)으로만.
+if (WN) { if (assets.mapCh1) assets.map = assets.mapCh1; if (assets.overlaysCh1) assets.mapOverlays = assets.overlaysCh1; assets.bgExtra = assets.bg; assets.bg = assets.bgCh1 || {}; assets.items = assets.itemsCh1 || {}; } // 체험판 증거 그림(브로치 사건)은 1장에 넣지 않는다(2026-11-29). bgExtra는 1장 배경이 오기 전까지 갤러리 미리보기용  // 1장 지도 그림(대략판) · 시험판 배경은 갤러리 미리보기용으로만
 delete assets.mapCh1; delete assets.overlaysCh1;
 const makeJsx = assets => [
   '// 몽환의 트로이메라이 (TRM1) — UUMMAI에 컴포넌트 1개로 등록: 이름 Troemerei',

@@ -2010,9 +2010,9 @@
   }
  },
  "map": {
-  "src": "maps/ec4813000dd6.webp",
-  "w": 1080,
-  "h": 648
+  "src": "maps/9cbb080823ba.webp",
+  "w": 1728,
+  "h": 3888
  },
  "sprites": {
   "src": "sprites/3b3b32531eda.webp",
@@ -2800,16 +2800,7 @@
   "객실": "bg/f72e74d184e8.webp",
   "테라스": "bg/8b6a070da189.webp"
  },
- "items": {
-  "bar_log": "items/885bf16a647f.webp",
-  "brooch": "items/d7e4ca44747e.webp",
-  "card": "items/0a398f0148e2.webp",
-  "glove": "items/1221a67d1950.webp",
-  "program": "items/8cf59c4efd94.webp",
-  "score": "items/63782019f26f.webp",
-  "sketch": "items/a4df8e4ffae6.webp",
-  "velvet": "items/720a3388d058.webp"
- },
+ "items": {},
  "sd": {
   "ruoxi": "sd/38af89290c66.webp",
   "mei": "sd/eb360ed984f0.webp",
@@ -2822,11 +2813,6 @@
   "clara": "sd/6e6df0903483.webp",
   "killian": "sd/95af992eb757.webp",
   "freddie": "sd/110e9d6e877c.webp"
- },
- "mapCh1": {
-  "src": "maps/9cbb080823ba.webp",
-  "w": 1728,
-  "h": 3888
  },
  "overlaysCh1": [
   {
