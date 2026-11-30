@@ -607,9 +607,11 @@ test('재판장 문: 공지 전에는 막히고 1·2회 경고, 3회째 게임 �
   let o = E.createWorld(w); o.player.x = gx - 1; o.player.y = gy; o.flags.court_open = true;
   o = E.dispatch(w, o, { type: 'MOVE_ONE', dx: 1, dy: 0 }); o = E.advance(w, o, 10); assert.deepEqual([o.player.x, o.player.y], [gx, gy], '열리면 지나감');
 });
-test('도구가 만드는 문서가 최신: 표정 연결표(EXPRESSION_TABLE.md)', () => {
-  const r = require('child_process').spawnSync('python3', [require('path').join(__dirname, '../tools/expr_table.py'), '--check'], { encoding: 'utf8' });
-  assert.equal(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+test('도구가 만드는 문서가 최신: 표정 연결표(EXPRESSION_TABLE.md)·타일 사용 목록(TILE_USAGE.md)', () => {
+  for (const tool of ['expr_table.py', 'tile_usage.py']) {   // 12-01 타일 사용 목록 추가 — theme.txt를 바꾸고 문서를 안 고치면 실패
+    const r = require('child_process').spawnSync('python3', [require('path').join(__dirname, '../tools/' + tool), '--check'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, tool + ': ' + (r.stdout || '') + (r.stderr || ''));
+  }
 });
 for (const [name, fn] of tests) { try { fn(); pass++; console.log('✓', name); } catch (e) { console.log('✗', name, '\n  ', e.message); } }
 console.log(`${pass}/${tests.length} 통과`);
