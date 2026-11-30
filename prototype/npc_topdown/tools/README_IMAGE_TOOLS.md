@@ -127,3 +127,4 @@ python3 -I outfit_layer.py --body 맨몸.png --dressed 옷입은그림.png --out
 - 입이 크거나 이·주름이 감정의 핵심인 표정(웃음·격노·패닉·충격·공포·부끄러움·고통 등)은 `mouths.json`에 넣지 않는다 → 입이 움직이지 않는다. 말이 끝나면 늘 그 표정의 원래 입.
 - 순서: 표정 조각 PNG를 바꿨으면 `expr_atlas.py` → `mouth_kit.py <pub> <비공개>/characters --sheet 확인.png`(확인 그림: 표정마다 원래 입 / 바꾼 입) → `pub_layout.py`.
 - 화면 확인: `screen-tools/mouth_check.js <Offline.html> <재판 단계> <바룬 줄 번호> <출력 접두어>` — 말하는 동안 입 조각이 열림·닫힘을 오가고, 다 찍히면 사라지는지.
+- 바룬 외 10명(12-01): `mouths.json`의 `box: auto` — 입 원본을 따로 받지 않고 **기존 표정 조각에서** 딴다(작게 = 그 인물의 「절망」 입, 닫힘 = 「기본」 입). 입 자리는 두 그림이 가장 다른 곳으로 찾고, 조각 폭은 눈 사이 × 0.6(질림처럼 긴 입도 덮음). 표정 목록은 `_faces`.
