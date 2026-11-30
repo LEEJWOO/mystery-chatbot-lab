@@ -120,5 +120,5 @@ if __name__ == '__main__':
     DROP = {'brooch_gone', 'mei_early', 'recital_done', 'trial_brooch_done', 'trial_only'}
     w['flagNames'] = [f for f in w['flagNames'] if f not in DROP]; w['debugFlags'] = [f for f in w.get('debugFlags', []) if f not in DROP]
     for n in w['npcs']: n.pop('look', None)
-    json.dump(w, open(os.path.join(ROOT, 'src', 'world_ch1.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(w, open(os.path.join(ROOT, 'src', 'world_ch1.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
     print('world_ch1.json:', W_, 'x', H_, '방', len(areas), '조사 지점', len(landmarks), '계단', len(links), '숨은 공간', len(secrets))

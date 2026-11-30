@@ -275,5 +275,5 @@ if __name__ == '__main__':
     build_map(world).save(os.path.join(out, 'map.png'))
     ids = ['player'] + [n['id'] for n in world['npcs']]
     sheet, dirs = build_sprites(ids); sheet.save(os.path.join(out, 'sprites.png'))
-    json.dump({'ids': ids, 'cw': CW * UP, 'ch': CH * UP, 'tile': T * UP, 'dirs': dirs}, open(os.path.join(out, 'sprites.json'), 'w'))
+    json.dump({'ids': ids, 'cw': CW * UP, 'ch': CH * UP, 'tile': T * UP, 'dirs': dirs}, open(os.path.join(out, 'sprites.json'), 'w', encoding='utf-8', newline='\n'))
     print('map', world['map']['width'] * T * UP, 'x', world['map']['height'] * T * UP, '/ sprites', len(ids), '명')

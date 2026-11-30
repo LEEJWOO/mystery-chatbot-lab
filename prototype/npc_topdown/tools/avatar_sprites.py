@@ -64,5 +64,5 @@ if __name__ == '__main__':
     dirs = {v: {'idle': di * per, 'walk': list(range(di * per + 1, di * per + per))} for di, v in enumerate(P.DIRS)}
     t = json.load(open(table, encoding='utf-8'))
     t['avatar'] = {'cw': P.CW * P.UP, 'ch': P.CH * P.UP, 'layers': LAYERS, 'dirs': dirs, 'sheets': sheets}
-    json.dump(t, open(table, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(t, open(table, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
     print('시트', len(sheets), '장 →', out_dir)

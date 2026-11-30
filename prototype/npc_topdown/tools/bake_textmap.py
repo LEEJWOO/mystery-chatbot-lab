@@ -348,7 +348,7 @@ for name, v in TH['overlay'].items():
     p = OUT.rsplit('.', 1)[0] + '_ov_%d.png' % len(OVER); im.save(p)
     OVER.append({'file': p, 'x': x0, 'y': y0, 'w': 1, 'h': hcell, 'unless': L_.get('off')})
 import json as _j
-_j.dump(OVER, open(OUT.rsplit('.', 1)[0] + '_overlays.json', 'w'), ensure_ascii=False)
+_j.dump(OVER, open(OUT.rsplit('.', 1)[0] + '_overlays.json', 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
 small = img.resize((W * CELL, H * CELL), Image.LANCZOS).convert('RGB')
 small.save(OUT); print('맵', OUT, small.size)
 if PREV:

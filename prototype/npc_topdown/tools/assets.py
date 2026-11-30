@@ -117,7 +117,7 @@ def main(manifest):
         meta = json.load(open(os.path.join(root, m['sprites_meta']), encoding='utf-8'))
         table['sprites'] = {'src': name, 'w': im.width, 'h': im.height, 'ids': meta['ids'], 'cw': meta['cw'], 'ch': meta['ch'], 'dirs': meta['dirs']}
         report.append('스프라이트 %d명 %dKB' % (len(meta['ids']), n // 1024))
-    with open(os.path.join(root, m['table']), 'w', encoding='utf-8') as f:
+    with open(os.path.join(root, m['table']), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(table, f, ensure_ascii=False, indent=1)
     used = {c['src'] for c in table['chars'].values()} | {f['src'] for c in table['chars'].values() for f in c['faces'].values()} | set(table['bg'].values()) | {table[k]['src'] for k in ('map', 'sprites') if k in table}
     for name in os.listdir(out_dir):            # 표에서 빠진 옛 파일 정리

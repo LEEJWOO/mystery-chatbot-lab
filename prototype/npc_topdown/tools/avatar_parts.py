@@ -89,5 +89,5 @@ open(os.path.join(OUT, name), 'wb').write(data)
 t = json.load(open(TABLE, encoding='utf-8'))
 t['parts'] = {'src': name, 'w': W, 'h': sheet.height, 'eyes': EYEC,
               'map': {k: [place[k][0], place[k][1], parts[k][0].width, parts[k][0].height, parts[k][1], parts[k][2], parts[k][3]] for k in sorted(parts)}}
-json.dump(t, open(TABLE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(t, open(TABLE, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
 print('파츠', len(parts), '개', W, 'x', sheet.height, len(data) // 1024, 'KB →', name)

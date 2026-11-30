@@ -38,5 +38,5 @@ if '--check' in sys.argv:  # npm test용: 표가 지금 그림·표정 이름과
     cur = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else ''
     if cur != text: print('EXPRESSION_TABLE.md가 낡았다 — python3 tools/expr_table.py 로 다시 만들 것'); sys.exit(1)
     sys.exit(0)
-open(OUT, 'w', encoding='utf-8').write(text)
+open(OUT, 'w', encoding='utf-8', newline='\n').write(text)
 print('\n'.join(lines[:12]))

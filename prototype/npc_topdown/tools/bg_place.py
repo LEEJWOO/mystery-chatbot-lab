@@ -44,7 +44,7 @@ def place(room, f, focus, zoom, pub):
     name = hashlib.sha1(data).hexdigest()[:12] + '.webp'
     os.makedirs(pub, exist_ok=True); open(os.path.join(pub, name), 'wb').write(data)
     p = os.path.join(ROOT, 'src', 'assets.web.json'); A = json.load(open(p, encoding='utf-8'))
-    A.setdefault('bgCh1', {})[room] = name; json.dump(A, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    A.setdefault('bgCh1', {})[room] = name; json.dump(A, open(p, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
     print(room, '←', os.path.basename(f), 'crop', b, '→', name, len(data), 'bytes')
 
 if __name__ == '__main__':
