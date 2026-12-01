@@ -54,8 +54,13 @@
 ### `Ilmare_Inside_C`
 - (2, 2) 2×2 그대로 — object desk
 - (0, 4) 3×2 그대로 — object table
+- (9, 4) 2×2 그대로 — object rug_round
+- (0, 6) 그대로 — object round_table
 - (0, 6) 그대로 — object roundtable
+- (2, 6) 1×2 그대로 — object armchair
 - (0, 8) 3×2 그대로 — object sofa
+- (8, 8) 1×2 그대로 — object floor_lamp
+- (9, 9) 그대로 — object nightstand
 - (0, 13) 그대로 — object chair
 
 ### `Ilmare_Inside_D`
