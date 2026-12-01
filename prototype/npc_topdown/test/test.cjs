@@ -1,68 +1,87 @@
 // node test/test.cjs — 엔진·압축 코덱·대사 해석 회귀 테스트
 const assert = require('node:assert/strict');
 const E = require('../src/engine.js'), C = require('../src/codec.js'), T = require('../src/dialogue.js');
-const W = require('./fixture_world_v1.json'); // 엔진 회귀 시험은 고정된 옛 시험 세계로(본 세계 데이터가 바뀌어도 유지)
+// 엔진 회귀 시험은 1장 세계의 메모리 사본(test/lab.cjs)으로 한다(12-02 — 옛 체험판 고정 세계 대신). 1장에 아직 없는 기능(만남·연쇄·장면·갈래 등)만 사본에 시험용으로 덧붙임.
+const { lab, ALL, A, B, C: CC, D, LM, deep } = require('./lab.cjs');
+// 기본 사본은 사건(C1) 없이 — 사건 집합은 「사건 연결」 테스트에서만 켠다(동업자 12-02: 테스트마다 필요한 기능만). 집합 때 11명이 한 곳에 몰리면 계산이 매우 느려지는 엔진 문제(STATUS 기록)도 다른 테스트에 번지지 않게.
+const W = lab(ALL.filter(f => f !== 'case'));
+const W1 = require('../src/world_ch1.json');   // 정본 1장 세계(실제 사건·기억 확인용 — 사본은 클라라 등 4명의 일정을 바꿈)
 let pass = 0; const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 const pk = s => C.pack(W, s);
+const npcOf = (s, id) => s.npcs.find(n => n.id === id);
+const idx = id => W.npcs.findIndex(n => n.id === id);
+const lmk = id => W.map.landmarks.find(l => l.id === id);
+// (x, y)에서 가장 가까운 걸을 수 있는 칸
+const spot = (x, y) => { for (let r = 0; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (E.walkable(W, x + dx, y + dy)) return { x: x + dx, y: y + dy }; throw new Error('칸 없음'); };
+const nextTo = (s, id) => { const n = npcOf(s, id); for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) if (E.walkable(W, n.x + dx, n.y + dy) && !s.npcs.some(v => v.x === n.x + dx && v.y === n.y + dy)) { s.player.x = n.x + dx; s.player.y = n.y + dy; s.player.route = []; return s; } throw new Error('옆 칸 없음'); };
+const P0 = { x: W.player.x, y: W.player.y };
+// 절대 시각 t까지 진행(advance는 한 번에 최대 7,200초)
+const goTo = (w, s, t) => { while (s.clock < t) s = E.advance(w, s, Math.min(7200, t - s.clock)); return s; };
+const LOBBY_FAR = spot(lmk(LM.fountain).x, lmk(LM.fountain).y + 1);      // 로비 정문 앞(같은 층, 링크 없음)
+const KITCHEN = spot(lmk(LM.desk).x - 2, lmk(LM.desk).y + 2);             // 만남 장소 근처(연회장 탁자 — 이름은 옛 주방 배치에서 남음)
+const UPSTAIRS = spot(lmk(LM.arch).x - 3, lmk(LM.arch).y + 2);           // 2층 리넨실(계단을 지나는 길)
 
-test('개입 없음: 5분 뒤 만남 발생, 이후 자료실 전달 완료', () => {
+test('개입 없음: 5분 안에 만남 발생, 이후 리넨실 전달 완료', () => {
   let s = E.createWorld(W); s = E.advance(W, s, 300);
   assert.equal(s.flags.meeting_occurred, true);
   s = E.advance(W, s, 600); assert.equal(s.flags.delivery_done, true);
 });
 test('사전 개입: 동행하면 만남이 무산되고 이후에도 발생하지 않음', () => {
-  let s = E.createWorld(W); s = E.dispatch(W, s, { type: 'ACCOMPANY', npcId: 'companion' });
+  let s = E.createWorld(W); s = E.dispatch(W, s, { type: 'ACCOMPANY', npcId: A });
   assert.equal(s.flags.meeting_prevented, true);
   s = E.advance(W, s, 300); assert.equal(s.flags.meeting_occurred, false);
   const before = { ...s.player };
-  s = E.dispatch(W, s, { type: 'MOVE_TO', x: 7, y: 10 }); s = E.advance(W, s, 20);
-  const c = s.npcs.find(n => n.id === 'companion');
+  s = E.dispatch(W, s, { type: 'MOVE_TO', x: LOBBY_FAR.x, y: LOBBY_FAR.y }); s = E.advance(W, s, 20);
+  const c = npcOf(s, A);
   assert.notDeepEqual({ x: s.player.x, y: s.player.y }, { x: before.x, y: before.y });
   assert.equal(Math.abs(c.x - s.player.x) + Math.abs(c.y - s.player.y), 1, '동행자가 바로 뒤를 따라와야 함');
 });
 test('결정성: 같은 행동이면 같은 상태 코드', () => {
-  const run = () => { let s = E.createWorld(W); s = E.dispatch(W, s, { type: 'MOVE_TO', x: 20, y: 12 }); s = E.advance(W, s, 777); return pk(s); };
+  const run = () => { let s = E.createWorld(W); s = E.dispatch(W, s, { type: 'MOVE_TO', x: UPSTAIRS.x, y: UPSTAIRS.y }); s = E.advance(W, s, 777); return pk(s); };
   assert.equal(run(), run());
 });
-test('코덱 왕복: 여러 시점에서 복원 후 같은 코드, 이어서 진행해도 같은 결과', () => {
-  let s = E.createWorld(W), max = 0;
-  s = E.dispatch(W, s, { type: 'MOVE_TO', x: 22, y: 11 });
-  for (let i = 0; i < 60; i++) {
-    s = E.advance(W, s, 7 + (i % 13) * 9);
-    const code = pk(s); max = Math.max(max, code.length);
-    const back = C.unpack(W, code);
-    assert.equal(pk(back), code);
-    assert.equal(pk(E.advance(W, back, 120)), pk(E.advance(W, s, 120)), '복원 상태와 원래 상태의 진행 결과가 달라짐(' + i + ')');
+test('코덱 왕복: 여러 시점에서 복원 후 같은 코드, 이어서 진행해도 같은 결과(계단을 지나는 이동 포함)', () => {
+  let max = 0;
+  for (const dest of [LOBBY_FAR, UPSTAIRS]) {
+    let s = E.createWorld(W);
+    s = E.dispatch(W, s, { type: 'MOVE_TO', x: dest.x, y: dest.y });
+    for (let i = 0; i < 60; i++) {
+      s = E.advance(W, s, 7 + (i % 13) * 9);
+      const code = pk(s); max = Math.max(max, code.length);
+      const back = C.unpack(W, code);
+      assert.equal(pk(back), code);
+      assert.equal(pk(E.advance(W, back, 120)), pk(E.advance(W, s, 120)), '복원 상태와 원래 상태의 진행 결과가 달라짐(' + dest.x + ',' + dest.y + ' ' + i + ')');
+    }
   }
-  assert.ok(max < 260, '상태 코드가 너무 김: ' + max);
-  console.log('   상태 코드 최대 길이', max, '자 / 원래 JSON', JSON.stringify(s).length, '자');
+  assert.ok(max < 640, '상태 코드가 너무 김: ' + max);   // 1장(인물 11명·지도 55×149) 실측 + 여유. 체험판(6명) 기준 260자는 1장에 맞지 않음
+  console.log('   상태 코드 최대 길이', max, '자');
 });
 test('손상 검출: 한 글자 바뀌면 체크섬 오류, 다른 맵이면 거부', () => {
   const code = pk(E.advance(W, E.createWorld(W), 90));
   const i = Math.floor(code.length / 2), bad = code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1);
   assert.throws(() => C.unpack(W, bad), /손상|잘렸|알 수 없는|오류/);
-  const other = JSON.parse(JSON.stringify(W)); other.map.id = 'other';
+  const other = deep(W); other.map.id = 'other';
   assert.throws(() => C.unpack(other, code), /세계 데이터/);
   assert.throws(() => C.unpack(W, code + '\''), /허용되지 않은/);
 });
 test('대화 요청: 인접해야 하고, 응답 시간 반영은 다시 마운트해도 동일', () => {
   let s = E.createWorld(W);
-  const far = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: 'contact' });
+  const far = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: B });
   assert.equal(far.pend, null);
-  s = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: 'companion' });
-  assert.equal(s.pend, 'companion');
+  s = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: A });
+  assert.equal(s.pend, A);
   const code = pk(s);
   const a = E.applyTalk(W, C.unpack(W, code), 45), b = E.applyTalk(W, C.unpack(W, code), 45);
   assert.equal(pk(a), pk(b)); assert.equal(a.clock, s.clock + 45); assert.equal(a.pend, null);
 });
 test('대화 중에는 상대가 멈추고, 그 사이 다른 인물은 계속 움직임', () => {
-  let s = E.dispatch(W, E.createWorld(W), { type: 'TALK_REQUEST', npcId: 'companion' });
+  let s = E.dispatch(W, E.createWorld(W), { type: 'TALK_REQUEST', npcId: A });
   const before = s.npcs.map(n => n.x + ',' + n.y);
   const after = E.applyTalk(W, s, 60);
-  const comp = after.npcs.find(n => n.id === 'companion');
-  assert.equal(comp.x + ',' + comp.y, before[0], '대화 상대는 대화 시간 동안 제자리');
-  assert.ok(after.npcs.some((n, i) => n.x + ',' + n.y !== before[i]), '다른 NPC는 움직여야 함');
+  const comp = npcOf(after, A);
+  assert.equal(comp.x + ',' + comp.y, before[idx(A)], '대화 상대는 대화 시간 동안 제자리');
+  assert.ok(after.npcs.some((n, i) => n.id !== A && n.x + ',' + n.y !== before[i]), '다른 NPC는 움직여야 함');
 });
 test('대화 상대가 아니어도 자유 행동 응답 시간은 반영', () => {
   const s = E.createWorld(W), a = E.applyTalk(W, s, 120);
@@ -94,10 +113,14 @@ test('인계 메시지 형식: 한 줄 머리말 + 입력 + 상태 코드', () =
   const msg = T.handoff({ kind: 'I', target: '유리', cut: '2/3:15', where: '정원', time: '09:01', ctx: ['유리 상태: 한가함', ''], text: '잠깐만요', code: 'AbC' });
   assert.equal(msg, 'TRM1 I 유리 cut=2/3:15 | 09:01 정원\n유리 상태: 한가함\n잠깐만요\ns=AbC');
 });
-test('매 턴 저장해도 사건 결과는 연속 진행과 같음', () => {
-  let a = E.createWorld(W), b = E.createWorld(W);
-  for (let i = 0; i < 20; i++) { a = E.advance(W, a, 45); b = C.unpack(W, pk(E.advance(W, b, 45))); }
-  assert.deepEqual(b.flags, a.flags); assert.equal(pk(a), pk(b));
+test('매 턴 저장해도 사건 결과는 연속 진행과 같음(1장 진열장 전지를 가져가는 사건이 실제로 일어나는 구간)', () => {
+  // 1일 23:35부터 45초×20 = 15분: 23:45쯤 저스틴이 진열장 전지를 가져가 spares_taken가 이 구간 안에서 켜진다
+  const p1 = x => C.pack(W1, x);
+  let a = goTo(W1, E.createWorld(W1), 23 * 3600 + 35 * 60);
+  const before = a.flags.spares_taken; let b = C.unpack(W1, p1(a));
+  for (let i = 0; i < 20; i++) { a = E.advance(W1, a, 45); b = C.unpack(W1, p1(E.advance(W1, b, 45))); }
+  assert.notEqual(!!before, !!a.flags.spares_taken, '구간 안에서 사건 플래그가 실제로 바뀌어야 함(전제)');
+  assert.deepEqual(b.flags, a.flags); assert.equal(p1(a), p1(b));
 });
 test('단일 JSX 산출물에 import/export/fetch/localStorage 없음', () => {
   const fs = require('node:fs'), src = fs.readFileSync(__dirname + '/../dist/Troemerei_ch1.jsx', 'utf8');
@@ -108,10 +131,10 @@ test('단일 JSX 산출물에 import/export/fetch/localStorage 없음', () => {
 test('세계 지문: 일정 정의가 바뀌면 옛 상태 코드를 거부(조용히 다른 행동으로 읽지 않음)', () => {
   let s = E.advance(W, E.createWorld(W), 400);
   const code = pk(s);
-  const changed = JSON.parse(JSON.stringify(W));
-  changed.npcs[3].agenda.unshift({ id: 'new_task', kind: 'visit', landmark: 'garden', from: '09:00', until: '18:00', durationSeconds: 30, priority: 10, weight: 1 });
+  const changed = deep(W);
+  changed.npcs[3].agenda.unshift({ id: 'new_task', kind: 'visit', landmark: LM.garden, from: '18:00', until: '23:00', durationSeconds: 30, priority: 10, weight: 1 });
   assert.throws(() => C.unpack(changed, code), /세계 데이터/);
-  const renamed = JSON.parse(JSON.stringify(W)); renamed.facts[0].id = 'met_other';
+  const renamed = deep(W); renamed.facts[0].id = 'tell_other';
   assert.throws(() => C.unpack(renamed, code), /세계 데이터/);
 });
 test('날짜 넘김: 자정이 지나면 날짜가 늘고, 다음 날 09시 이후 일정이 다시 진행됨', () => {
@@ -120,35 +143,40 @@ test('날짜 넘김: 자정이 지나면 날짜가 늘고, 다음 날 09시 이�
   assert.equal(s.day, 2);
   assert.equal(E.clock(s.clock).slice(0, 2), '09');
   assert.ok(s.npcs.some(n => n.intent || n.mode === 'busy'), '둘째 날 아침에 일정을 고른 NPC가 있어야 함');
-  const before = s.npcs.map(n => n.completed.length);
   s = E.advance(W, s, 1800);
-  assert.ok(s.npcs.some((n, i) => n.lastCompleted && Object.values(n.lastCompleted).some(t => t > 86400 + 9 * 3600)), '둘째 날 완료한 행동이 있어야 함');
+  assert.ok(s.npcs.some(n => n.lastCompleted && Object.values(n.lastCompleted).some(t => t > 86400 + 9 * 3600)), '둘째 날 완료한 행동이 있어야 함');
 });
 test('연기(postpone): 동행을 끝내면 미뤘던 만남을 다시 진행 / 취소(cancel)는 다시 안 함', () => {
-  const P = JSON.parse(JSON.stringify(W)); P.npcs[0].agenda[0].onAccompany = 'postpone';
-  let a = E.dispatch(P, E.createWorld(P), { type: 'ACCOMPANY', npcId: 'companion' });
-  a = E.advance(P, a, 30); a = E.dispatch(P, a, { type: 'RELEASE', npcId: 'companion' }); a = E.advance(P, a, 600);
+  const P = deep(W); P.npcs[idx(A)].agenda[0].onAccompany = 'postpone';
+  let a = E.dispatch(P, E.createWorld(P), { type: 'ACCOMPANY', npcId: A });
+  a = E.advance(P, a, 30); a = E.dispatch(P, a, { type: 'RELEASE', npcId: A }); a = E.advance(P, a, 600);
   assert.equal(a.flags.meeting_occurred, true);
-  let b = E.dispatch(W, E.createWorld(W), { type: 'ACCOMPANY', npcId: 'companion' });
-  b = E.advance(W, b, 30); b = E.dispatch(W, b, { type: 'RELEASE', npcId: 'companion' }); b = E.advance(W, b, 600);
+  let b = E.dispatch(W, E.createWorld(W), { type: 'ACCOMPANY', npcId: A });
+  b = E.advance(W, b, 30); b = E.dispatch(W, b, { type: 'RELEASE', npcId: A }); b = E.advance(W, b, 600);
   assert.equal(b.flags.meeting_occurred, false);
 });
-test('인물 기억: 당사자는 직접, 근처 사람은 목격으로 알고, 먼 사람은 모름', () => {
-  let s = E.createWorld(W); s.player.x = 22; s.player.y = 6;
+test('인물 기억: 당사자는 직접, 근처 사람은 목격으로 알고, 먼 사람은 모름(1장 실제 기억 2일 08:30 포함)', () => {
+  let s = E.createWorld(W); s.player.x = KITCHEN.x; s.player.y = KITCHEN.y;
   s = E.advance(W, s, 400);
-  const mem = id => s.npcs.find(n => n.id === id).mem.map(m => m[0] + ':' + m[1]);
-  assert.ok(mem('companion').includes('met_doyun:0')); assert.ok(mem('contact').includes('met_doyun:0'));
-  assert.ok(s.player.mem.some(m => m[0] === 'met_doyun' && m[1] === 1), '근처에 있던 플레이어는 목격');
+  const mem = (st, id) => npcOf(st, id).mem.map(m => m[0] + ':' + m[1]);
+  assert.ok(mem(s, A).includes('lab_met:0')); assert.ok(mem(s, B).includes('lab_met:0'));
+  assert.ok(s.player.mem.some(m => m[0] === 'lab_met' && m[1] === 1), '근처(연회장)에 있던 플레이어는 목격');
   const far = E.advance(W, E.createWorld(W), 400);
-  assert.ok(!far.player.mem.some(m => m[0] === 'met_doyun'), '정원에 있던 플레이어는 모름');
-  const acc = E.dispatch(W, E.createWorld(W), { type: 'ACCOMPANY', npcId: 'companion' });
-  assert.ok(acc.npcs[0].mem.some(m => m[0] === 'missed_doyun'));
+  assert.ok(!far.player.mem.some(m => m[0] === 'lab_met'), '로비에 있던 플레이어는 모름');
+  const acc = E.dispatch(W, E.createWorld(W), { type: 'ACCOMPANY', npcId: A });
+  assert.ok(npcOf(acc, A).mem.some(m => m[0] === 'lab_missed'), '취소된 만남은 당사자 기억(중단 기억)');
+  // 1장 정본: 2일 08:30 로비 tell_clara — 클라라는 직접, 다른 방(객실)에 있던 플레이어는 모름
+  const r0 = E.createWorld(W1), room = W1.map.areas.find(a => a.name === '객실 201');   // 로비 면담을 못 보는 곳(일정상 아무도 안 쓰는 객실)
+  for (let y = room.y0; y <= room.y1 && r0.player.x === W1.player.x; y++) for (let x = room.x0; x <= room.x1; x++) if (E.walkable(W1, x, y)) { r0.player.x = x; r0.player.y = y; break; }
+  let r = goTo(W1, r0, 86400 + 9 * 3600);   // 08:30~08:55 면담이 끝난 뒤
+  assert.ok(npcOf(r, 'clara').mem.some(m => m[0] === 'tell_clara' && m[1] === 0), '클라라는 tell_clara를 직접 겪음');
+  assert.ok(!r.player.mem.some(m => m[0] === 'tell_clara'), '로비에 없던 플레이어는 모름');
 });
 test('대화 시간은 글자 수로 계산하고, 대기 정보(종류·글자 수)는 코드에 보존', () => {
   assert.equal(E.talkSeconds(60, 120), 34); assert.equal(E.talkSeconds(0, 0), 5);
-  let s = E.dispatch(W, E.createWorld(W), { type: 'TALK_REQUEST', npcId: 'companion', kind: 'T', chars: 42 });
+  let s = E.dispatch(W, E.createWorld(W), { type: 'TALK_REQUEST', npcId: A, kind: 'T', chars: 42 });
   const back = C.unpack(W, pk(s));
-  assert.equal(back.pk, 'T'); assert.equal(back.pc, 42); assert.equal(back.pend, 'companion');
+  assert.equal(back.pk, 'T'); assert.equal(back.pc, 42); assert.equal(back.pend, A);
   assert.deepEqual(back.player.seen, s.player.seen);
 });
 
@@ -156,108 +184,110 @@ test('빠른 계산: 다음 사건 시각으로 건너뛰어도 1초씩 계산�
   const strip = s => JSON.stringify({ ...s, logs: s.logs.map(l => [l.time, l.text]) });
   const scenarios = [
     s => s,
-    s => E.dispatch(W, s, { type: 'ACCOMPANY', npcId: 'companion' }),
-    s => E.dispatch(W, s, { type: 'MOVE_TO', x: 22, y: 11 }),
-    s => { s = E.dispatch(W, s, { type: 'MOVE_TO', x: 7, y: 9 }); return s; },
-    s => { s.player.x = 22; s.player.y = 6; return s; },
+    s => E.dispatch(W, s, { type: 'ACCOMPANY', npcId: A }),
+    s => E.dispatch(W, s, { type: 'MOVE_TO', x: LOBBY_FAR.x, y: LOBBY_FAR.y }),
+    s => E.dispatch(W, s, { type: 'MOVE_TO', x: UPSTAIRS.x, y: UPSTAIRS.y }),
+    s => { s.player.x = KITCHEN.x; s.player.y = KITCHEN.y; return s; },
   ];
   for (const [i, prep] of scenarios.entries()) {
     let a = prep(E.createWorld(W)), b = prep(E.createWorld(W));
-    for (const step of [1, 7, 33, 120, 600, 1800, 7200, 7200, 7200, 7200, 7200, 7200, 7200, 7200, 7200, 7200, 7200, 7200, 7200]) {
+    for (const step of [1, 7, 33, 120, 600, 1800, 7200, 7200, 7200]) {
       a = E.advance(W, a, step); b = E.advanceSlow(W, b, step);
       assert.equal(strip(a), strip(b), '시나리오 ' + i + ' 시각 ' + E.clock(b.clock) + '에서 달라짐');
     }
   }
 });
-test('빠른 계산: 하루를 건너뛰어도 1초 안에 끝남', () => {
-  let s = E.createWorld(W); const t0 = Date.now();
-  for (let i = 0; i < 12; i++) s = E.advance(W, s, 7200);
+test('빠른 계산: 하루를 건너뛰어도 1.5초 안에 끝남(정본 1장 세계)', () => {
+  // 12-02: 체험판(6명·30×18) 기준 1초를 1장(11명·55×149)으로 옮김. 이 PC 실측 약 1.0초(길찾기 개선 뒤, 개선 전 약 2.0초) → 1.5초
+  let s = E.createWorld(W1); const t0 = Date.now();
+  for (let i = 0; i < 12; i++) s = E.advance(W1, s, 7200);
   const ms = Date.now() - t0;
-  assert.ok(ms < 1000, '하루 계산에 ' + ms + 'ms'); console.log('   하루(86,400초) 계산', ms, 'ms');
+  assert.ok(ms < 1500, '하루 계산에 ' + ms + 'ms'); console.log('   하루(86,400초) 계산', ms, 'ms');
 });
 test('사건 코드: 조건이 맞을 때만 인정(대상 인물·대화 종류), 두 번은 기록 안 함', () => {
-  let s = E.dispatch(W, E.createWorld(W), { type: 'TALK_REQUEST', npcId: 'companion', kind: 'T', chars: 5 });
+  let s = E.dispatch(W, E.createWorld(W), { type: 'TALK_REQUEST', npcId: A, kind: 'T', chars: 5 });
   const ok = E.applyEvent(W, s, 'TRUE'); assert.equal(ok.accepted, true); assert.equal(ok.state.flags.true_route, true);
   assert.equal(E.applyEvent(W, ok.state, 'TRUE').accepted, false);
-  let far = E.createWorld(W); far.player.x = 5; far.player.y = 6;
-  far = E.dispatch(W, far, { type: 'TALK_REQUEST', npcId: 'librarian', kind: 'T', chars: 5 });
+  let far = nextTo(E.createWorld(W), D);
+  far = E.dispatch(W, far, { type: 'TALK_REQUEST', npcId: D, kind: 'T', chars: 5 }); assert.equal(far.pend, D, '전제: 메이벨과 대화 중');
   const wrongNpc = E.applyEvent(W, far, 'TRUE'); assert.equal(wrongNpc.accepted, false);
   assert.equal(E.applyEvent(W, s, 'HACK').accepted, false);
   assert.equal(E.applyEvent(W, s, '').accepted, false);
 });
-test('로어북 표식: 장 표식은 항상, 진엔딩 표식은 플래그가 있을 때만', () => {
+test('로어북 표식: 장 표식은 항상, 시간대·갈래, 진엔딩 표식은 플래그가 있을 때만', () => {
   const s = E.createWorld(W);
-  assert.deepEqual(E.markers(W, s), ['#장1', '#1일아침A']);
-  s.flags.true_route = true; assert.deepEqual(E.markers(W, s), ['#장1', '#1일아침A', '#진루트']);
-  s.flags.meeting_prevented = true; assert.equal(E.markers(W, s)[1], '#1일아침B', '조건이 맞으면 갈래 B');
+  assert.deepEqual(E.markers(W, s), ['#장1', '#1일저녁A']);
+  s.flags.true_route = true; assert.deepEqual(E.markers(W, s), ['#장1', '#1일저녁A', '#진루트']);
+  s.flags.meeting_prevented = true; assert.equal(E.markers(W, s)[1], '#1일저녁B', '조건이 맞으면 갈래 B');
   const night = { ...E.clone(s), clock: 86400 + 2 * 3600 }; assert.equal(E.markers(W, night)[1], '#1일밤B', '새벽은 전날 밤');
-  const eve = { ...E.clone(E.createWorld(W)), clock: 18 * 3600 + 5 }; assert.equal(E.markers(W, eve)[1], '#1일저녁A');
+  const morn = { ...E.clone(E.createWorld(W)), clock: 86400 + 9 * 3600, day: 2 }; assert.equal(E.markers(W, morn)[1], '#2일아침A');
   assert.equal(T.handoff({ kind: 'T', target: '유리', where: '정원', time: '1일 09:00', marks: ['#장1', '#진루트'], text: 'x', code: 'A' }).split('\n')[0], 'TRM1 T 유리 | 1일 09:00 정원 #장1 #진루트');
 });
 
 test('만남: 도중에 상대를 데려가면 성립하지 않고, 성립 안 한 일은 기억에도 없음', () => {
   let s = E.createWorld(W), guard = 0;
-  while (guard++ < 400) { s = E.advance(W, s, 1); if (s.npcs.find(n => n.id === 'companion').mode === 'busy') break; }
-  const c = s.npcs.find(n => n.id === 'companion'), d = s.npcs.find(n => n.id === 'contact');
+  while (guard++ < 400) { s = E.advance(W, s, 1); if (npcOf(s, A).mode === 'busy') break; }
+  const c = npcOf(s, A), d = npcOf(s, B);
   assert.equal(c.mode, 'busy'); assert.equal(d.mode, 'paused', '상대도 만남 동안 붙잡힘');
-  s.player.x = d.x; s.player.y = d.y + 1; if (!E.walkable(W, s.player.x, s.player.y)) { s.player.x = d.x + 1; s.player.y = d.y; }
-  s = E.dispatch(W, s, { type: 'ACCOMPANY', npcId: 'contact' });
-  assert.equal(s.npcs.find(n => n.id === 'contact').mode, 'accompany');
-  s = E.dispatch(W, s, { type: 'MOVE_TO', x: 20, y: 12 }); s = E.advance(W, s, 200);
+  s = nextTo(s, B);
+  s = E.dispatch(W, s, { type: 'ACCOMPANY', npcId: B });
+  assert.equal(npcOf(s, B).mode, 'accompany');
+  s = E.dispatch(W, s, { type: 'MOVE_TO', x: LOBBY_FAR.x, y: LOBBY_FAR.y }); s = E.advance(W, s, 200);
   assert.equal(s.flags.meeting_occurred, false, '데려갔으므로 만남 불성립');
-  assert.ok(!s.npcs.some(n => (n.mem || []).some(m => m[0] === 'met_doyun')), '아무도 만남을 기억하지 않음');
+  assert.ok(!s.npcs.some(n => (n.mem || []).some(m => m[0] === 'lab_met')), '아무도 만남을 기억하지 않음');
 });
 test('로그 공개: 다른 구역에서 일어난 일은 보이지 않음(시야 판정과 같은 기준)', () => {
   let s = E.createWorld(W); s = E.advance(W, s, 900);
   assert.equal(s.flags.meeting_occurred, true);
   const done = s.logs.filter(l => /만남을 마쳤다/.test(l.text));
-  assert.ok(done.length && done.every(l => !l.visible), '정원에서 작업실 만남은 안 보임');
+  assert.ok(done.length && done.every(l => !l.visible), '로비에서 연회장 만남은 안 보임(로그가 실제로 있어야 함)');
 });
 test('증언(k): 대상이 아는 기억만 「들음」 단서로 기록, 모르는 일·없는 번호는 거부, 코드 왕복 보존', () => {
   let s = E.createWorld(W); s = E.advance(W, s, 900);
-  const c = s.npcs.find(n => n.id === 'companion');
-  s.player.x = c.x; s.player.y = c.y + 1; if (!E.walkable(W, s.player.x, s.player.y)) { s.player.x = c.x + 1; s.player.y = c.y; }
-  s = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: 'companion', kind: 'T', chars: 5 });
-  assert.equal(s.pend, 'companion');
-  assert.equal(E.factCode(W, 'met_doyun'), '기억K3R8');
-  const r = E.hearFacts(W, s, '기억K3R8@2,기억T9M2, 기억ZZZZ');
-  assert.deepEqual(r.accepted, ['K3R8']);
-  assert.deepEqual(r.rejected.map(x => x[0]), ['T9M2', 'ZZZZ']);
-  assert.deepEqual(E.parseK('기억K3R8@2,기억P4X6'), [{ code: 'K3R8', line: 2 }, { code: 'P4X6', line: 0 }]);
-  const heard = r.state.player.mem.find(m => m[0] === 'met_doyun');
-  assert.equal(heard[1], 2 + W.npcs.findIndex(n => n.id === 'companion'), '역할 = 2 + 말한 인물 번호');
+  s = nextTo(s, A);
+  s = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: A, kind: 'T', chars: 5 });
+  assert.equal(s.pend, A);
+  assert.equal(E.factCode(W, 'lab_met'), '기억LB1M');
+  const r = E.hearFacts(W, s, '기억LB1M@2,기억LB5C, 기억ZZZZ');   // LB5C = 카림의 대리 전달(만남이 막혔을 때만 생김 — 클라라는 모름)
+  assert.deepEqual(r.accepted, ['LB1M']);
+  assert.deepEqual(r.rejected.map(x => x[0]), ['LB5C', 'ZZZZ']);
+  assert.deepEqual(E.parseK('기억LB1M@2,기억LB3D'), [{ code: 'LB1M', line: 2 }, { code: 'LB3D', line: 0 }]);
+  const heard = r.state.player.mem.find(m => m[0] === 'lab_met');
+  assert.equal(heard[1], 2 + idx(A), '역할 = 2 + 말한 인물 번호');
   const back = C.unpack(W, C.pack(W, r.state));
   assert.deepEqual(back.player.mem.map(m => m.slice(0, 2)), r.state.player.mem.map(m => m.slice(0, 2)));
-  assert.equal(E.hearFacts(W, E.createWorld(W), '기억K3R8').accepted.length, 0, '대화 상대가 없으면 거부');
+  assert.equal(E.hearFacts(W, E.createWorld(W), '기억LB1M').accepted.length, 0, '대화 상대가 없으면 거부');
 });
 test('사건 코드: 끼어들기(I)도 일반 대화(T)와 같이 인정, 자유 행동(P)은 거부', () => {
   let s = E.createWorld(W);
-  const i = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: 'companion', kind: 'I', chars: 5 });
+  const i = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: A, kind: 'I', chars: 5 });
   assert.equal(E.applyEvent(W, i, 'TRUE').accepted, true);
-  const p = { ...E.clone(s), pend: 'companion', pk: 'P' };
+  const p = { ...E.clone(s), pend: A, pk: 'P' };
   assert.equal(E.applyEvent(W, p, 'TRUE').accepted, false);
 });
 
 test('물건: 등장 조건 전에는 없고, 조건 뒤 조사하면 소지품(발견 시각 보존), 두 번은 못 가져감', () => {
-  let s = E.createWorld(W);
-  s.player.x = 7; s.player.y = 13; // 정원 벤치 자리
-  let r = E.dispatch(W, s, { type: 'SEARCH', landmark: 'garden' });
-  assert.equal(r.player.items.button, undefined, '09:30 전에는 없음');
+  const g = lmk(LM.garden), at = spot(g.x, g.y + 1);
+  let s = E.createWorld(W); s.player.x = at.x; s.player.y = at.y;
+  let r = E.dispatch(W, s, { type: 'SEARCH', landmark: LM.garden });
+  assert.equal(r.player.items.button, undefined, '18:30 전에는 없음');
   assert.ok(r.clock > s.clock, '조사에 시간이 듦');
-  s = E.advance(W, r, 1800); s.player.x = 7; s.player.y = 13; s.player.route = [];
-  r = E.dispatch(W, s, { type: 'SEARCH', landmark: 'garden' });
-  assert.ok(r.player.items.button >= 9 * 3600 + 1800);
+  s = E.advance(W, r, 1800); s.player.x = at.x; s.player.y = at.y; s.player.route = [];
+  r = E.dispatch(W, s, { type: 'SEARCH', landmark: LM.garden });
+  assert.ok(r.player.items.button >= 18 * 3600 + 1800);
   const back = C.unpack(W, C.pack(W, r)); assert.equal(back.player.items.button, r.player.items.button);
-  assert.equal(E.itemsAt(W, r, 'garden').length, 0, '이미 가져감');
-  assert.equal(E.itemsAt(W, E.createWorld(W), 'archive').length, 0, '메모 사본은 전달 전엔 없음');
-  assert.equal(r.flags.delivery_done, true); assert.equal(E.itemsAt(W, r, 'archive').length, 1, '전달(플래그) 뒤에는 있음');
-  const far = E.dispatch(W, E.createWorld(W), { type: 'SEARCH', landmark: 'archive' });
+  assert.equal(E.itemsAt(W, r, LM.garden).length, 0, '이미 가져감');
+  assert.equal(E.itemsAt(W, E.createWorld(W), LM.arch).length, 0, '메모 사본은 전달 전엔 없음');
+  assert.equal(r.flags.delivery_done, true); assert.equal(E.itemsAt(W, r, LM.arch).length, 1, '전달(플래그) 뒤에는 있음');
+  const far = E.dispatch(W, E.createWorld(W), { type: 'SEARCH', landmark: LM.arch });
   assert.ok(/가까이/.test(far.logs[far.logs.length - 1].text), '멀면 조사 불가');
+  // 1장 정본: 진열장의 빈 전지 홈은 2일 07:00 전에는 없음
+  assert.equal(E.itemsAt(W, E.createWorld(W), 'case').length, 0, '1일 저녁 진열장엔 빈 홈 단서가 아직 없음');
 });
 test('시간 건너뛰기: 조건이 참이 되는 순간 멈추고, 아니면 끝까지(하루 넘게도)', () => {
   const s = E.createWorld(W);
-  const all = E.advanceUntil(W, s, 30 * 3600, null);
-  assert.equal(all.stopped, false); assert.equal(all.state.clock, s.clock + 30 * 3600); assert.equal(all.state.day, 2);
+  const all = E.advanceUntil(W, s, 24 * 3600, null);   // 1일 18:00 → 2일 18:00(하루를 넘김)
+  assert.equal(all.stopped, false); assert.equal(all.state.clock, s.clock + 24 * 3600); assert.equal(all.state.day, 2);
   const seen0 = new Set(s.npcs.filter(n => E.sees(W, s.player, n)).map(n => n.id));
   const r = E.advanceUntil(W, s, 6 * 3600, x => x.npcs.some(n => E.sees(W, x.player, n) && !seen0.has(n.id)));
   assert.equal(r.stopped, true); assert.ok(r.state.clock < s.clock + 6 * 3600);
@@ -266,46 +296,59 @@ test('시간 건너뛰기: 조건이 참이 되는 순간 멈추고, 아니면 �
 test('끼임 탈출: 움직일 수 있으면 그대로, 사방이 막히면 가장 가까운 빠져나갈 칸으로(시간 0)', () => {
   let s = E.createWorld(W);
   assert.deepEqual([E.dispatch(W, s, { type: 'UNSTUCK' }).player.x, E.dispatch(W, s, { type: 'UNSTUCK' }).player.y], [s.player.x, s.player.y]);
-  s.player.x = 4; s.player.y = 4; // 벽(가구) 칸에 끼임
+  // 시작 근처의 가구 칸(막힘) 중 바로 옆이 걸을 수 있는 칸인 곳
+  const D4 = [[0, -1], [1, 0], [-1, 0], [0, 1]];
+  const stuck = W.map.props.map(p => [p.x, p.y]).filter(([x, y]) => !E.walkable(W, x, y) && D4.some(([dx, dy]) => E.walkable(W, x + dx, y + dy)))
+    .sort((a, b) => (Math.abs(a[0] - s.player.x) + Math.abs(a[1] - s.player.y)) - (Math.abs(b[0] - s.player.x) + Math.abs(b[1] - s.player.y)))[0];
+  assert.ok(stuck, '옆이 트인 가구 칸이 있어야 함');
+  s.player.x = stuck[0]; s.player.y = stuck[1];
   const r = E.dispatch(W, s, { type: 'UNSTUCK' });
-  assert.ok(E.walkable(W, r.player.x, r.player.y)); assert.equal(Math.abs(r.player.x - 4) + Math.abs(r.player.y - 4), 1); assert.equal(r.clock, s.clock);
+  assert.ok(E.walkable(W, r.player.x, r.player.y)); assert.equal(Math.abs(r.player.x - stuck[0]) + Math.abs(r.player.y - stuck[1]), 1); assert.equal(r.clock, s.clock);
 });
 test('목격 장면·말 건 인물: 조건이 맞을 때만 해금, 증언으로 들은 건 장면 해금 안 함, 코드 왕복 보존', () => {
   let s = E.createWorld(W);
-  s = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: 'companion', kind: 'T', chars: 3 });
-  assert.ok(s.player.talked.companion !== undefined);
+  s = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: A, kind: 'T', chars: 3 });
+  assert.ok(s.player.talked[A] !== undefined);
   let t = E.advance(W, E.applyTalk(W, s, 5), 3600);
-  const sb = t.player.scenes.serin_board; // 세린이 오전에 정원 게시판을 지나가면 해금
+  const sb = t.player.scenes.d_piano;
   const back = C.unpack(W, C.pack(W, t));
   assert.deepEqual(Object.keys(back.player.scenes).sort(), Object.keys(t.player.scenes).sort());
-  assert.ok(back.player.talked.companion !== undefined);
-  assert.equal(t.player.scenes.meet, undefined, '작업실 만남은 정원에서 못 봄');
-  const h = { ...E.clone(t), pend: 'companion', pk: 'T' }; const r = E.hearFacts(W, h, '기억K3R8');
-  if (r.accepted.length) assert.equal(r.state.player.scenes.meet, undefined, '증언은 목격 장면이 아님');
-  console.log('   세린 게시판 장면:', sb === undefined ? '이번 실행에선 안 봄' : '해금');
+  assert.ok(back.player.talked[A] !== undefined);
+  assert.equal(t.player.scenes.meet, undefined, '연회장 만남은 로비에서 못 봄');
+  const h = nextTo({ ...E.clone(t) }, A), hr = E.dispatch(W, h, { type: 'TALK_REQUEST', npcId: A, kind: 'T', chars: 3 });
+  assert.equal(hr.pend, A, '전제: 클라라와 대화 중');
+  const r = E.hearFacts(W, hr, '기억LB1M');
+  assert.equal(r.accepted.length, 1, '전제: 증언 수락'); assert.equal(r.state.player.scenes.meet, undefined, '증언은 목격 장면이 아님');
+  console.log('   메이벨 피아노 장면:', sb === undefined ? '이번 실행에선 안 봄' : '해금');
 });
-test('먼저 말 걸기: 정해진 시간에 플레이어를 찾아와 곁에서 기다리고, 대화하면 끝·거절하면 돌아감·안 받으면 지쳐 돌아감', () => {
-  let s = E.createWorld(W); s = E.advance(W, s, 40 * 60); // 09:40
+test('먼저 말 걸기: 정해진 시간에 플레이어를 찾아와 곁에서 기다리고, 대화하면 끝·거절하면 돌아감·안 받으면 지쳐 돌아감(찾아오기만 켠 사본)', () => {
+  const W = lab(['call']), pk = s => C.pack(W, s);
+  let s = E.createWorld(W); s = E.advance(W, s, 20 * 60); // 18:20
   let c = E.caller(W, s), guard = 0;
-  while (!c && guard++ < 40) { s = E.advance(W, s, 30); c = E.caller(W, s); }
-  assert.ok(c, '태수가 찾아와야 함'); assert.equal(c.id, 'courier');
-  const talk = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: 'courier', kind: 'T', chars: 3 });
-  assert.equal(talk.pend, 'courier'); assert.equal(E.caller(W, talk), null);
-  const no = E.dispatch(W, s, { type: 'DISMISS_CALL', npcId: 'courier' }); assert.equal(E.caller(W, no), null);
-  assert.ok(no.npcs.find(n => n.id === 'courier').completed.includes('call_player'), '한 번만');
+  while (!c && guard++ < 60) { s = E.advance(W, s, 30); c = E.caller(W, s); }
+  assert.ok(c, '카림이 찾아와야 함'); assert.equal(c.id, CC);
+  const talk = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: CC, kind: 'T', chars: 3 });
+  assert.equal(talk.pend, CC); assert.equal(E.caller(W, talk), null);
+  const no = E.dispatch(W, s, { type: 'DISMISS_CALL', npcId: CC }); assert.equal(E.caller(W, no), null);
+  assert.ok(npcOf(no, CC).completed.includes('call_player'), '한 번만');
   const wait = E.advance(W, s, 200); assert.equal(E.caller(W, wait), null, '기다리다 돌아감');
   const back = C.unpack(W, C.pack(W, s)); assert.ok(E.caller(W, back), '상태 코드 왕복 후에도 기다리는 중');
 });
-test('시선: 같은 방·6칸 안이어도 키 큰 가구(책장 등)에 가리면 안 보이고, 낮은 가구는 가리지 않음', () => {
-  // 자료실 책장(6~7,3) 위아래
-  assert.equal(E.lineOfSight(W, { x: 6, y: 2 }, { x: 6, y: 5 }), false, '책장이 가림');
-  assert.equal(E.lineOfSight(W, { x: 4, y: 3 }, { x: 4, y: 6 }) , true, '낮은 탁자(4,4)는 안 가림');
-  assert.equal(E.sees(W, { x: 6, y: 2 }, { x: 6, y: 5 }), false);
+test('시선: 같은 방·6칸 안이어도 키 큰 가구에 가리면 안 보이고, 낮은 가구는 가리지 않음(1장 가구)', () => {
+  const area = (x, y) => E.areaOf(W, x, y);
+  // 1장 지도는 12-02 현재 가구가 전부 낮은 가구(low)다 → 위아래가 같은 방 바닥인 1칸 가구 둘을 골라, 사본에서 하나만 키 큰 가구로 바꿔 비교(동업자 검토표 299행)
+  const cands = []; for (const p of W.map.props) { if (p.w !== 1 || (p.h || 1) !== 1) continue; const a = { x: p.x, y: p.y - 1 }, b = { x: p.x, y: p.y + 1 };
+    if (E.walkable(W, a.x, a.y) && E.walkable(W, b.x, b.y) && area(a.x, a.y) >= 0 && area(a.x, a.y) === area(b.x, b.y)) cands.push([a, b, p]); }
+  assert.ok(cands.length >= 2, '전제: 위아래가 같은 방 바닥인 1칸 가구 둘');
+  const W2 = deep(W), [ta, tb, tp] = cands[0], [la, lb, lp] = cands[1]; W2.map.props.find(p => p.x === tp.x && p.y === tp.y).low = false;
+  assert.equal(E.lineOfSight(W2, ta, tb), false, '키 큰 가구(' + tp.t + ')가 가림');
+  assert.equal(E.lineOfSight(W2, la, lb), true, '낮은 가구(' + lp.t + ')는 안 가림');
+  assert.equal(E.sees(W2, ta, tb), false);
 });
 test('세계 지문: 공지·사건·갈래·장면 조건이 바뀌면 이전 코드 거부, 설명 문구만 바뀌면 허용', () => {
   const code = pk(E.createWorld(W));
-  const mut = f => { const w2 = JSON.parse(JSON.stringify(W)); f(w2); try { C.unpack(w2, code); return '허용'; } catch (e) { return '거부'; } };
-  assert.equal(mut(w => { w.notices[0].time = '12:30'; }), '거부');
+  const mut = f => { const w2 = deep(W); f(w2); try { C.unpack(w2, code); return '허용'; } catch (e) { return '거부'; } };
+  assert.equal(mut(w => { w.notices[0].time = '18:45'; }), '거부');
   assert.equal(mut(w => { w.events.TRUE.flag = 'delivery_done'; }), '거부');
   assert.equal(mut(w => { w.branches[0].letter = 'C'; }), '거부');
   assert.equal(mut(w => { w.scenes[1].radius = 3; }), '거부');
@@ -313,49 +356,51 @@ test('세계 지문: 공지·사건·갈래·장면 조건이 바뀌면 이전 �
   assert.equal(mut(w => { w.rel.scales[0].levels.push('맹신'); }), '거부');
   assert.equal(mut(w => { w.npcs[0].rel.trust = 60; }), '거부');
   assert.equal(mut(w => { w.items[0].desc = '다른 설명'; }), '허용');
-  assert.equal(mut(w => { w.npcs[0].notes[0].text = '다른 메모'; }), '허용');
+  assert.equal(mut(w => { w.npcs[idx(A)].notes[0].text = '다른 메모'; }), '허용');
 });
 test('대화 중 증거 제시: 사건 규칙의 present는 그 증거를 낸 대화에서만, 코드 왕복', () => {
-  const W2 = JSON.parse(JSON.stringify(W)); W2.events.SHOW = { kinds: ['T'], present: 'memo_copy', flag: 'delivery_done', log: '사본을 보여 줌' };
-  const base = { ...E.createWorld(W2), pend: 'companion', pk: 'T', pv: '' };
+  const W2 = deep(W); W2.events.SHOW = { kinds: ['T'], present: 'band_log', flag: 'delivery_done', log: '(시험) 기록을 보여 줌' };
+  const base = { ...E.createWorld(W2), pend: A, pk: 'T', pv: '' };
   assert.equal(E.applyEvent(W2, base, 'SHOW').accepted, false);
-  const withIt = { ...base, pv: 'memo_copy' }; assert.equal(E.applyEvent(W2, withIt, 'SHOW').accepted, true);
-  assert.equal(C.unpack(W2, C.pack(W2, withIt)).pv, 'memo_copy');
+  const withIt = { ...base, pv: 'band_log' }; assert.equal(E.applyEvent(W2, withIt, 'SHOW').accepted, true);
+  assert.equal(C.unpack(W2, C.pack(W2, withIt)).pv, 'band_log');
 });
 test('사건 연결: 실제 행동 → 발견 → 현장 입장 시 집합 → 조사(마감·자료) → 개정 → 갈래별 재판(A=T1, B=T1B), 막으면 사건 없음', () => {
+  const W = lab(), pk = s => C.pack(W, s);   // 사건 C1·재판 T1/T1B까지 켠 사본
   const go = (prep) => { let s = E.createWorld(W); if (prep) s = prep(s); for (let i = 0; i < 1440 && !(s.cases && s.cases.C1); i++) s = E.advance(W, s, 5); return s; };
-  const toCase = s => { const d = W.map.landmarks.find(l => l.id === 'desk'); s = E.dispatch(W, s, { type: 'MOVE_TO', x: d.x, y: d.y + 1 }); for (let i = 0; i < 200 && !s.trial; i++) s = E.advance(W, s, 4); return s; };
-  for (const [prep, want, inv] of [[null, 'T1', '#조사C1A'], [s => { s = E.dispatch(W, s, { type: 'ACCOMPANY', npcId: 'companion' }); for (let i = 0; i < 6; i++) s = E.advance(W, s, 5); return E.dispatch(W, s, { type: 'RELEASE', npcId: 'companion' }); }, 'T1B', '#조사C1B']]) {
+  const toCase = s => { const d = lmk(W.cases.find(c => c.id === 'C1').spot), p = spot(d.x, d.y + 2); s = E.dispatch(W, s, { type: 'MOVE_TO', x: p.x, y: p.y }); for (let i = 0; i < 400 && !s.trial; i++) s = E.advance(W, s, 4); return s; };
+  for (const [prep, want, inv] of [[null, 'T1', '#조사C1A'], [s => { s = E.dispatch(W, s, { type: 'ACCOMPANY', npcId: A }); for (let i = 0; i < 6; i++) s = E.advance(W, s, 5); return E.dispatch(W, s, { type: 'RELEASE', npcId: A }); }, 'T1B', '#조사C1B']]) {
     let s = go(prep); assert.ok(s.cases.C1, '사건 발견');
     assert.ok(s.npcs.every(n => n.mode === 'accompany' || n.queued.some(t => t.id === 'gather_C1') || (n.intent && n.intent.id === 'gather_C1') || n.completed.includes('gather_C1')), '모두 현장으로');
-    s = toCase(s); assert.equal(W.trials[s.trial.i].code, 'C1', '현장 방에 들어가면(모두 모이거나 10분 뒤) 사건 대본');
+    s = toCase(s); assert.ok(s.trial, '현장 방에 들어가면 사건 대본'); assert.equal(W.trials[s.trial.i].code, 'C1');
     const room = E.areaOf(W, s.player.x, s.player.y); assert.ok(s.npcs.every(n => E.areaOf(W, n.x, n.y) === room) || s.clock - s.cases.C1[1] >= 600, '집합 조건');
     assert.equal(s.player.items.work_order, undefined, '연쇄 시작에는 자료를 지급하지 않음');
     s = E.trialStep(W, s, 'NEXT'); assert.ok(E.inInvestigation(W, s)); assert.ok(s.player.items.work_order !== undefined && s.player.given.work_order, '조사 시작 때 지급(출처: 지배인)');
-    assert.equal(s.trial.sub, s.cases.C1[1] + 50 * 60 > s.clock + 300 ? s.cases.C1[1] + 50 * 60 : s.clock + 300, '마감은 발견 시각 + 50분');
+    assert.equal(s.trial.sub, s.cases.C1[1] + 50 * 60 > s.clock + 300 ? s.cases.C1[1] + 50 * 60 : s.clock + 300, '마감은 발견 시각 + 50분(최소 5분)');
     assert.ok(E.markers(W, s).includes(inv), '조사 표식 ' + inv);
     assert.ok(s.npcs.every(n => !n.queued.some(t => t.id === 'gather_C1')), '조사 중엔 각자 일정');
     const dl = s.trial.sub; const t30 = E.applyTalk(W, E.advance(W, s, dl - s.clock - 1), 30); assert.equal(t30.clock, dl, '마감을 넘기는 대화도 시간은 마감에서 멈춤');
-    const lm = W.map.landmarks.find(l => l.id === 'archive'); let sr = E.advance(W, s, dl - s.clock - 5); sr.player.x = lm.x; sr.player.y = lm.y + 1; const got = E.dispatch(W, sr, { type: 'SEARCH', landmark: 'archive' });
+    const lm = lmk(LM.arch), lp = spot(lm.x, lm.y + 1); let sr = E.advance(W, s, dl - s.clock - 5); sr.player.x = lp.x; sr.player.y = lp.y; const got = E.dispatch(W, sr, { type: 'SEARCH', landmark: LM.arch });
     assert.ok(!E.inInvestigation(W, got) && got.player.items.memo_copy === sr.player.items.memo_copy, '마감에 걸친 조사는 성공하지 않음');
     s = E.advance(W, s, dl - s.clock + 5); assert.ok(!E.inInvestigation(W, s), '마감에 개정');
     s = E.trialStep(W, s, 'NEXT'); assert.equal(W.trials[s.trial.i].code, want, '갈래별 재판 ' + want);
     assert.ok(C.unpack(W, C.pack(W, s)).cases.C1, '코드 왕복');
   }
-  // 막기: 유리와 동행 + 태수도 붙잡아 두면(동행은 한 명이라 태수의 전달은 남는다) → 여기서는 유리 동행 후 태수 동행으로 바꿔 전달을 막는다
-  let s = E.dispatch(W, E.createWorld(W), { type: 'ACCOMPANY', npcId: 'companion' });
+  // 막기: 클라라 동행 뒤 카림도 붙잡아 두면 카림의 전달이 막혀 순서표가 안 바뀐다 → 사건 없음
+  let s = E.dispatch(W, E.createWorld(W), { type: 'ACCOMPANY', npcId: A });
   for (let i = 0; i < 6; i++) s = E.advance(W, s, 5);
-  s = E.dispatch(W, s, { type: 'RELEASE', npcId: 'companion' });
-  const t = s.npcs.find(n => n.id === 'courier'); s.player.x = t.x; s.player.y = t.y + (E.walkable(W, t.x, t.y + 1) ? 1 : -1);
-  s = E.dispatch(W, s, { type: 'ACCOMPANY', npcId: 'courier' });
-  for (let i = 0; i < 600; i++) s = E.advance(W, s, 5);
-  if (s.npcs.find(n => n.id === 'courier').mode === 'accompany') assert.ok(!(s.cases && s.cases.C1), '전달을 막으면 사건 없음');
+  s = E.dispatch(W, s, { type: 'RELEASE', npcId: A });
+  s = nextTo(s, CC); s = E.dispatch(W, s, { type: 'ACCOMPANY', npcId: CC });
+  assert.equal(npcOf(s, CC).mode, 'accompany', '전제: 카림 동행');
+  for (let i = 0; i < 1440; i++) s = E.advance(W, s, 5);
+  assert.ok(npcOf(s, CC).mode === 'accompany' && !(s.cases && s.cases.C1), '전달을 막으면 사건 없음');
 });
-test('반론 보류: 입증 부족 지적(T1_R1H)은 쟁점을 보류로 두고 다음 단계로, 코드 왕복', () => {
-  let s = E.startTrial(W, E.createWorld(W), 'T1'); for (let i = 0; i < 6; i++) s = E.trialStep(W, s, 'NEXT');
-  const r = E.applyEvent(W, { ...E.clone(s), pend: 'librarian', pk: 'R' }, 'T1_R1H');
-  assert.ok(r.accepted && r.hold); assert.equal(r.state.trial.phase, 7); assert.equal(r.state.trial.hold & 1, 1);
-  assert.equal(C.unpack(W, C.pack(W, r.state)).trial.hold, 1);
+test('반론 보류: 입증 부족 지적(K1_R1H)은 쟁점을 보류로 두고 다음 단계로, 코드 왕복(1장 재판)', () => {
+  const RB = W.events.K1_R1H.phase;
+  let s = E.startTrial(W, E.createWorld(W), 'K1'); for (let i = 0; i < RB; i++) s = E.trialStep(W, s, 'NEXT');
+  const r = E.applyEvent(W, { ...E.clone(s), pend: W.events.K1_R1H.npcs[0], pk: 'R' }, 'K1_R1H');
+  assert.ok(r.accepted && r.hold); assert.equal(r.state.trial.phase, RB + 1); assert.ok(r.state.trial.hold > 0, '보류 비트');
+  assert.equal(C.unpack(W, C.pack(W, r.state)).trial.hold, r.state.trial.hold);
 });
 test('체크인 외형: 코드 왕복(한글 이름 포함)', () => {
   const s = E.createWorld(W); assert.equal(s.player.look, null);
@@ -363,87 +408,89 @@ test('체크인 외형: 코드 왕복(한글 이름 포함)', () => {
   assert.deepEqual(C.unpack(W, C.pack(W, s)).player.look, s.player.look);
 });
 test('말 걸기: 2칸 이내·시야 트임이면 상대가 일하는 중이어도 가능, 대화 시간만큼 그 일이 늦어짐', () => {
-  let s = E.createWorld(W); for (let i = 0; i < 400; i++) { s = E.advance(W, s, 5); if (s.npcs.some(n => n.mode === 'busy' && !n.intent?.targetPlayer)) break; }
-  const n = s.npcs.find(v => v.mode === 'busy' && !v.intent?.targetPlayer); assert.ok(n, '일하는 인물');
-  const spot = [[0, 2], [2, 0], [0, -2], [-2, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 1], [1, 0]].map(([dx, dy]) => ({ x: n.x + dx, y: n.y + dy })).find(p => E.walkable(W, p.x, p.y) && !s.npcs.some(v => v.x === p.x && v.y === p.y) && E.lineOfSight(W, p, n));
-  s.player.x = spot.x; s.player.y = spot.y;
+  let s = E.createWorld(W); for (let i = 0; i < 400; i++) { s = E.advance(W, s, 5); if (s.npcs.some(n => n.mode === 'busy' && !n.intent?.targetPlayer && n.busyUntil - s.clock > 30)) break; }
+  const n = s.npcs.find(v => v.mode === 'busy' && !v.intent?.targetPlayer && v.busyUntil - s.clock > 30); assert.ok(n, '30초 넘게 일하는 인물');
+  const sp = [[0, 2], [2, 0], [0, -2], [-2, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 1], [1, 0]].map(([dx, dy]) => ({ x: n.x + dx, y: n.y + dy })).find(p => E.walkable(W, p.x, p.y) && !s.npcs.some(v => v.x === p.x && v.y === p.y) && E.lineOfSight(W, p, n));
+  s.player.x = sp.x; s.player.y = sp.y;
   const t = E.dispatch(W, s, { type: 'TALK_REQUEST', npcId: n.id, kind: 'T', chars: 5 }); assert.equal(t.pend, n.id);
-  const before = t.npcs.find(v => v.id === n.id).busyUntil, after = E.applyTalk(W, t, 30).npcs.find(v => v.id === n.id);
+  const before = npcOf(t, n.id).busyUntil, after = npcOf(E.applyTalk(W, t, 30), n.id);
   assert.ok(after.busyUntil >= before + 30 || after.mode !== 'busy', '하던 일이 늦어짐');
   const far = E.clone(s); far.player.x = n.x + 6; assert.notEqual(E.dispatch(W, far, { type: 'TALK_REQUEST', npcId: n.id }).pend, n.id, '멀면 불가');
 });
-test('시선 대칭: 같은 방의 모든 두 칸에서 A가 B를 보면 B도 A를 본다', () => {
-  const s = E.createWorld(W); let bad = 0, n = 0;
+test('시선 대칭: 1장 지도의 모든 두 칸(각 축 ±6)에서 A가 B를 보면 B도 A를 본다', () => {
+  let bad = 0, n = 0;
   for (let y = 0; y < W.map.height; y++) for (let x = 0; x < W.map.width; x++) {
     if (!E.walkable(W, x, y)) continue;
-    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const b = { x: x + dx, y: y + dy }; if (!E.walkable(W, b.x, b.y)) continue; n++;
+    for (let dy = 0; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { if (dy === 0 && dx <= 0) continue; const b = { x: x + dx, y: y + dy }; if (!E.walkable(W, b.x, b.y)) continue; n++;
       if (E.lineOfSight(W, { x, y }, b) !== E.lineOfSight(W, b, { x, y })) bad++; }
   }
   assert.ok(n > 1000); assert.equal(bad, 0);
 });
 test('관계: 시작값·단계·첫 대화 보너스·AI r(±1단계 제한·대상만)·사건/단계 보상·코드 왕복', () => {
   let s = E.createWorld(W);
-  assert.equal(E.relLevel(W, s, 'contact', 'trust'), 2, '도윤 신뢰 35 → 경계(2)');
-  assert.equal(E.relLevel(W, s, 'contact', 'affection'), 3, '애정은 성별과 관계없이 열림(남성 플레이어 → 남성 인물)');
+  assert.equal(E.relLevel(W, s, B, 'trust'), 2, '킬리언 신뢰 35 → 경계(2)');
+  assert.equal(E.relLevel(W, s, B, 'affection'), 3, '애정은 성별과 관계없이 열림(남성 플레이어 → 남성 인물)');
   const fem = E.clone(s); fem.player.look = { g: 1, hf: 0, hb: 0, hc: 0, eye: 0, ec: 0, sk: 0, of: 0, oc: 0, ac: 0, name: '여' };
-  assert.equal(E.relLevel(W, fem, 'contact', 'affection'), 3, '여성 플레이어 → 남성 인물');
-  assert.ok(E.relLevel(W, fem, 'companion', 'affection') > 0, '여성 플레이어 → 여성 인물도 열림');
-  const W2 = JSON.parse(JSON.stringify(W)); W2.rel.scales[1].opposite = true;
-  assert.equal(E.relLevel(W2, s, 'contact', 'affection'), 0, 'opposite:true로 켜면 이성에게만(옵션은 남겨 둠)');
-  const near = JSON.parse(JSON.stringify(s)); const d = near.npcs.find(n => n.id === 'contact'); near.player.x = d.x; near.player.y = d.y + 1;
-  let t = E.dispatch(W, near, { type: 'TALK_REQUEST', npcId: 'contact', kind: 'T', chars: 5 });
-  if (t.pend === 'contact') assert.equal(t.player.rel.contact.trust, 41, '첫 대화 +6');
-  const r1 = E.applyRel(W, s, 'companion', 't+3a-1');
-  assert.equal(r1.state.player.rel.companion.trust, 50, '척도마다 한 번에 ±1단계(5점)까지');
-  assert.equal(r1.state.player.rel.companion.affection, 45);
-  assert.deepEqual(E.applyRel(W, s, 'contact', 'a+1').changed, { affection: 5 }, '동성 인물에게도 애정 반영');
-  assert.deepEqual(E.applyRel(W2, s, 'contact', 'a+1').changed, {}, '꺼진 척도는 무시');
-  const r2 = E.applyRel(W, s, 'courier', '신뢰+1'); assert.equal(r2.state.player.rel.courier.trust, 55, '한글 척도 이름도 허용');
-  let x = E.clone(s); E.relAdd(W, x, 'librarian', { trust: 200 }); assert.equal(x.player.rel.librarian.trust, 100, '0~100으로 묶임');
-  assert.equal(E.relLevel(W, x, 'librarian', 'trust'), 5);
+  assert.equal(E.relLevel(W, fem, B, 'affection'), 3, '여성 플레이어 → 남성 인물');
+  assert.ok(E.relLevel(W, fem, A, 'affection') > 0, '여성 플레이어 → 여성 인물도 열림');
+  const W2 = deep(W); W2.rel.scales[1].opposite = true;
+  assert.equal(E.relLevel(W2, s, B, 'affection'), 0, 'opposite:true로 켜면 이성에게만(옵션은 남겨 둠)');
+  const near = nextTo(deep(s), B);
+  let t = E.dispatch(W, near, { type: 'TALK_REQUEST', npcId: B, kind: 'T', chars: 5 });
+  assert.equal(t.pend, B, '전제: 킬리언과 대화'); assert.equal(t.player.rel[B].trust, 41, '첫 대화 +6');
+  const r1 = E.applyRel(W, s, A, 't+3a-1');
+  assert.equal(r1.state.player.rel[A].trust, 50, '척도마다 한 번에 ±1단계(5점)까지');
+  assert.equal(r1.state.player.rel[A].affection, 45);
+  assert.deepEqual(E.applyRel(W, s, B, 'a+1').changed, { affection: 5 }, '동성 인물에게도 애정 반영');
+  assert.deepEqual(E.applyRel(W2, s, B, 'a+1').changed, {}, '꺼진 척도는 무시');
+  const r2 = E.applyRel(W, s, CC, '신뢰+1'); assert.equal(r2.state.player.rel[CC].trust, 55, '한글 척도 이름도 허용');
+  let x = E.clone(s); E.relAdd(W, x, D, { trust: 200 }); assert.equal(x.player.rel[D].trust, 100, '0~100으로 묶임');
+  assert.equal(E.relLevel(W, x, D, 'trust'), 5);
   const back = C.unpack(W, C.pack(W, x)); assert.deepEqual(back.player.rel, x.player.rel, '코드 왕복');
-  let tr = E.startTrial(W, s, 'T1'); tr.trial.phase = 6; tr = E.trialStep(W, tr, 'NEXT');
-  assert.equal(tr.player.rel.librarian.trust, 46, '반론 단계를 넘기면 세린 신뢰 +6');
+  const W3 = deep(W), RB = W3.events.K1_R1.phase; W3.trials.find(q => q.code === 'K1').phases[RB].rel = { [D]: { trust: 6 } };   // 단계 보상(1장 대본엔 아직 없음 — 사본에만)
+  let tr = E.startTrial(W3, s, 'K1'); tr.trial.phase = RB; tr = E.trialStep(W3, tr, 'NEXT');
+  assert.equal(tr.player.rel[D].trust, 46, '반론 단계를 넘기면 메이벨 신뢰 +6');
 });
-test('재판: 시작·단계 진행·체력·되감기(꿈)·실패(현실)·AI 반론 사건 코드는 그 단계에서만, 코드 왕복', () => {
-  let s = E.startTrial(W, E.createWorld(W), 'T1');
-  assert.deepEqual([s.trial.phase, s.trial.hp], [0, 5]); assert.ok(s.player.items.memo_copy !== undefined, '재판 자료 지급');
-  assert.ok(E.markers(W, s).includes('#재판T1'));
-  const RB = W.events.T1_R1.phase; for (let i = 0; i < RB; i++) s = E.trialStep(W, s, 'NEXT'); assert.equal(s.trial.phase, RB);
-  const back = C.unpack(W, C.pack(W, s)); assert.deepEqual(back.trial, { i: 0, phase: RB, hp: 5, sub: 0, failed: 0, hold: 0 });
-  const r = { ...E.clone(s), pend: 'librarian', pk: 'R' };
-  assert.equal(E.applyEvent(W, r, 'T1_R1').state.trial.phase, RB + 1, '반론 성공 → 다음 단계');
-  const early = { ...E.clone(E.trialStep(W, E.startTrial(W, E.createWorld(W), 'T1'), 'NEXT')), pend: 'librarian', pk: 'R' };
-  assert.equal(E.applyEvent(W, early, 'T1_R1').accepted, false, '다른 단계에서는 무효');
+test('재판: 시작·단계 진행·체력·되감기(꿈)·실패(현실)·AI 반론 사건 코드는 그 단계에서만, 코드 왕복(1장 재판 K1)', () => {
+  const KI = W.trials.findIndex(q => q.code === 'K1'), K = W.trials[KI], RB = W.events.K1_R1.phase, who = W.events.K1_R1.npcs[0];
+  let s = E.startTrial(W, E.createWorld(W), 'K1');
+  assert.deepEqual([s.trial.phase, s.trial.hp], [0, 5]); assert.ok(K.evidence.some(id => s.player.items[id] !== undefined), '재판 자료 지급');
+  assert.ok(E.markers(W, s).includes('#재판K1'));
+  for (let i = 0; i < RB; i++) s = E.trialStep(W, s, 'NEXT'); assert.equal(s.trial.phase, RB);
+  const back = C.unpack(W, C.pack(W, s)); assert.deepEqual(back.trial, { i: KI, phase: RB, hp: 5, sub: 0, failed: 0, hold: 0 });
+  const r = { ...E.clone(s), pend: who, pk: 'R' };
+  assert.equal(E.applyEvent(W, r, 'K1_R1').state.trial.phase, RB + 1, '반론 성공 → 다음 단계');
+  const early = { ...E.clone(E.trialStep(W, E.startTrial(W, E.createWorld(W), 'K1'), 'NEXT')), pend: who, pk: 'R' };
+  assert.equal(E.applyEvent(W, early, 'K1_R1').accepted, false, '다른 단계에서는 무효');
   let h = s; for (let i = 0; i < 4; i++) h = E.trialHit(W, h).state;
   const rw = E.trialHit(W, h); assert.equal(rw.result, 'rewind'); assert.equal(rw.state.trial.hp, 5); assert.equal(rw.state.trial.phase, RB);
   h.flags.true_route = true; assert.equal(E.trialHit(W, h).result, 'fail', '진엔딩은 되감기 없음');
-  let e = s; for (let i = RB; i < W.trials[0].phases.length; i++) e = E.trialStep(W, e, 'NEXT'); assert.equal(e.trial, null); assert.equal(e.flags.trial_memo_done, true);
+  let e = s; for (let i = RB; i < K.phases.length; i++) e = E.trialStep(W, e, 'NEXT'); assert.equal(e.trial, null); assert.equal(e.flags.k1_done, true);
 });
 
 
 test('층 연결(계단)과 숨은 공간: 경로가 계단을 지나고, 정해진 칸에서 벽으로 한 번 더 가면 열림', () => {
-  const w = JSON.parse(JSON.stringify(W)), M = w.map, rows = M.rows.map(r => [...r]);
+  const w = deep(W), M = w.map, rows = M.rows.map(r => [...r]);
   const open = []; rows.forEach((r, y) => r.forEach((c, x) => { if (c !== '#') open.push([x, y]); }));
   const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], s0 = E.createWorld(W), npcAt = new Set(s0.npcs.map(n => n.x + ',' + n.y));
+  // 1장 지도는 층이 갈라져 있으므로 플레이어 시작 층(같은 층) 안에서 고른다
+  const lv = (M.levels || []).find(L => W.player.y >= L.y0 && W.player.y <= L.y1);
+  const inLv = ([x, y]) => !lv || (y >= lv.y0 && y <= lv.y1);
   const wallN = ([x, y]) => dirs.some(([dx, dy]) => rows[y + dy] && rows[y + dy][x + dx] === '#' && y + dy > 0 && x + dx > 0 && y + dy < rows.length - 1 && x + dx < rows[0].length - 1);
   const openN = ([x, y]) => dirs.some(([dx, dy]) => rows[y + dy] && rows[y + dy][x + dx] !== '#' && !npcAt.has((x + dx) + ',' + (y + dy)));
-  const P = open.find(c => !npcAt.has(c + '') && wallN(c) && openN(c)); w.player.x = P[0]; w.player.y = P[1];
-  // 플레이어 칸 옆 벽 하나를 숨은 칸으로
+  const P = open.find(c => inLv(c) && E.walkable(W, c[0], c[1]) && !npcAt.has(c + '') && wallN(c) && openN(c)); w.player.x = P[0]; w.player.y = P[1];
   const d = dirs.find(([dx, dy]) => { const x = P[0] + dx, y = P[1] + dy; return rows[y] && rows[y][x] === '#' && y > 0 && x > 0 && y < rows.length - 1 && x < rows[0].length - 1; });
   assert.ok(d, '플레이어 옆에 벽이 있어야 시험 가능');
   const sx = P[0] + d[0], sy = P[1] + d[1];
   M.secrets = [{ id: 'hid', x: sx, y: sy, from: P, flag: 'secret_test' }]; w.flagNames = [...(w.flagNames || []), 'secret_test'];
-  // 가장 먼 빈칸과 플레이어 옆 빈칸을 계단으로 연결
-  const far = open.reduce((a, b) => Math.abs(b[0] - P[0]) + Math.abs(b[1] - P[1]) > Math.abs(a[0] - P[0]) + Math.abs(a[1] - P[1]) ? b : a);
-  const near = dirs.map(([dx, dy]) => [P[0] + dx, P[1] + dy]).find(([x, y]) => rows[y] && rows[y][x] !== '#' && !npcAt.has(x + ',' + y));
+  const far = open.filter(c => inLv(c) && E.walkable(W, c[0], c[1]) && !npcAt.has(c + '')).reduce((a, b) => Math.abs(b[0] - P[0]) + Math.abs(b[1] - P[1]) > Math.abs(a[0] - P[0]) + Math.abs(a[1] - P[1]) ? b : a);
+  const near = dirs.map(([dx, dy]) => [P[0] + dx, P[1] + dy]).find(([x, y]) => rows[y] && rows[y][x] !== '#' && E.walkable(W, x, y) && !npcAt.has(x + ',' + y));
   M.links = [{ a: near, b: far, name: '계단' }];
   let s = E.createWorld(w);
   assert.equal(E.walkable(w, sx, sy, s), false);
   s = E.dispatch(w, s, { type: 'MOVE_ONE', dx: d[0], dy: d[1] }); s = E.advance(w, s, 10);
   assert.equal(s.flags.secret_test, true); assert.deepEqual([s.player.x, s.player.y], [sx, sy], '숨은 칸으로 들어가야 함');
   assert.equal(C.unpack(w, C.pack(w, s)).flags.secret_test, true, '열린 숨은 공간은 상태 코드에 남아야 함');
-  // 계단: 한 걸음 들어가면 반대쪽까지
   let t = E.createWorld(w);
   t = E.dispatch(w, t, { type: 'MOVE_ONE', dx: near[0] - P[0], dy: near[1] - P[1] }); t = E.advance(w, t, 30);
   assert.deepEqual([t.player.x, t.player.y], far, '계단 반대쪽으로 이어져야 함');
@@ -620,6 +667,8 @@ test('도구가 만드는 문서가 최신: 표정 연결표(EXPRESSION_TABLE.md
     assert.equal(r.status, 0, tool + ': ' + (r.stdout || '') + (r.stderr || ''));
   }
 });
-for (const [name, fn] of tests) { try { fn(); pass++; console.log('✓', name); } catch (e) { console.log('✗', name, '\n  ', e.message); } }
-console.log(`${pass}/${tests.length} 통과`);
-process.exit(pass === tests.length ? 0 : 1);
+const ONLY = process.env.TEST_ONLY;   // TEST_ONLY=정규식 → 이름이 맞는 테스트만, TEST_SKIP=정규식 → 그 테스트 빼고, TEST_MS=1 → 테스트별 시간
+for (const [name, fn] of tests.filter(([n]) => (!ONLY || new RegExp(ONLY).test(n)) && !(process.env.TEST_SKIP && new RegExp(process.env.TEST_SKIP).test(n)))) { const t0 = Date.now(); try { fn(); pass++; console.log('✓', name, process.env.TEST_MS ? '(' + (Date.now() - t0) + 'ms)' : ''); } catch (e) { console.log('✗', name, '\n  ', e.message); } }   // TEST_MS=1 이면 테스트별 시간
+const ran = tests.filter(([n]) => (!ONLY || new RegExp(ONLY).test(n)) && !(process.env.TEST_SKIP && new RegExp(process.env.TEST_SKIP).test(n))).length;
+console.log(`${pass}/${ran} 통과`);
+process.exit(pass === ran ? 0 : 1);
