@@ -11114,6 +11114,7 @@
    "task": {
     "id": "gather_J1",
     "kind": "visit",
+    "spread": true,
     "area": "전망 바위",
     "durationSeconds": 1800,
     "priority": 300,
@@ -11129,6 +11130,7 @@
     "task": {
      "id": "gather_K1",
      "kind": "visit",
+     "spread": true,
      "area": "재판장",
      "durationSeconds": 7200,
      "priority": 310,

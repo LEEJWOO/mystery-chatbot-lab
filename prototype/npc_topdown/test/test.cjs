@@ -199,9 +199,9 @@ test('빠른 계산: 다음 사건 시각으로 건너뛰어도 1초씩 계산�
 });
 test('빠른 계산: 하루를 건너뛰어도 1.5초 안에 끝남(정본 1장 세계)', () => {
   // 12-02: 체험판(6명·30×18) 기준 1초를 1장(11명·55×149)으로 옮김. 이 PC 실측 약 1.0초(길찾기 개선 뒤, 개선 전 약 2.0초) → 1.5초
-  let s = E.createWorld(W1); const t0 = Date.now();
-  for (let i = 0; i < 12; i++) s = E.advance(W1, s, 7200);
-  const ms = Date.now() - t0;
+  // 전체 실행 안에서는 앞 테스트 영향으로 시간이 들쭉날쭉해 두 번 재서 짧은 쪽(12-02)
+  const once = () => { let s = E.createWorld(W1); const t0 = Date.now(); for (let i = 0; i < 12; i++) s = E.advance(W1, s, 7200); return Date.now() - t0; };
+  const ms = Math.min(once(), once());
   assert.ok(ms < 1500, '하루 계산에 ' + ms + 'ms'); console.log('   하루(86,400초) 계산', ms, 'ms');
 });
 test('사건 코드: 조건이 맞을 때만 인정(대상 인물·대화 종류), 두 번은 기록 안 함', () => {
@@ -496,6 +496,23 @@ test('층 연결(계단)과 숨은 공간: 경로가 계단을 지나고, 정해
   assert.deepEqual([t.player.x, t.player.y], far, '계단 반대쪽으로 이어져야 함');
 });
 
+test('1장 모이기: 시신 발견 뒤 전망 바위에 모인 사람은 서로 다른 칸에 서고, 맴돌지 않으며, 계산이 빠름(12-02 몰림 수정)', () => {
+  const w = W1, J = w.cases.find(c => c.id === 'J1'), A_ = w.map.areas.findIndex(a => a.name === J.task.area);
+  let walk = 0; const a = w.map.areas[A_]; for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) if (E.walkable(w, x, y) && E.areaOf(w, x, y) === A_) walk++;
+  assert.ok(walk >= w.npcs.length * 2, '모이는 방의 걷는 칸(' + walk + ')이 인원의 두 배 이상');
+  let s = goTo(w, E.createWorld(w), 86400 + 20 * 3600 + 15 * 60), most = 0; const t0 = Date.now();
+  for (let k = 0; k < 8; k++) {
+    s = E.advance(w, s, 600);
+    const g = s.npcs.filter(n => n.intent && n.intent.id === J.task.id), busy = g.filter(n => n.mode === 'busy');
+    most = Math.max(most, busy.length);
+    assert.equal(new Set(busy.map(n => n.x + ',' + n.y)).size, busy.length, E.clock(s.clock) + ' 같은 칸에 둘');
+    if (k >= 2) assert.equal(g.filter(n => n.mode === 'moving' && !n.route.length).length, 0, E.clock(s.clock) + ' 길 없이 맴도는 사람');
+  }
+  const ms = Date.now() - t0;
+  assert.ok(most >= 5, '실제로 여럿이 모였어야 함(전제): ' + most);
+  assert.ok(ms < 1000, '모이기 80분 계산 ' + ms + 'ms');   // 수정 전 약 50초, 수정 뒤 약 0.1초
+  const t1 = Date.now(); goTo(w, s, 86400 + 30 * 3600); assert.ok(Date.now() - t1 < 4000, '2일 밤~3일 새벽 계산 ' + (Date.now() - t1) + 'ms');   // 수정 전 약 200초
+});
 test('1장 시작 위치: 플레이어와 인물 모두 걸을 수 있는 칸·방 안에서 시작(지도 줄 수가 바뀌어도)', () => {
   const w = require('../src/world_ch1.json'), s = E.createWorld(w);
   assert.ok(E.walkable(w, s.player.x, s.player.y) && E.areaOf(w, s.player.x, s.player.y) >= 0, '플레이어 시작 칸 ' + s.player.x + ',' + s.player.y);

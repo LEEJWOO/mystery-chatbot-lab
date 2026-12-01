@@ -78,7 +78,7 @@ function lab(features = ALL) {
     { id: 'work_order', name: '(시험) 순서표', at: LM.desk, flag: 'trial_only', desc: '(시험) 순서표' }];
   const talk = t => ({ type: 'talk', lines: [{ who: 'host', text: '(시험) ' + t }] });
   w.cases = [...w.cases, { id: 'C1', flag: 'order_changed', spot: LM.desk, watchers: [C, D], trial: 'C1', notice: '(시험) 순서표가 바뀌었습니다. 모두 연회장으로.', from: '19:00', wait: 600,
-    task: { id: 'gather_C1', kind: 'visit', area: '연회장', durationSeconds: 3600, priority: 300, weight: 1, interruptible: false, once: true } }];
+    task: { id: 'gather_C1', kind: 'visit', spread: true, area: '연회장', durationSeconds: 3600, priority: 300, weight: 1, interruptible: false, once: true } }];
   w.trials = [...w.trials,
     { id: 'lab_c1', code: 'C1', kind: 'case', title: '(시험) 순서표 소동', hp: 5, evidence: [], issues: [], phases: [talk('모이셨군요'), { type: 'investigate', grant: ['work_order'], declare: true, afterFound: 50 }, talk('재판을 시작합니다')], then: [{ if: 'meeting_prevented', code: 'T1B' }, { code: 'T1' }] },
     { id: 'lab_t1', code: 'T1', title: '(시험) 재판 A', hp: 5, flag: 'trial_memo_done', evidence: ['memo_copy', 'memo_note', 'button', 'work_order'], issues: [], phases: [talk('A')] },
