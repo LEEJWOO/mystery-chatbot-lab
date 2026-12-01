@@ -109,7 +109,9 @@
 
 ### `Ilmare_Outside_A4`
 - (0, 3) 벽면 — building_face
+- (4, 3) 벽면 — building_upper
 - (4, 3) 벽면 — wall 외부
+- (10, 3) 벽면 — building_lower
 - (12, 8) 벽면 — object hedge
 
 ### `Ilmare_Outside_B`
@@ -126,7 +128,7 @@
 ### `Ilmare_Outside_E`
 - (8, 0) 그대로 — object barrel
 - (10, 1) 그대로 — object crate
-- (14, 4) 2×2 그대로 — building_door
+- (13, 2) 3×2 그대로 — building_door
 - (0, 12) 그대로 — object flowers
 
 ### `RF_Inside_B`

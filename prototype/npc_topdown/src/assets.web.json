@@ -2986,9 +2986,9 @@
   }
  },
  "map": {
-  "src": "maps/6c9966ae151a.webp",
+  "src": "maps/f9ec135b82c7.webp",
   "w": 1980,
-  "h": 5364
+  "h": 5688
  },
  "sprites": {
   "src": "sprites/3b3b32531eda.webp",
@@ -3792,9 +3792,9 @@
  },
  "overlaysCh1": [
   {
-   "src": "maps/06e8a870350a.webp",
+   "src": "maps/20276fafeefc.webp",
    "x": 43,
-   "y": 23,
+   "y": 26,
    "w": 1,
    "h": 3,
    "unless": "ladder_gone"

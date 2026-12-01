@@ -62,9 +62,14 @@ terrain ^ = cliff fsm_Forest01_A4 2 0
 terrain | = cliff fsm_Forest01_A4 2 0
 terrain = = a3 Ilmare_Outside_A3 2 0
 building_face = face Ilmare_Outside_A4 0 3
-building_window = none
+building_window = px Ilmare_Outside_E 385 494 47 60
+# (12-02 사용자 문1 ㄱ) 호텔 정면 = 건물 아래 6줄: 2층 흰 벽(덧창 창) 3줄 + 1층 벽돌(작은 창) 3줄, 위는 지붕. 전: building_face 1줄 + building_window = none(12-01 문8 ㄴ, 반쯤 잘린 커튼 창 없앰)
+building_upper = face Ilmare_Outside_A4 4 3
+building_lower = face Ilmare_Outside_A4 10 3
+building_window_lo = px Ilmare_Outside_E 483 494 43 59
 # (12-01 사용자 문8 ㄴ) 정면 창문 없앰 — 전에는 2칸짜리 커튼 창 Ilmare_Outside_E 10 12~13의 윗칸만 찍혀 반쯤 잘린 창처럼 보였다
-building_door = tile Ilmare_Outside_E 14 4 2 2
+# (12-02) 정문 = 벽돌 아치 나무문 3×2. 전: tile Ilmare_Outside_E 14 4 2 2
+building_door = tile Ilmare_Outside_E 13 2 3 2
 
 # ── 벽: wall 방이름 또는 층 = 벽면 조각(벽 아래 방 기준이 먼저) ; 윗면은 어두운 천장색
 wall * = face Ilmare_Inside_A4 0 3
@@ -181,7 +186,8 @@ wallart 주방 5 = tile Ilmare_Inside_E 4 14 1 2
 object chair_n = tile RF_Inside_B 0 1 repeat
 object chair_s = tile RF_Inside_B 0 1 repeat
 # 올라가는 계단(1층→2층, 지하→1층): 나무 계단 RF_Inside_D2 0,9 3×5(위쪽이 어두움 = 벽 안으로 올라감). 밟고 오르는 칸(deco) 2줄 + 층 잇는 칸(link) 1줄 + 벽 안 2줄. 12-01 사용자 지적으로 흰 대리석 계단(AQ_fsm_C_Inside01_B1 13,6)에서 바꿈
-object stairs_up = tile RF_Inside_D2 0 9 3 5 up=3
+# (12-02) 벽면 3줄 → 계단을 한 칸 길게(grow=1) 해서 천장까지. 전: up=3, 5칸
+object stairs_up = tile RF_Inside_D2 0 9 3 5 up=4 grow=1
 # 내려가는 계단(1층→지하 5줄, 2층→1층 4줄): 같은 나무 계단을 위아래로 뒤집은 그림(비공개 parts/Troemerei_custom_B.png — 아래쪽이 어두움 = 남쪽으로 내려감). 북쪽에서 걸어 내려가 맨 아래 줄(link)에서 층 이동. 전: 테두리 계단 구멍(어두운 쪽이 반대라 올라가는 계단처럼 보였음)
 object stairs_down = tile Troemerei_custom_B 0 0 3 5
 object stairs_down3 = tile Troemerei_custom_B 0 2 3 3
