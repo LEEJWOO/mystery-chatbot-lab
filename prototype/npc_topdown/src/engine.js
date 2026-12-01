@@ -203,10 +203,27 @@ const TroemereiNPC = (() => {
     }
     return [];
   }
-  function goalOf(w,s,task){
+  // route()와 같은 규칙으로 출발점에서 닿는 칸 전부를 한 번에 탐색하고, 칸 → 길 함수를 돌려준다(목적지를 피하는 규칙 없이 여러 후보를 볼 때).
+  function routeTree(w,s,from,{ignorePlayer=false,ignoreNpc=null,passMoving=false}={}){
+    const spec=from.id&&w.npcs.find(x=>x.id===from.id),av=spec&&spec.avoid?new Set(spec.avoid.map(nm=>w.map.areas.findIndex(a=>a.name===nm))):null;
+    const Wd=w.map.width, key=(x,y)=>y*Wd+x;
+    const occupied=new Set(s.npcs.filter(n=>n.id!==ignoreNpc && !(n.id===from.id) && !(passMoving&&n.mode==='moving')).map(n=>key(n.x,n.y)));
+    if(!ignorePlayer)occupied.add(key(s.player.x,s.player.y));
+    const prev=new Int32Array(Wd*w.map.height).fill(-2), start=key(from.x,from.y), q=[start]; prev[start]=-1;
+    for(let i=0;i<q.length;i++){
+      const k=q[i], px=k%Wd, py=(k-px)/Wd;
+      const lk=linkOf(w,px,py,s), nb=[[px+1,py],[px,py+1],[px-1,py],[px,py-1]]; if(lk)nb.push([lk.x,lk.y]);
+      for(const [nx,ny] of nb){ if(!walkable(w,nx,ny,s))continue; const nk=key(nx,ny);
+        if(prev[nk]===-2&&(!occupied.has(nk)||(nx===from.x&&ny===from.y))&&!(av&&av.size&&av.has(areaOf(w,nx,ny)))){prev[nk]=k;q.push(nk);} }
+    }
+    return to=>{ if(!walkable(w,to.x,to.y,s))return []; let curr=key(to.x,to.y); if(prev[curr]===-2)return []; const out=[];
+      while(prev[curr]!==-1){const cx=curr%Wd;out.push({x:cx,y:(curr-cx)/Wd});curr=prev[curr];} return out.reverse(); };
+  }
+  function goalOf(w,s,task,n){
     if(task.targetPlayer)return {target:s.player,goal:{x:s.player.x,y:s.player.y}}; // 플레이어를 찾아가 먼저 말 걸기
     if(task.targetNpc){const n=node(s,task.targetNpc);return n?{target:n,goal:{x:n.x,y:n.y}}:null;}
-    if(task.area){const c=areaCell(w,task.area,task.spot||0);return c?{target:null,goal:c}:null;} // area: 그 방의 빈칸(spot번째로 가운데에 가까운 칸)
+    // area: 그 방의 빈칸(spot번째로 가운데에 가까운 칸). spread(여럿이 함께 받는 모이기 일정): spot 대신 인물 번호 → 사람마다 다른 칸(12-02 몰림 수정 — 전엔 모두 같은 한 칸으로 가서 맴돎)
+    if(task.area){const k=task.spot!=null?task.spot:(task.spread&&n?Math.max(0,w.npcs.findIndex(x=>x.id===n.id)):0);const c=areaCell(w,task.area,k);return c?{target:null,goal:c}:null;}
     const p=landmark(w,task.landmark);return p?{target:null,goal:{x:p.x,y:p.y}}:null;
   }
   const cellCache=new WeakMap();
@@ -230,7 +247,7 @@ const TroemereiNPC = (() => {
       if(st.length)m[name]=st.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);}
     const o=m[name];return o.length?{x:o[k%o.length].x,y:o[k%o.length].y}:null;}
   function routeFor(w,s,n,task,o={}){
-    const g=goalOf(w,s,task);if(!g)return null;
+    const g=goalOf(w,s,task,n);if(!g)return null;
     if(g.target){
       const endpoints=[[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>({x:g.goal.x+dx,y:g.goal.y+dy})).filter(p=>walkable(w,p.x,p.y));
       let best=null;
@@ -258,7 +275,12 @@ const TroemereiNPC = (() => {
     if(A>=0){const a=w.map.areas[A],cand=[];
       for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++)if((x!==g.goal.x||y!==g.goal.y)&&walkable(w,x,y))cand.push({x,y,d:manhattan({x,y},g.goal)});
       cand.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);
-      for(const p of cand.slice(0,24)){const r=route(w,s,n,p,{ignoreNpc:n.id,passMoving:!!o.passMoving});if(r.length||manhattan(n,p)===0)return r;}
+      // 후보 24칸마다 길찾기를 따로 하던 것을 한 번의 너비 우선 탐색으로(같은 출발·같은 이웃 순서라 각 칸까지의 길은 예전과 같다, 12-02 성능)
+      const tree=routeTree(w,s,n,{ignoreNpc:n.id,passMoving:!!o.passMoving});
+      const spec_=w.npcs.find(x=>x.id===n.id),avoid_=spec_&&spec_.avoid?new Set(spec_.avoid.map(nm=>w.map.areas.findIndex(a=>a.name===nm))):null;
+      for(const p of cand.slice(0,24)){if(manhattan(n,p)===0)return [];
+        // 피하는 방 안의 후보는 route()가 피하기를 풀고 찾으므로 그대로 route()로(드묾)
+        const r=avoid_&&avoid_.has(areaOf(w,p.x,p.y))?route(w,s,n,p,{ignoreNpc:n.id,passMoving:!!o.passMoving}):tree(p);if(r.length)return r;}
     }
     return direct;
   }
@@ -295,17 +317,19 @@ const TroemereiNPC = (() => {
     if(!way.length)arrive(w,s,n);
   }
   function hasReached(w,s,n,task){
-    const g=goalOf(w,s,task);
+    const g=goalOf(w,s,task,n);
     if(!g)return false;
     if(g.target)return manhattan(n,g.target)===1;
     if(manhattan(n,g.goal)===0)return true;
     const occupied=s.npcs.some(other=>other.id!==n.id&&other.x===g.goal.x&&other.y===g.goal.y);
-    return occupied&&manhattan(n,g.goal)===1;
+    if(occupied&&manhattan(n,g.goal)===1)return true;
+    // 모이기 일정: 자기 칸이 막혀 있어도 그 방 안에 들어왔으면 도착으로 친다(12-02 — 빈칸을 찾아 맴돌지 않게)
+    return !!(task.spread&&task.area&&occupied&&areaOf(w,n.x,n.y)===w.map.areas.findIndex(a=>a.name===task.area));
   }
-  function arrive(w,s,n){
+  function arrive(w,s,n,here){   // here: 방 안 지금 칸에서 일을 시작(자리가 막혔을 때, 12-02)
     const spec=w.npcs.find(x=>x.id===n.id),task=n.intent;
     if(!task){n.mode='idle';return;}
-    if(!hasReached(w,s,n,task)){
+    if(!here&&!hasReached(w,s,n,task)){
       const r=routeFor(w,s,n,task);n.route=r||[];n.nextMoveAt=s.clock+6;return;
     }
     if(task.targetNpc){
@@ -363,7 +387,7 @@ const TroemereiNPC = (() => {
     if(n.mode==='idle'){decide(w,s,n);return;}
     if(n.mode!=='moving')return;
     if(!n.intent){n.mode='idle';n.nextMoveAt=s.clock+5;return;}
-    if(playerBlocks(w,s,n.intent)){if(manhattan(n,s.player)===1){askMove(w,s,n,n.intent);return;}}
+    if(playerBlocks(w,s,n.intent,n)){if(manhattan(n,s.player)===1){askMove(w,s,n,n.intent);return;}}
     else if(s.block&&s.block.npc===n.id)s.block=null;
     if(hasReached(w,s,n,n.intent)){arrive(w,s,n);return;}
     if(!n.route.length || !isStepNext(w,n,n.route[0])){
@@ -371,6 +395,8 @@ const TroemereiNPC = (() => {
       // 길이 안 나오면(붐비는 문간 등) 걸어가는 중인 사람은 곧 비킬 테니 장애물에서 빼고 다시 찾는다(2026-11-29)
       if(!(r&&r.length))r=routeFor(w,s,n,n.intent,{passMoving:true});
       n.route=r||[];
+      // 방 일정인데 이미 그 방 안이고 자리까지 길이 안 나오면(자리가 남에게 막힘) 지금 칸에서 도착으로 친다(12-02 몰림 수정 — 전엔 12초마다 길을 다시 찾으며 맴돎)
+      if(!n.route.length&&n.intent.area&&areaOf(w,n.x,n.y)===w.map.areas.findIndex(a=>a.name===n.intent.area)){arrive(w,s,n,true);return;}
       if(!n.route.length){n.nextMoveAt=s.clock+12;return;}
     }
     const next=n.route[0];const blocker=posKey(next.x,next.y);
@@ -425,7 +451,7 @@ const TroemereiNPC = (() => {
   // ---------- 비켜 달라는 말: 플레이어가 인물이 가려던 자리에 서 있으면, 다가와 말을 건다(AI 없이 대본 대사) ----------
   // task.block = {tries(몇 번까지 부탁하나, 기본 w.blockTalk.tries 또는 1), wait(대답 기다리는 초, 기본 40), urgent, reason}
   // 부탁 횟수를 넘기면 단념: 한 번뿐인 일(once)은 그날 다시 하지 않는다(→ 사건을 막는 길), 반복하는 일은 쉬었다가 다시 고른다.
-  function playerBlocks(w,s,task){if(!task||task.targetPlayer||task.targetNpc)return false;const g=goalOf(w,s,task);return !!g&&s.player.x===g.goal.x&&s.player.y===g.goal.y;}
+  function playerBlocks(w,s,task,n){if(!task||task.targetPlayer||task.targetNpc)return false;const g=goalOf(w,s,task,n);return !!g&&s.player.x===g.goal.x&&s.player.y===g.goal.y;}
   function askMove(w,s,n,task){
     const b=task.block||{},bt=w.blockTalk||{},max=b.tries||bt.tries||1;if(!n.asks)n.asks={};
     const k=(n.asks[task.id]||0)+1;

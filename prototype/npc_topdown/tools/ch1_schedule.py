@@ -148,10 +148,10 @@ ITEMS = [{'id': 'justin_band', 'name': '저스틴의 팔찌와 전지 5개', 'at
 CASE = {'id': 'J1', 'flag': 'justin_dead', 'spot': 'rock_edge',   # 바위 끝에서 내려다볼 때 발견(바위틈은 다른 구역이라 보는 판정은 바위 끝 기준)
          'from': '20:20', 'watchers': ['varun', 'suzune', 'killian'], 'trial': 'J1', 'wait': 600,
         'notice': '전망 바위 끝에서 손전등으로 내려다보던 수색대가 바위틈의 저스틴을 발견했다.',
-        'task': {'id': 'gather_J1', 'kind': 'visit', 'area': '전망 바위', 'durationSeconds': 1800, 'priority': 300, 'weight': 1, 'interruptible': False, 'once': True},
+        'task': {'id': 'gather_J1', 'kind': 'visit', 'spread': True, 'area': '전망 바위', 'durationSeconds': 1800, 'priority': 300, 'weight': 1, 'interruptible': False, 'once': True},
         # 재판장 소집(조사 마감 공지 뒤): 모두 재판장으로, 플레이어가 재판장에 들어가야 재판 시작. 안 오면 마중·지배인 지목 공지 3번 → 강제로 모셔 감(재판 체력 −1).
         'gather': {'area': '재판장', 'trial': 'K1', 'victim': 'justin', 'flag': 'court_open',
-                   'task': {'id': 'gather_K1', 'kind': 'visit', 'area': '재판장', 'durationSeconds': 7200, 'priority': 310, 'weight': 1, 'interruptible': False, 'once': True},
+                   'task': {'id': 'gather_K1', 'kind': 'visit', 'spread': True, 'area': '재판장', 'durationSeconds': 7200, 'priority': 310, 'weight': 1, 'interruptible': False, 'once': True},
                    'fetchTask': {'id': 'fetch_K1', 'kind': 'visit', 'targetPlayer': True, 'fetch': True, 'durationSeconds': 40, 'priority': 400, 'weight': 1, 'interruptible': False},
                    'fetchAfter': 180, 'fetchGap': 120, 'fetchMax': 3,
                    'calls': [360, 600, 900], 'callFlags': ['court_call1', 'court_call2', 'court_call3'], 'forceAfter': 120, 'forceFlag': 'court_force', 'penalty': 1,
