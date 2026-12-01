@@ -449,6 +449,12 @@ test('층 연결(계단)과 숨은 공간: 경로가 계단을 지나고, 정해
   assert.deepEqual([t.player.x, t.player.y], far, '계단 반대쪽으로 이어져야 함');
 });
 
+test('1장 시작 위치: 플레이어와 인물 모두 걸을 수 있는 칸·방 안에서 시작(지도 줄 수가 바뀌어도)', () => {
+  const w = require('../src/world_ch1.json'), s = E.createWorld(w);
+  assert.ok(E.walkable(w, s.player.x, s.player.y) && E.areaOf(w, s.player.x, s.player.y) >= 0, '플레이어 시작 칸 ' + s.player.x + ',' + s.player.y);
+  assert.equal(w.map.areas[E.areaOf(w, s.player.x, s.player.y)].name, '로비');
+  for (const n of s.npcs) assert.ok(E.walkable(w, n.x, n.y), n.id + ' 시작 칸 ' + n.x + ',' + n.y);
+});
 test('1장 지도: 모든 방이 이어지고(잠긴 옥상·재판장·지배인실 제외), 계단으로 층을 넘고, 숨은 공간 2곳이 열림', () => {
   const w = require('../src/world_ch1.json'); let s = E.createWorld(w);
   const A = w.map.areas, cell = a => { for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) if (E.walkable(w, x, y, s) && !s.npcs.some(n => n.x === x && n.y === y)) return { x, y }; };

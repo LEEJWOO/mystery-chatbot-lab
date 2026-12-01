@@ -229,7 +229,7 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | `CH1_LOREBOOK.txt` | 1장 조사·재판 로어북(진상·반론 판정) |
 | `dist/Troemerei_ch1.jsx` | **UUMMAI에 올리는 본편 1장 JSX** |
 | `dist/MEMORY_LOREBOOK_ch1.txt` | 기억 코드 로어북 |
-| `test/test.cjs` | 자동 테스트(51개, 엔진 회귀는 고정 세계 `test/fixture_world_v1.json`) |
+| `test/test.cjs` | 자동 테스트(52개, 엔진 회귀는 고정 세계 `test/fixture_world_v1.json`) |
 
 ## 5. 만들고 확인하는 법
 ```
