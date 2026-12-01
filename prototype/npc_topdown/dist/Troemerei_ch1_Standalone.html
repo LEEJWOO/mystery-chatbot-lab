@@ -1019,7 +1019,28 @@ const trNPC = /* @__PURE__ */ (() => {
   };
   const inBounds = (w, x, y) => x >= 0 && y >= 0 && x < w.map.width && y < w.map.height;
   const secretAt = (w, x, y) => (w.map.secrets || []).find((q) => q.x === x && q.y === y);
-  const guardAt = (w, x, y) => (w.map.guards || []).find((G) => G.cells.some((c) => c[0] === x && c[1] === y));
+  const cellIdx = /* @__PURE__ */ new WeakMap();
+  const idxOf = (w) => {
+    let c = cellIdx.get(w);
+    if (c) return c;
+    const W_ = w.map.width, g = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map();
+    for (const G of w.map.guards || []) for (const q of G.cells) {
+      const k = q[1] * W_ + q[0];
+      if (!g.has(k)) g.set(k, G);
+    }
+    for (const L of w.map.links || []) for (const q of [L.a, L.b]) {
+      const k = q[1] * W_ + q[0];
+      if (!l.has(k)) l.set(k, []);
+      l.get(k).push(L);
+    }
+    c = { W: W_, g, l };
+    cellIdx.set(w, c);
+    return c;
+  };
+  const guardAt = (w, x, y) => {
+    const c = idxOf(w);
+    return c.g.get(y * c.W + x);
+  };
   const guarded = (w, x, y, s) => {
     const G = guardAt(w, x, y);
     return !!G && !(s && s.flags && s.flags[G.open]);
@@ -1034,7 +1055,7 @@ const trNPC = /* @__PURE__ */ (() => {
       const A = absTime(a), B = absTime(/일/.test(b) ? b : (d ? d + "\uC77C " : "") + b);
       return [A, B];
     });
-    t = { cells: new Set(w.map.tide.cells.map((c) => c[0] + "," + c[1])), win };
+    t = { cells: new Set(w.map.tide.cells.map((c) => c[1] * w.map.width + c[0])), win };
     tideCache.set(w, t);
     return t;
   };
@@ -1044,7 +1065,7 @@ const trNPC = /* @__PURE__ */ (() => {
   };
   const tideShut = (w, x, y, s) => {
     const t = s && tideOf(w);
-    return !!t && t.cells.has(x + "," + y) && !tideLow(w, s);
+    return !!t && t.cells.has(y * w.map.width + x) && !tideLow(w, s);
   };
   const walkable = (w, x, y, s) => {
     if (!inBounds(w, x, y)) return false;
@@ -1055,7 +1076,9 @@ const trNPC = /* @__PURE__ */ (() => {
     return !!(q && s.flags && s.flags[q.flag]);
   };
   const linkOf = (w, x, y, s) => {
-    for (const L of w.map.links || []) {
+    const c_ = idxOf(w), here = c_.l.get(y * c_.W + x);
+    if (!here) return null;
+    for (const L of here) {
       if (s && s.flags && (L.off && s.flags[L.off] || L.on && !s.flags[L.on])) continue;
       if (L.a[0] === x && L.a[1] === y) {
         const o = L.bOut || L.b;
@@ -1390,29 +1413,31 @@ const trNPC = /* @__PURE__ */ (() => {
     if (!walkable(w, to.x, to.y, s)) return [];
     const spec = from.id && w.npcs.find((x) => x.id === from.id), av = spec && spec.avoid ? new Set(spec.avoid.map((nm2) => w.map.areas.findIndex((a) => a.name === nm2))) : null;
     if (av && av.has(areaOf(w, to.x, to.y))) av.clear();
-    const occupied = new Set(s.npcs.filter((n) => n.id !== ignoreNpc && !(n.id === from.id) && !(passMoving && n.mode === "moving")).map((n) => posKey(n.x, n.y)));
-    if (!ignorePlayer) occupied.add(posKey(s.player.x, s.player.y));
-    const q = [{ x: from.x, y: from.y }], prev = /* @__PURE__ */ new Map([[posKey(from.x, from.y), null]]), v = /* @__PURE__ */ new Map([[posKey(from.x, from.y), q[0]]]);
+    const Wd = w.map.width, key = (x, y) => y * Wd + x;
+    const occupied = new Set(s.npcs.filter((n) => n.id !== ignoreNpc && !(n.id === from.id) && !(passMoving && n.mode === "moving")).map((n) => key(n.x, n.y)));
+    if (!ignorePlayer) occupied.add(key(s.player.x, s.player.y));
+    const prev = new Int32Array(Wd * w.map.height).fill(-2), start = key(from.x, from.y), q = [start];
+    prev[start] = -1;
     for (let i = 0; i < q.length; i++) {
-      const p = q[i], k = posKey(p.x, p.y);
-      if (p.x === to.x && p.y === to.y) {
+      const k = q[i], px = k % Wd, py = (k - px) / Wd;
+      if (px === to.x && py === to.y) {
         const out = [];
         let curr = k;
-        while (prev.get(curr) !== null) {
-          out.push(v.get(curr));
-          curr = prev.get(curr);
+        while (prev[curr] !== -1) {
+          const cx = curr % Wd;
+          out.push({ x: cx, y: (curr - cx) / Wd });
+          curr = prev[curr];
         }
         return out.reverse();
       }
-      const lk = linkOf(w, p.x, p.y, s), nb = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([dx, dy]) => [p.x + dx, p.y + dy]);
+      const lk = linkOf(w, px, py, s), nb = [[px + 1, py], [px, py + 1], [px - 1, py], [px, py - 1]];
       if (lk) nb.push([lk.x, lk.y]);
       for (const [nx, ny] of nb) {
-        const nk = posKey(nx, ny);
-        if (walkable(w, nx, ny, s) && !prev.has(nk) && (!occupied.has(nk) || nx === from.x && ny === from.y) && !(av && av.size && av.has(areaOf(w, nx, ny)))) {
-          const point = { x: nx, y: ny };
-          prev.set(nk, k);
-          v.set(nk, point);
-          q.push(point);
+        if (!walkable(w, nx, ny, s)) continue;
+        const nk = key(nx, ny);
+        if (prev[nk] === -2 && (!occupied.has(nk) || nx === from.x && ny === from.y) && !(av && av.size && av.has(areaOf(w, nx, ny)))) {
+          prev[nk] = k;
+          q.push(nk);
         }
       }
     }

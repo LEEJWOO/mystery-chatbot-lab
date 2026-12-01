@@ -17,19 +17,25 @@ const trNPC = (() => {
   // 숨은 공간: map.secrets의 칸은 벽('#')이지만, 그 플래그가 켜진 뒤에는(상태 s를 넘긴 경우) 지나갈 수 있다.
   const secretAt = (w,x,y) => (w.map.secrets||[]).find(q=>q.x===x&&q.y===y);
   // 막는 칸(map.guards): 열림 플래그가 꺼져 있으면 지나갈 수 없다(예: 공지 전 재판장 문 — 지배인이 막는다).
-  const guardAt = (w,x,y) => (w.map.guards||[]).find(G=>G.cells.some(c=>c[0]===x&&c[1]===y));
+  // 칸 색인(12-02 성능): 길찾기가 칸마다 부르는 검사를 위해 지도마다 한 번 숫자 열쇠(y*너비+x) 표를 만든다. 결과는 예전과 같다.
+  const cellIdx = new WeakMap();
+  const idxOf = w => { let c = cellIdx.get(w); if (c) return c; const W_ = w.map.width, g = new Map(), l = new Map();
+    for (const G of w.map.guards||[]) for (const q of G.cells) { const k = q[1]*W_+q[0]; if (!g.has(k)) g.set(k, G); }
+    for (const L of w.map.links||[]) for (const q of [L.a, L.b]) { const k = q[1]*W_+q[0]; if (!l.has(k)) l.set(k, []); l.get(k).push(L); }
+    c = { W: W_, g, l }; cellIdx.set(w, c); return c; };
+  const guardAt = (w,x,y) => { const c=idxOf(w); return c.g.get(y*c.W+x); };
   const guarded = (w,x,y,s) => { const G=guardAt(w,x,y); return !!G&&!(s&&s.flags&&s.flags[G.open]); };
   // 물때 칸(map.tide = {cells, low:['2일 02:00~04:40', …]}): 상태를 넘긴 경우, 썰물 시간대에만 걸을 수 있다.
   const tideCache=new WeakMap();
   const tideOf = w => { if(!w.map.tide)return null; let t=tideCache.get(w); if(t)return t;
     const win=(w.map.tide.low||[]).map(v=>{const [a,b]=String(v).split('~').map(x=>x.trim()),d=(/^(\d+)일/.exec(a)||[])[1];const A=absTime(a),B=absTime(/일/.test(b)?b:(d?d+'일 ':'')+b);return [A,B];});
-    t={cells:new Set(w.map.tide.cells.map(c=>c[0]+','+c[1])),win}; tideCache.set(w,t); return t; };
+    t={cells:new Set(w.map.tide.cells.map(c=>c[1]*w.map.width+c[0])),win}; tideCache.set(w,t); return t; };
   const tideLow = (w,s) => { const t=tideOf(w); return !t||t.win.some(([a,b])=>s.clock>=a&&s.clock<=b); };
-  const tideShut = (w,x,y,s) => { const t=s&&tideOf(w); return !!t&&t.cells.has(x+','+y)&&!tideLow(w,s); };
+  const tideShut = (w,x,y,s) => { const t=s&&tideOf(w); return !!t&&t.cells.has(y*w.map.width+x)&&!tideLow(w,s); };
   const walkable = (w,x,y,s) => { if(!inBounds(w,x,y))return false; if(guarded(w,x,y,s))return false; if(tideShut(w,x,y,s))return false; if(w.map.rows[y][x]!=='#')return true; const q=s&&secretAt(w,x,y); return !!(q&&s.flags&&s.flags[q.flag]); };
   // 계단 등 연결 칸: map.links [{a:[x,y], b:[x,y], name}]. 한 칸에서 다른 칸으로 한 걸음에 이어진다(층 사이 이동).
   // off: 그 플래그가 켜지면 끊김(예: 사다리를 걷음) · on: 그 플래그가 켜져야 이어짐. 상태를 안 넘기면 늘 이어진 것으로 본다.
-  const linkOf = (w,x,y,s) => { for(const L of w.map.links||[]){ if(s&&s.flags&&((L.off&&s.flags[L.off])||(L.on&&!s.flags[L.on])))continue; if(L.a[0]===x&&L.a[1]===y){const o=L.bOut||L.b;return {x:o[0],y:o[1],L};} if(L.b[0]===x&&L.b[1]===y){const o=L.aOut||L.a;return {x:o[0],y:o[1],L};} } return null; }; // aOut·bOut: 넓은 계단의 도착 칸(계단 바로 앞, 12-01)
+  const linkOf = (w,x,y,s) => { const c_=idxOf(w),here=c_.l.get(y*c_.W+x); if(!here)return null; for(const L of here){ if(s&&s.flags&&((L.off&&s.flags[L.off])||(L.on&&!s.flags[L.on])))continue; if(L.a[0]===x&&L.a[1]===y){const o=L.bOut||L.b;return {x:o[0],y:o[1],L};} if(L.b[0]===x&&L.b[1]===y){const o=L.aOut||L.a;return {x:o[0],y:o[1],L};} } return null; }; // aOut·bOut: 넓은 계단의 도착 칸(계단 바로 앞, 12-01)
   const linked = (w,p,q) => { const o=linkOf(w,p.x,p.y); return !!o&&o.x===q.x&&o.y===q.y; };
   const node = (s,id) => s.npcs.find(n=>n.id===id);
   const landmark = (w,id) => w.map.landmarks.find(x=>x.id===id);
@@ -184,17 +190,20 @@ const trNPC = (() => {
     // 인물별로 피해 가는 방(avoid: ['이끼 비탈'] — 예: 자국을 남기지 않으려는 사람). 목적지가 그 방이면 상관없음.
     const spec=from.id&&w.npcs.find(x=>x.id===from.id),av=spec&&spec.avoid?new Set(spec.avoid.map(nm=>w.map.areas.findIndex(a=>a.name===nm))):null;
     if(av&&av.has(areaOf(w,to.x,to.y)))av.clear();
-    const occupied=new Set(s.npcs.filter(n=>n.id!==ignoreNpc && !(n.id===from.id) && !(passMoving&&n.mode==='moving')).map(n=>posKey(n.x,n.y))); // passMoving: 걸어가는 중인 사람은 곧 비키므로 장애물로 안 침
-    if(!ignorePlayer)occupied.add(posKey(s.player.x,s.player.y));
-    const q=[{x:from.x,y:from.y}],prev=new Map([[posKey(from.x,from.y),null]]),v=new Map([[posKey(from.x,from.y),q[0]]]);
+    // 12-02 성능: 칸 열쇠를 숫자(y*너비+x)로, 방문 기록을 배열로. 이웃 순서(오른쪽·아래·왼쪽·위·계단)와 먼저 찾은 길을 고르는 규칙은 예전과 같다.
+    const Wd=w.map.width, key=(x,y)=>y*Wd+x;
+    const occupied=new Set(s.npcs.filter(n=>n.id!==ignoreNpc && !(n.id===from.id) && !(passMoving&&n.mode==='moving')).map(n=>key(n.x,n.y))); // passMoving: 걸어가는 중인 사람은 곧 비키므로 장애물로 안 침
+    if(!ignorePlayer)occupied.add(key(s.player.x,s.player.y));
+    const prev=new Int32Array(Wd*w.map.height).fill(-2), start=key(from.x,from.y), q=[start]; prev[start]=-1;
     for(let i=0;i<q.length;i++){
-      const p=q[i], k=posKey(p.x,p.y);
-      if(p.x===to.x&&p.y===to.y){const out=[];let curr=k;while(prev.get(curr)!==null){out.push(v.get(curr));curr=prev.get(curr);}return out.reverse();}
-      const lk=linkOf(w,p.x,p.y,s), nb=[[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>[p.x+dx,p.y+dy]); if(lk)nb.push([lk.x,lk.y]);
+      const k=q[i], px=k%Wd, py=(k-px)/Wd;
+      if(px===to.x&&py===to.y){const out=[];let curr=k;while(prev[curr]!==-1){const cx=curr%Wd;out.push({x:cx,y:(curr-cx)/Wd});curr=prev[curr];}return out.reverse();}
+      const lk=linkOf(w,px,py,s), nb=[[px+1,py],[px,py+1],[px-1,py],[px,py-1]]; if(lk)nb.push([lk.x,lk.y]);
       for(const [nx,ny] of nb){
-        const nk=posKey(nx,ny);
-        if(walkable(w,nx,ny,s)&&!prev.has(nk)&&(!occupied.has(nk)||(nx===from.x&&ny===from.y))&&!(av&&av.size&&av.has(areaOf(w,nx,ny)))){
-          const point={x:nx,y:ny};prev.set(nk,k);v.set(nk,point);q.push(point);
+        if(!walkable(w,nx,ny,s))continue;
+        const nk=key(nx,ny);
+        if(prev[nk]===-2&&(!occupied.has(nk)||(nx===from.x&&ny===from.y))&&!(av&&av.size&&av.has(areaOf(w,nx,ny)))){
+          prev[nk]=k;q.push(nk);
         }
       }
     }
