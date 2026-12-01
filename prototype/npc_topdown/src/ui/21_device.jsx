@@ -1,11 +1,13 @@
 //@조각 21_device — 모듈 — 팔찌(전지·층 지도·공지 trNews·위치 조회 카메라·전체 지도 TrWorldMap·단말 메뉴 trSheet·휴식 trRest) (원래 component.jsx 1474~1681줄. build.mjs가 src/ui/*.jsx를 이름순으로 이어 붙이고 이 첫 줄은 뺀다)
 // ---------- 팔찌 ----------
+// 팔찌 전지 남은 시간: 시계와 헷갈리지 않게 「11시간 59분」(12-02 사용자)
+const trBatLeft = sec => { const m = Math.max(0, Math.floor(sec / 60)), h = Math.floor(m / 60); return h ? h + '시간' + (m % 60 ? ' ' + (m % 60) + '분' : '') : (m % 60) + '분'; };
 const trDur = sec => { const m = Math.max(0, Math.floor(sec / 60)), h = Math.floor(m / 60); return h ? h + '시간' + (m % 60 ? ' ' + (m % 60) + '분' : '') : (m % 60) + '분'; };
 function trBatPill(state, onClick) {
   const b = TroemereiNPC.battery(TN_WORLD, state); if (!b) return null;
   const low = b.left < 3600, pct = Math.max(0, Math.min(1, b.left / b.cap));
   return <button className={'tr-pill tr-bat' + (low ? ' low' : '')} onClick={onClick} title="팔찌 전지">
-    <span className="tr-batbar"><i style={{ width: (pct * 100).toFixed(0) + '%' }} /></span>{b.left > 0 ? Math.floor(b.left / 3600) + ':' + String(Math.floor(b.left % 3600 / 60)).padStart(2, '0') : '0:00'}<small>×{b.cells}</small></button>;
+    <span className="tr-batbar"><i style={{ width: (pct * 100).toFixed(0) + '%' }} /></span>{trBatLeft(b.left)}<small>×{b.cells}</small></button>;
 }
 // SD(데포르메) 얼굴 아이콘. 없으면 스탠딩 그림에서 잘라 낸 얼굴로 대신한다.
 function trSd(id, size) { const s = (TR_A.sd || {})[id]; return s ? <img src={trUrl(s)} alt="" width={size} height={size} style={{ display: 'block', width: size, height: size }} /> : trPortrait(id, size, size); }
@@ -135,14 +137,14 @@ function trDevice(state, busy, onDev, pick, setPick) {
     <div className="tr-mut">통화는 사건 대본이 정해진 뒤 연결한다.</div>
   </div>;
 }
-function trSheet({ onDev, onDbg, onGal, onSplit, ev, heard, free, tab, setTab, state, debug, setDebug, busy, onSkip, onUnstuck, onTrial, onTrialAt, onRel, onPers, dbgCol, setDbgCol, onLook, pick, setPick, rest, onWait, codeText, setCodeText, onRestore, onFree, text, setText, send, sent }) {
-  const tabs = [...(TN_WORLD.device ? [['dev', '팔찌']] : []), ...((TN_WORLD.map.levels || []).length > 1 ? [['map', '지도']] : []), ['note', '수첩'], ['scene', '목격'], ['item', '증거'], ['clue', '단서'], ['rest', '휴식'], ['set', '설정']];
+function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, debug, setDebug, busy, onSkip, onUnstuck, onTrial, onTrialAt, onRel, onPers, dbgCol, setDbgCol, onLook, pick, setPick, rest, onWait, codeText, setCodeText, onRestore, onFree, text, setText, send, sent }) {
+  const tabs = [...(TN_WORLD.device ? [['dev', '기능']] : []), ...((TN_WORLD.map.levels || []).length > 1 ? [['map', '지도']] : []), ['note', '수첩'], ['scene', '목격'], ['item', '증거'], ['clue', '단서'], ['rest', '휴식'], ['set', '설정']];
   const mem = (state.player.mem || []).slice().reverse();
   // 메뉴 = 손목 단말(스마트폰 같은 화면). 홈에는 앱 아이콘, 앱 안에서는 ‹ 로 홈.
-  const APP = { dev: ['🔋', '#2f8f5b'], map: ['🗺', '#2f6fb3'], note: ['📒', '#c08a2e'], scene: ['👁', '#7a4fb0'], item: ['🧾', '#b0563c'], clue: ['💬', '#2f9aa0'], rest: ['🌙', '#4a5590'], set: ['⚙', '#5b6470'] };
+  const APP = { dev: ['⌚', '#2f8f5b'], map: ['📍', '#2f6fb3'], note: ['📒', '#c08a2e'], scene: ['👁', '#7a4fb0'], item: ['🧾', '#b0563c'], clue: ['💬', '#2f9aa0'], rest: ['🌙', '#4a5590'], set: ['⚙', '#5b6470'] };
   const bt = TroemereiNPC.battery(TN_WORLD, state), cur = tabs.find(([k]) => k === tab);
   return <div className="tr-sheet tr-phone">
-    <div className="tr-ph-status"><b>{trHM(state.clock)}</b><span>{state.day}일차</span>{bt ? <i>{bt.left > 0 ? '▮ ' + Math.floor(bt.left / 3600) + ':' + String(Math.floor(bt.left % 3600 / 60)).padStart(2, '0') : '▯ 0:00'}</i> : null}</div>
+    <div className="tr-ph-status"><b>{trHM(state.clock)}</b><span>{state.day}일차</span>{bt ? <i className="tr-ph-bat"><span className="tr-batbar"><i style={{ width: (Math.max(0, Math.min(1, bt.left / bt.cap)) * 100).toFixed(0) + '%' }} /></span>잔량 {trBatLeft(bt.left)}</i> : null}</div>
     {tab === 'home' ? null : <div className="tr-ph-bar"><button onClick={() => { setTab('home'); setPick(null); }}>‹</button><b>{cur ? cur[1] : tab === 'free' ? '자유 행동' : ''}</b></div>}
     {tab === 'home' ? <div className="tr-ph-home">{tabs.map(([k, l]) => <button key={k} className="tr-ph-app" onClick={() => { setTab(k); setPick(null); }}><i style={{ background: (APP[k] || ['•', '#556'])[1] }}>{(APP[k] || ['•'])[0]}</i><span>{l}</span></button>)}</div> : null}
     <div className="tr-ph-dock"><button onClick={() => setTab('')}>단말 내려놓기</button><i onClick={() => { setTab('home'); setPick(null); }} /></div>
@@ -158,19 +160,18 @@ function trSheet({ onDev, onDbg, onGal, onSplit, ev, heard, free, tab, setTab, s
       {tab === 'set' ? <div style={{ display: 'grid', gap: 6, paddingTop: 4 }}>
         <button style={{ height: 32 }} disabled={busy} onClick={onFree}>자유 행동 · 추리 입력</button>
         <button style={{ height: 32 }} disabled={busy} onClick={onUnstuck}>끼임 탈출 (움직일 수 없을 때 가까운 빈칸으로)</button>
-        {debug ? <>{(TN_WORLD.trials || []).map(t => <div key={t.code} style={{ display: 'grid', gap: 4 }}><button style={{ height: 32 }} disabled={busy || !!state.trial} onClick={() => onTrial(t.code)}>재판 시제품 시작 · {t.title} (시험)</button>
-          <div className="tr-mut">단계 바로가기(시험용)</div>
+        {debug ? <>{(TN_WORLD.trials || []).map(t => <div key={t.code} style={{ display: 'grid', gap: 4 }}><div className="tr-mut">단계 바로가기 · {t.title}</div>
           <div className="tr-grid h">{t.phases.map((ph, i) => <button key={i} disabled={busy || !!state.trial} title={ph.title || ph.type} onClick={() => onTrialAt(t.code, i)}>{i + 1}</button>)}</div>
           <div className="tr-mut">{t.phases.map((ph, i) => (i + 1) + '.' + ({ talk: '대사', rebut: 'AI 반론', develop: '기억 현상', route: '동선 재현', strings: '실 엮기', dream: '꿈 조각', crystal: '진상 결정', vote: '투표', choice: '고르기', logs: '기록 대조', table: '표 채우기', nonstop: '엇갈린 증언', trans: '전환', investigate: '조사' }[ph.type] || ph.type)).join(' · ')}</div></div>)}</> : null}
         <button onClick={onLook}>외형 다시 고르기(체크인 카드)</button>
-        {debug ? <><div className="tr-mut">관계 조절(시험용 · ±10점, 20점마다 한 단계)</div>
-        {TN_WORLD.npcs.map(n => <div key={n.id} className="tr-relbox"><b>{trNpc(n.id).name}</b>{trRelBars(state, n.id, onRel)}</div>)}
-        {TR_PERS.length ? <><div className="tr-mut">성향 조절(시험용 · ±10점, 10·30점에서 단계)</div>{trPersBars(state, onPers)}</> : null}
-        <label className="tr-mut"><input type="checkbox" checked={!!dbgCol} onChange={e => setDbgCol(e.target.checked)} /> 대사 분기 색 표시(시험용): <span className="dbg-lo">관계 낮음</span> · <span className="dbg-hi">관계 높음</span> · <span className="dbg-y">성향 왼쪽 극</span> · <span className="dbg-g">오른쪽 극</span></label></> : null}
+        {debug ? <><div className="tr-mut">관계 조절</div>
+        {TN_WORLD.npcs.map(n => <div key={n.id} className="tr-relbox one"><b>{trShort(n.id)}</b>{trRelBars(state, n.id, onRel)}</div>)}
+        {TR_PERS.length ? <><div className="tr-mut">성향 조절</div><div className="tr-perslist">{trPersBars(state, onPers)}</div></> : null}
+        <label className="tr-mut"><input type="checkbox" checked={!!dbgCol} onChange={e => setDbgCol(e.target.checked)} /> 대사 분기 색표시</label></> : null}
         <div className="tr-mut">최근 기록</div>
         <div style={{ maxHeight: 130, overflowY: 'auto' }}>{state.logs.filter(e => debug || e.visible).slice(-20).reverse().map((e, i) => <div className="tr-row" key={i} style={{ fontSize: 12 }}><time>{trHM(e.time)}</time>{e.text}</div>)}</div>
         <label className="tr-mut"><input type="checkbox" checked={debug} onChange={e => setDebug(e.target.checked)} /> 디버그 (숨은 인물·기록 표시)</label>
-        {debug ? trDebugBox(state, onDbg, onGal, onSplit) : null}
+        {debug ? trDebugBox(state, onDbg, onGal) : null}
         <div className="tr-mut">상태 코드</div><div className="tr-mono">{TroemereiCodec.pack(TN_WORLD, state)}</div>
         <textarea className="tr-ta" rows={2} value={codeText} onChange={e => setCodeText(e.target.value)} placeholder="복원할 상태 코드" />
         <button style={{ height: 30 }} disabled={busy} onClick={onRestore}>이 코드로 복원</button>

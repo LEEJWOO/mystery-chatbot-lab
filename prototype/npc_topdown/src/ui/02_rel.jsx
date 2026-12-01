@@ -4,7 +4,9 @@ const TR_REL = (TN_WORLD.rel || {}).scales || [];
 // 플레이어 성향(인격) 4축. 왼쪽 극 = +, 오른쪽 극 = −. 단계 −2~+2(크게 오른쪽 ~ 크게 왼쪽).
 const TR_PERS = (TN_WORLD.pers || {}).axes || [];
 let TR_DBGCOL = false; // 시험용: 관계·성향 때문에 바뀐 대사를 색으로 표시(설정 → 디버그)
-const trPersWord = (a, lv) => lv === 0 ? '치우치지 않음' : (Math.abs(lv) > 1 ? '크게 ' : '') + (lv > 0 ? a.l : a.r) + ' 쪽';
+const trPersWord = (a, lv) => lv === 0 ? '치우치지 않음' : (Math.abs(lv) > 1 ? '크게 ' : '') + (lv > 0 ? a.l : a.r) + ' 쪽';   // AI 「나」 줄용(바꾸지 않음)
+// 화면 표시용 두 글자(12-02): 중립 / 약간 = 극 이름 / 많이 = ll·rr(격정·냉철 등)
+const trPersShort = (a, lv) => lv === 0 ? '중립' : lv >= 2 ? (a.ll || a.l) : lv > 0 ? a.l : lv <= -2 ? (a.rr || a.r) : a.r;
 // 성향 조건 한 개: '감정'(감정 쪽 1단계 이상) · '감정!'(2단계) · 'e+' 'e++' 'e-' 'e--' 'e0'(치우치지 않음)
 function trLeanOk(st, tok) {
   const m = /^([a-z])(\+\+|\+|--|-|0)$/.exec(tok);
@@ -36,7 +38,7 @@ function trPersBars(st, onPers) {
   const M = (TN_WORLD.pers || {}).max || 50;
   return TR_PERS.map(a => { const v = ((st.player.pers || {})[a.id]) | 0, lv = TroemereiNPC.persLevel(TN_WORLD, st, a.id);
     return <div key={a.id} className="tr-persrow"><span className="l">{a.l}</span><span className="bar"><i style={{ left: (50 - v / M * 50) + '%' }} /></span><span className="r">{a.r}</span>
-      <em>{trPersWord(a, lv)}{onPers ? <span className="tr-relrow" style={{ display: 'inline-flex', marginLeft: 4 }}><button onClick={() => onPers(a.id, 10)}>◀</button><button onClick={() => onPers(a.id, -10)}>▶</button></span> : null}</em></div>; });
+      <em>{trPersShort(a, lv)}</em>{onPers ? <span className="tr-persbtn"><button onClick={() => onPers(a.id, 10)}>◀</button><button onClick={() => onPers(a.id, -10)}>▶</button></span> : null}</div>; });
 }
 function trRelBars(st, id, onRel) {
   if (!onRel && trRelHidden(st)) return null;

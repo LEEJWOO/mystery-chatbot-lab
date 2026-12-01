@@ -3,7 +3,7 @@
 const TR_W = 360, TR_H = 540, TR_CELL = 36;
 const TR_IMP = { idle: '한가해 보인다', moving: '어딘가 바빠 보인다', busy: '무언가에 집중하고 있다', paused: '이야기를 들어 주고 있다', accompany: '곁에서 함께 걷고 있다' };
 const TR_BG = ['#25344a', '#2d3a30', '#283a4a', '#2c3550'];
-// 화면 이름: 가명(alias)이 있으면 그 깃발이 서기 전까지 가명으로 보인다. TR_FLAGS는 그릴 때마다 상태의 깃발로 갱신.
+// 화면 이름: 가명(alias)이 있으면 그 플래그가 켜지기 전까지 가명으로 보인다. TR_FLAGS는 그릴 때마다 상태의 플래그로 갱신.
 let TR_FLAGS = {};
 const trNpcRaw = id => TN_WORLD.npcs.find(n => n.id === id);
 const trNpc = id => { const n = trNpcRaw(id); if (!n) { const c = (TR_A.chars || {})[id]; return { name: (c && c.label) || id, color: '#999', symbol: '?' }; } return n.alias && !TR_FLAGS[n.alias.until] ? { ...n, name: n.alias.name, real: n.name } : n; };
