@@ -1,7 +1,8 @@
 # 1장 배경·증거 이미지 프롬프트 (2026-11-28, NovelAI 기준)
 
 완성본 = **[작가·퀄리티 블록] + [공통 블록] + [장소/물건 태그]** 를 그대로 이어 붙인다. 제외 프롬프트(UC)는 배경용·증거용 하나씩.
-- 배경: 세로 **832×1216**, 낮. 인물 없음. 특정 소품을 강조하지 않는다(사건 물건은 증거 이미지로). 장소 이름 옆 ☾ 표시는 창 없는 곳 — 공통 블록에서 `day, natural light,` 를 빼고 붙인다.
+- 배경: 세로 **832×1216**, 낮. 인물 없음. 특정 소품을 강조하지 않는다(사건 물건은 증거 이미지로).
+- **(12-02 다시 씀) 태그는 구운 1장 지도에서 그 방에 실제로 있는 것만** — 지도에 없는 것(수영장 파라솔·다이빙대, 연회장 샹들리에 등)은 넣지 않고 필요하면 `-3::…::`로 뺀다. 공통 블록의 `resort hotel, luxury, abandoned`는 지웠다(정원·수영장에 호텔 건물이 화면을 차지함). 실내는 `eye level`·`-3::ceiling::`로 천장이 화면을 차지하지 않게. 정원·수영장은 사용자가 NovelAI로 시험한 태그 그대로(수영장 시험본은 작가 블록 yoneyama mai 0.4, `broad shadow shapes` 없음). 창이 없는 방(지도에 창문 그림이 없는 방)은 ☾ — 로비·라운지 바·연회장·복도·휴게 코너도 ☾로 바꿈. 장소 이름 옆 ☾ 표시는 창 없는 곳 — 공통 블록에서 `day, natural light,` 를 빼고 붙인다.
 - 증거: 정사각 **1024×1024**, 물건 하나 가운데. 글자 없이(화면이 얹음). 「장면형」 2장은 단색 배경 대신 근접 장면.
 - 객실 12개·복도는 1장씩 공용. 숨긴 전지 3곳은 「전지」 1장 공용. 지하 계단참(12-01 새 방)은 「지하 복도」 배경을 같이 쓴다.
 - **완성본(이어 붙인 전문)과 증거별 한글 설명은 [IMAGE_PROMPTS_CH1_FULL.md](IMAGE_PROMPTS_CH1_FULL.md)** — 이 문서의 블록을 고친 뒤 스크립트로 다시 만든다(12-01).
@@ -13,7 +14,7 @@
 
 ## 배경 공통 블록
 ```
-hand-painted anime background, broad shadow shapes, no humans, scenery, resort hotel, luxury, abandoned, empty, quiet, slightly dusty, day, natural light,
+hand-painted anime background, broad shadow shapes, no humans, scenery, empty, quiet, slightly dusty, day, natural light,
 ```
 ## 배경 제외 프롬프트(UC)
 ```
@@ -33,126 +34,126 @@ no humans, still life, object focus, single object, centered, simple background,
 ### 외부
 01. **앞마당**
 ```
-outdoors, hotel exterior, building facade, front entrance, glass door, courtyard, stone pavement, palm tree, bush, blue sky, cloud, island,
+outdoors, building facade, wooden double door, front entrance, cobblestone plaza, potted flowers, street lamp, palm tree, sandy path, blue sky, cloud, wide shot, -3::glass door::,
 ```
 02. **정원**
 ```
-outdoors, garden, fountain, stone path, hedge, flower bed, bench, palm tree, grass, blue sky, cloud, overgrown,
+outdoors, garden, fountain, stone path, palm tree, grass, blue sky, cloud, ocean, wide shot,
 ```
 03. **수영장**
 ```
-outdoors, swimming pool, poolside, pool deck, diving board, high diving platform, ladder, deck chair, parasol, palm tree, ocean, horizon, blue sky, water,
+1.9::fewer cloud::, outdoors, grey floor, square swimming pool, 9.9::wide pool::, poolside, horizon, blue sky, water, -9.9::tree::,
 ```
 04. **탈의실**
 ```
-indoors, locker room, lockers, bench, mirror, tile floor, tile wall, towel, shower curtain, ceiling light,
+indoors, small changing room, green metal lockers, checkered tile floor, white wall, wooden bench, folded towel, -3::shower::,
 ```
 05. **해변**
 ```
-outdoors, beach, sand, ocean, waves, horizon, blue sky, cloud, rock, palm tree, seashell, shore,
+outdoors, beach, white sand, beach umbrella, striped deck chair, palm tree, wooden pier, ocean, shore, horizon, blue sky, cloud, wide shot, -3::building::, -3::rock::,
 ```
 06. **해안 산책로**
 ```
-outdoors, seaside promenade, coastal path, stone path, wooden bench, railing, rocky shore, ocean, palm tree, blue sky, cloud,
+outdoors, seaside promenade, paved path, street lamp, wooden bench, low stone wall, grass, ocean, blue sky, cloud, wide shot, -3::building::, -3::railing::,
 ```
 07. **바위 해안**
 ```
-outdoors, rocky shore, rocks, boulders, pebbles, tide pool, seaweed, waves, ocean, cliff, blue sky, cloud,
+outdoors, rocky shore, flat grey rock, stepping stones, scattered boulders, low rock ledge, tide pool, ocean, waves, blue sky, cloud, wide shot, -3::sand::, -3::palm tree::, -3::building::,
 ```
 08. **이끼 비탈**
 ```
-outdoors, slope, moss, mossy rocks, rough stone steps, fern, overgrown, trees, cliff path, shade,
+outdoors, 1.5::mossy slope::, moss-covered stones, steep rocky path, brown rock wall, grass, ocean, blue sky, from below, -3::stairs::, -3::building::,
 ```
 09. **전망 바위**
 ```
-outdoors, cliff top, rock plateau, grass, ruins of observation deck, broken railing, ocean view, horizon, high place, blue sky, cloud, wind,
+outdoors, cliff top, grassy rock plateau, rock edge, tall grass, bush, small wooden fence, ocean view, horizon, blue sky, cloud, high place, wide shot, -9.9::tree::, -3::building::,
 ```
 10. **선착장**
 ```
-outdoors, pier, wooden pier, dock, mooring post, rope, ocean, horizon, blue sky, cloud, empty, seagull,
+outdoors, 1.5::wooden pier::, wooden planks, mooring post, deep blue sea, ocean, horizon, blue sky, cloud, wide shot, -9.9::boat::, -3::building::,
 ```
 11. **갯바위**
 ```
-outdoors, tidal flat, wet rocks, flat rocks, low tide, tide pool, seaweed, barnacle, cliff face, ocean, waves,
+outdoors, tidal rocks, wet rocks, seaweed, algae, low tide, shallow water, rock cliff, ocean, waves, blue sky, -3::sand::, -3::building::,
 ```
 ### 1층
-12. **로비**
+12. **로비** ☾
 ```
-indoors, hotel lobby, reception desk, glass door, entrance hall, marble floor, chandelier, potted plant, sofa, symmetrical, wide shot,
+indoors, hotel lobby, beige wall, framed picture, patterned tile floor, carpet, sofa, potted plant, glass display case, warm indoor lighting, eye level, wide shot, -3::ceiling::, -3::chandelier::,
 ```
-13. **라운지 바**
+13. **라운지 바** ☾
 ```
-indoors, hotel bar, lounge, grand piano, bar counter, liquor bottles, shelves, bar stool, armchair, carpet, large window, ocean view, wooden interior, warm lighting,
+indoors, lounge bar, dark wooden floor, grand piano, bar counter, sofa, carpet, framed picture, potted plant, dim warm light, eye level, wide shot, -3::ceiling::,
 ```
-14. **연회장**
+14. **연회장** ☾
 ```
-indoors, banquet hall, long table, tablecloth, chairs, chandelier, high ceiling, tall windows, curtains, carpet, symmetrical, wide shot,
+indoors, banquet hall, 1.5::long dining table::, round wooden stools, patterned carpet, framed painting, potted plant, beige wall, warm indoor lighting, eye level, wide shot, -3::chandelier::, -3::ceiling::,
 ```
 15. **주방**
 ```
-indoors, kitchen, commercial kitchen, stainless steel counter, stove, range hood, pots, pans, hanging utensils, shelves, refrigerator, tile floor, tile wall,
+indoors, commercial kitchen, stainless steel counter, stove, kitchen island, shelf, grey tile floor, window, eye level, wide shot,
 ```
-16. **1층 복도**
+16. **1층 복도** ☾
 ```
-indoors, hallway, hotel corridor, wide corridor, carpet, wall lamp, wooden doors, window, potted plant, one-point perspective,
+indoors, long corridor, beige wall, framed picture, carpet runner, wooden door, warm indoor lighting, one-point perspective, -3::window::,
 ```
 17. **계단홀**
 ```
-indoors, stairwell, staircase, stairs, stairs going up, stairs going down, landing, handrail, marble floor, wall lamp, window,
+indoors, stair hall, wooden staircase, staircase going up, staircase going down, arched window, cream floor, potted plant, beige wall, wide shot,
 ```
 18. **화장실** ☾
 ```
-indoors, restroom, sinks, mirror, toilet stall, tile floor, tile wall, ceiling light,
+indoors, restroom, white toilets, diamond tile floor, beige wall, sink, fluorescent light, -3::window::,
 ```
 19. **지배인실** ☾
 ```
-indoors, office, desk, leather chair, bookshelf, filing cabinet, desk lamp, curtains, carpet, wooden interior,
+indoors, office, wooden desk, bookshelf, brown patterned carpet, beige wall, desk lamp, dim light, -3::window::,
 ```
 ### 2층·옥상
-20. **2층 복도**
+20. **2층 복도** ☾
 ```
-indoors, hotel corridor, long hallway, row of doors, doors on both sides, carpet, wall lamp, ceiling light, one-point perspective, window at end of hallway,
+indoors, long hallway, row of doors, beige wall, carpet runner, framed picture, warm indoor lighting, one-point perspective, -3::window::,
 ```
 21. **객실**
 ```
-indoors, hotel room, bedroom, bed, white bed sheet, pillow, nightstand, lamp, desk, chair, curtains, window, ocean view, carpet, wardrobe,
+indoors, bedroom, white bed frame, light blue bedding, nightstand, floor lamp, wooden wardrobe, armchair, round rug, small round table, light wooden floor, window,
 ```
 22. **리넨실** ☾
 ```
-indoors, storage room, linen room, shelves, folded towels, stacked sheets, laundry cart, cardboard box, narrow room, ceiling light, cramped,
+indoors, linen room, storage room, wooden cabinets, shelves, folded towels, folded sheets, green rug, cream floor, dim light, -3::window::,
 ```
-23. **휴게 코너**
+23. **휴게 코너** ☾
 ```
-indoors, lounge, sitting area, sofa, coffee table, vending machine, magazine rack, potted plant, large window, ocean view, carpet,
+indoors, small lounge, sofa, green rug, brown carpet, potted plant, beige wall, warm indoor lighting, -3::window::, -3::ceiling::,
 ```
 24. **옥상**
 ```
-outdoors, rooftop, water tank, antenna, railing, concrete floor, ventilation duct, ocean view, horizon, blue sky, cloud,
+outdoors, rooftop, grey concrete floor, water tank, antenna, street lamp, bench, potted plant, stairwell entrance, railing, ocean, blue sky, cloud, wide shot,
 ```
 ### 지하
 25. **식료품 창고** ☾
 ```
-indoors, pantry, storage room, shelves, canned food, sack, wooden crate, jar, narrow room, dim lighting,
+indoors, storeroom, pantry, grey brick wall, stone floor, wooden barrel, wooden crate, dim light, -3::window::,
 ```
 26. **기관실** ☾
 ```
-indoors, basement, machine room, generator, pipes, control panel, valve, metal floor, industrial, dim lighting,
+indoors, machine room, generator, control panel, pipes, dark concrete floor, metal wall, ceiling lights, dim, -3::window::,
 ```
 27. **와인 저장고** ☾
 ```
-indoors, underground, wine cellar, wine rack, wine bottle, barrel, brick wall, arched ceiling, dim lighting,
+indoors, wine cellar, wine rack, wine bottle, wooden barrel, grey brick wall, stone floor, dim warm light, -3::window::,
 ```
 28. **지하 복도** ☾
 ```
-indoors, underground, basement corridor, concrete wall, pipes on ceiling, fluorescent light, metal door, dim lighting, one-point perspective,
+indoors, basement corridor, long hallway, grey brick wall, dark concrete floor, dim ceiling light, one-point perspective, -3::window::,
 ```
 29. **재판장 앞** ☾
 ```
-indoors, underground, antechamber, large double doors, ornate door, stone floor, wall sconce, bench, dark, dramatic lighting, symmetrical,
+indoors, antechamber, dark stone wall, row of wall lamps, dark floor, long carpet runner, ornate double door, dim, -3::window::,
 ```
 30. **재판장** ☾
 ```
-indoors, underground, courtroom, podiums arranged in a circle, lectern, dark, spotlight, dramatic lighting, stone wall, high ceiling, red carpet, symmetrical, wide shot,
+indoors, courtroom, two rows of wooden lecterns, podium, dark stone wall, row of wall lamps, dark floor, dramatic lighting, dim, -3::window::,
 ```
 
 ## 증거 14장 — 물건 태그
