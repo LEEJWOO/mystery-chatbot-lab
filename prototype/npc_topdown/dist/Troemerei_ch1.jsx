@@ -813,7 +813,7 @@ const trCodec = (() => {
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const MODES = ['idle', 'moving', 'busy', 'paused', 'accompany'];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-  const VERSION = 13;   // 13: 플레이어 성향(pers)
+  const VERSION = 14;   // 13: 플레이어 성향(pers) · 14: 경로의 건너뛰는 칸(계단·정문) 저장
   // 플레이어 외형 항목(체크인): 성별·앞머리·뒷머리·머리색·눈 모양·눈동자색·피부·옷·옷 색·장신구
   const LOOK_KEYS = ['g', 'hf', 'hb', 'hc', 'eye', 'ec', 'sk', 'of', 'oc', 'ac'];
   const KINDS = ['', 'T', 'I', 'A', 'P', 'R'];
@@ -883,21 +883,30 @@ const trCodec = (() => {
   const putTime = (o, t, clock) => o.uint(!t ? 0 : (t - clock < 0 ? -2 * (t - clock) - 1 : 2 * (t - clock)) + 1);
   const getTime = (r, clock) => { const v = r.uint(); if (!v) return 0; const z = v - 1; return clock + (z % 2 ? -(z + 1) / 2 : z / 2); };
   function putRoute(o, from, route) {
-    // 계단·사다리처럼 한 걸음에 건너뛰는 칸이 있으면 그 앞까지만 저장한다(불러온 뒤 그 자리에서 길을 다시 찾는다).
-    let cut = 0, q = from; for (const p of route) { if (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) !== 1) break; cut++; q = p; }
-    route = route.slice(0, cut);
-    o.uint(route.length); let prev = from, acc = 0, k = 0;
-    for (const p of route) {
-      const d = DIRS.findIndex(([dx, dy]) => prev.x + dx === p.x && prev.y + dy === p.y);
-      if (d < 0) throw Error('연속되지 않은 경로는 저장할 수 없습니다');
-      acc |= d << (k * 2); k++; prev = p;
-      if (k === 4) { o.byte(acc); acc = 0; k = 0; }
+    // 경로 = 이어진 걸음 조각들. 계단·정문·사다리처럼 한 걸음에 건너뛰는 칸은 조각 사이에 도착 좌표를 그대로 적는다
+    // (v14, 12-02: 예전엔 건너뛰는 칸 앞까지만 저장해서 불러온 뒤 길을 다시 찾아 원래 진행과 달라졌다 — 동업자 회귀 검토 재현 1·2).
+    const segs = []; let cur = [], q = from;
+    for (const p of route) { if (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) === 1) cur.push(p); else { segs.push([cur, p]); cur = []; } q = p; }
+    segs.push([cur, null]);
+    o.uint(segs.length - 1); let prev = from;
+    for (const [steps, jump] of segs) {
+      o.uint(steps.length); let acc = 0, k = 0;
+      for (const p of steps) {
+        const d = DIRS.findIndex(([dx, dy]) => prev.x + dx === p.x && prev.y + dy === p.y);
+        acc |= d << (k * 2); k++; prev = p;
+        if (k === 4) { o.byte(acc); acc = 0; k = 0; }
+      }
+      if (k) o.byte(acc);
+      if (jump) { o.uint(jump.x); o.uint(jump.y); prev = jump; }
     }
-    if (k) o.byte(acc);
   }
   function getRoute(r, from) {
-    const len = r.uint(), out = []; let prev = from, acc = 0;
-    for (let i = 0; i < len; i++) { if (i % 4 === 0) acc = r.byte(); const [dx, dy] = DIRS[(acc >> ((i % 4) * 2)) & 3]; prev = { x: prev.x + dx, y: prev.y + dy }; out.push(prev); }
+    const jumps = r.uint(), out = []; let prev = from;
+    for (let s = 0; s <= jumps; s++) {
+      const len = r.uint(); let acc = 0;
+      for (let i = 0; i < len; i++) { if (i % 4 === 0) acc = r.byte(); const [dx, dy] = DIRS[(acc >> ((i % 4) * 2)) & 3]; prev = { x: prev.x + dx, y: prev.y + dy }; out.push(prev); }
+      if (s < jumps) { prev = { x: r.uint(), y: r.uint() }; out.push(prev); }
+    }
     return out;
   }
   const putList = (o, ids, m) => { const set = [...new Set(ids)].filter(id => m.index.has(id)); o.uint(set.length); for (const id of set) o.uint(m.index.get(id)); };

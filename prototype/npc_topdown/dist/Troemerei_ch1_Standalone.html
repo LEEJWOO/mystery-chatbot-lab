@@ -2523,7 +2523,7 @@ const trCodec = /* @__PURE__ */ (() => {
   const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const MODES = ["idle", "moving", "busy", "paused", "accompany"];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-  const VERSION = 13;
+  const VERSION = 14;
   const LOOK_KEYS = ["g", "hf", "hb", "hc", "eye", "ec", "sk", "of", "oc", "ac"];
   const KINDS = ["", "T", "I", "A", "P", "R"];
   function hash32(text) {
@@ -2701,37 +2701,57 @@ const trCodec = /* @__PURE__ */ (() => {
     return clock + (z % 2 ? -(z + 1) / 2 : z / 2);
   };
   function putRoute(o, from, route) {
-    let cut = 0, q = from;
+    const segs = [];
+    let cur = [], q = from;
     for (const p of route) {
-      if (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) !== 1) break;
-      cut++;
+      if (Math.abs(p.x - q.x) + Math.abs(p.y - q.y) === 1) cur.push(p);
+      else {
+        segs.push([cur, p]);
+        cur = [];
+      }
       q = p;
     }
-    route = route.slice(0, cut);
-    o.uint(route.length);
-    let prev = from, acc = 0, k = 0;
-    for (const p of route) {
-      const d = DIRS.findIndex(([dx, dy]) => prev.x + dx === p.x && prev.y + dy === p.y);
-      if (d < 0) throw Error("\uC5F0\uC18D\uB418\uC9C0 \uC54A\uC740 \uACBD\uB85C\uB294 \uC800\uC7A5\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4");
-      acc |= d << k * 2;
-      k++;
-      prev = p;
-      if (k === 4) {
-        o.byte(acc);
-        acc = 0;
-        k = 0;
+    segs.push([cur, null]);
+    o.uint(segs.length - 1);
+    let prev = from;
+    for (const [steps, jump] of segs) {
+      o.uint(steps.length);
+      let acc = 0, k = 0;
+      for (const p of steps) {
+        const d = DIRS.findIndex(([dx, dy]) => prev.x + dx === p.x && prev.y + dy === p.y);
+        acc |= d << k * 2;
+        k++;
+        prev = p;
+        if (k === 4) {
+          o.byte(acc);
+          acc = 0;
+          k = 0;
+        }
+      }
+      if (k) o.byte(acc);
+      if (jump) {
+        o.uint(jump.x);
+        o.uint(jump.y);
+        prev = jump;
       }
     }
-    if (k) o.byte(acc);
   }
   function getRoute(r, from) {
-    const len = r.uint(), out = [];
-    let prev = from, acc = 0;
-    for (let i = 0; i < len; i++) {
-      if (i % 4 === 0) acc = r.byte();
-      const [dx, dy] = DIRS[acc >> i % 4 * 2 & 3];
-      prev = { x: prev.x + dx, y: prev.y + dy };
-      out.push(prev);
+    const jumps = r.uint(), out = [];
+    let prev = from;
+    for (let s = 0; s <= jumps; s++) {
+      const len = r.uint();
+      let acc = 0;
+      for (let i = 0; i < len; i++) {
+        if (i % 4 === 0) acc = r.byte();
+        const [dx, dy] = DIRS[acc >> i % 4 * 2 & 3];
+        prev = { x: prev.x + dx, y: prev.y + dy };
+        out.push(prev);
+      }
+      if (s < jumps) {
+        prev = { x: r.uint(), y: r.uint() };
+        out.push(prev);
+      }
     }
     return out;
   }
