@@ -32,16 +32,16 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
   await click('체크인'); await W(3300);
   ok('체크인 → 탐색 화면', !!(await p.$('.tr-map')));
   // 단말 앱
-  for (const app of ['팔찌', '지도', '수첩', '목격', '증거', '단서', '휴식', '설정']) {
+  for (const app of ['기능', '지도', '수첩', '목격', '증거', '단서', '휴식', '설정']) {
     await click('≡'); await W(200); const o = await click(app); await W(250);
     ok('단말 앱 「' + app + '」', o && !!(await p.$('.tr-phone .tr-body')));
     await click('단말 내려놓기'); await W(150);
   }
   // 디버그 숨김
   await openSet();
-  ok('디버그 끔: 시험용 버튼 숨김', !(await has('재판 시제품')) && !(await has('관계 조절')));
+  ok('디버그 끔: 시험용 버튼 숨김', !(await has('단계 바로가기')) && !(await has('관계 조절')));
   await p.evaluate(() => { const l = [...document.querySelectorAll('label')].find(l => l.textContent.includes('디버그 (숨은')); l.querySelector('input').click(); }); await W(250);
-  ok('디버그 켬: 시험용 버튼 보임', await has('재판 시제품'));
+  ok('디버그 켬: 시험용 버튼 보임', await has('단계 바로가기'));
   await click('단말 내려놓기'); await W(150);
   // ---- 2차(2026-11-29): 면담표·기록 대조·동선·꿈 조각·진상·투표를 세계 데이터의 정답대로 실제로 풀어 다음 단계로 가는지 ----
   // 버튼은 화면에 보이는 글자로 찾는다(이름표는 페이지의 trNpc·trItem으로 만든다 — 화면과 같은 이름).

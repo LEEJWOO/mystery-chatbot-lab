@@ -66,13 +66,19 @@
     const say = L => { const c = L.who === 'me' ? { name: me, color: '#3a6a8a' } : L.who === 'host' ? { name: TR_HOST.name, color: '#e9c98c' } : trNpc(L.who); return <div className="tr-chs-say">{L.who && L.who !== 'me' && L.who !== 'host' ? <div className="tr-tpor sm">{trPortrait(L.who, 44, 54)}</div> : null}<div><b style={{ color: c.color }}>{c.name}</b><div className="tr-ttext">{trTyped(trSegs(String(L.text)), 999)}</div></div></div>; };
     if (ph.free) {
       const R = g.reply !== undefined ? trLineOf(state, ph.options[g.sel].reply || { who: 'me', text: '' }) : null;
-      const choose = (o, i) => { if (g.reply !== undefined) return; setState(v => { const x = TroemereiNPC.clone(v); TroemereiNPC.persAdd(TN_WORLD, x, o.pers); TroemereiNPC.relAdd(TN_WORLD, x, o.relWho, o.rel); return x; }); setTv(v => ({ ...v, g: { ...v.g, sel: i, reply: 1 } }));
+      // 12-02: 고른 보기를 다시 누르면 선택 해제(성향·관계 되돌림), 다른 보기를 누르면 바꿔 고름. 최종 제출은 「계속」.
+      const cp = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
+      const choose = (o, i) => {
+        const base = g.reply !== undefined ? g.base : { pers: cp(state.player.pers), rel: cp(state.player.rel) };
+        const restore = x => { if (base.pers === undefined) delete x.player.pers; else x.player.pers = cp(base.pers); if (base.rel === undefined) delete x.player.rel; else x.player.rel = cp(base.rel); };
+        if (g.reply !== undefined && g.sel === i) { setState(v => { const x = TroemereiNPC.clone(v); restore(x); return x; }); setTv(v => ({ ...v, g: { ...v.g, sel: undefined, reply: undefined, base: undefined } })); setToast('선택 해제'); return; }
+        setState(v => { const x = TroemereiNPC.clone(v); restore(x); TroemereiNPC.persAdd(TN_WORLD, x, o.pers); TroemereiNPC.relAdd(TN_WORLD, x, o.relWho, o.rel); return x; }); setTv(v => ({ ...v, g: { ...v.g, sel: i, reply: 1, base } }));
         const pw = Object.entries(o.pers || {}).map(([k, d2]) => { const a = TR_PERS.find(x => x.id === k || x.l === k || x.r === k); if (!a) return ''; const left = (k === a.r ? -1 : 1) * d2 > 0; return (left ? a.l : a.r) + ' 쪽으로'; }).filter(Boolean); if (pw.length && !trRelHidden(state)) setToast('성향 · ' + pw.join(' · ')); };
       return <div className="tr-debate tr-chs">
         <div className="tr-dv-head"><b>{ph.title || '선택'}</b><span>{ph.guide || '어느 쪽을 골라도 이야기는 이어진다'}</span></div>
         {(ph.show || []).length ? <div className="tr-chs-show">{ph.show.map((L, i) => <div key={i}>{say(trLineOf(state, L))}</div>)}</div> : null}
         <div className="tr-chs-q">{ph.question}</div>
-        <div className="tr-chs-opts">{ph.options.map((o, i) => <button key={i} disabled={g.reply !== undefined && g.sel !== i} className={'tr-tbtn' + (g.sel === i ? ' gold' : '')} onClick={() => choose(o, i)}>{o.t}</button>)}</div>
+        <div className="tr-chs-opts">{ph.options.map((o, i) => <button key={i} className={'tr-tbtn' + (g.sel === i ? ' gold' : '')} onClick={() => choose(o, i)}>{o.t}</button>)}</div>
         {R && R.text ? <div className="tr-chs-miss" key="r">{say(R)}</div> : null}
         {g.reply !== undefined ? <button className="tr-tbtn gold" onClick={trialNext}>계속</button> : null}
       </div>;

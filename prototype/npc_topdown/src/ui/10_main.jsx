@@ -72,7 +72,6 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   const [sent, setSent] = useState('');
   const [scale, setScale] = useState(1);
   const [gal, setGal] = useState(null); // 디버그: 표정·자세 갤러리
-  const [splitDemo, setSplitDemo] = useState(''); // 디버그: 옛 반론 연출(화면 가르기) 보기 — 다시 쓸지 판단용(2026-11-29)
   const [badImg, setBadImg] = useState({}); // 불러오지 못한 그림은 임시 그림으로 대체
   const rbRef = useRef(null);
   const nsBox = useRef(null), nsGun = useRef(null), nsRef = useRef(null);

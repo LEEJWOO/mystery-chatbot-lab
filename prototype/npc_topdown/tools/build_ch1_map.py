@@ -30,8 +30,9 @@ if __name__ == '__main__':
               'trials': [], 'cases': [], 'debugTalk': [], 'onComplete': [], 'debugFlags': ['secret_linen', 'secret_wine', 'court_open', 'court_warn1', 'court_warn2', 'court_over', 'ladder_gone'],
               'device': {'cellSeconds': 43200, 'cells': 8, 'graceSeconds': 60, 'cost': {'photo': 300, 'callMin': 600, 'locate': 10800}}})
     # 플레이어 성향 4축(왼쪽 극 = +, 시험 표시 연노랑 / 오른쪽 극 = −, 연두).
-    w['pers'] = {'axes': [{'id': 'e', 'l': '감정', 'r': '이성'}, {'id': 'b', 'l': '대담', 'r': '신중'},
-                          {'id': 'h', 'l': '진실', 'r': '실리'}, {'id': 'o', 'l': '자유', 'r': '질서'}],
+    # ll·rr = 크게 기울었을 때 화면 표시 낱말(12-02 사용자 ㄷ안: 약간 = 극 이름, 많이 = 다른 말, 가운데 = 중립. 화면에만 — AI 「나」 줄은 예전 문구)
+    w['pers'] = {'axes': [{'id': 'e', 'l': '감정', 'r': '이성', 'll': '격정', 'rr': '냉철'}, {'id': 'b', 'l': '대담', 'r': '신중', 'll': '무모', 'rr': '소심'},
+                          {'id': 'h', 'l': '진실', 'r': '실리', 'll': '결벽', 'rr': '타산'}, {'id': 'o', 'l': '자유', 'r': '질서', 'll': '방종', 'rr': '경직'}],
                  'max': 50, 'tiers': [10, 30], 'aiMax': 5}
     w['flagNames'] = sorted(set((base.get('flagNames') or []) + ['secret_linen', 'secret_wine', 'court_open', 'court_warn1', 'court_warn2', 'court_over', 'ladder_gone']))
     def center(name):

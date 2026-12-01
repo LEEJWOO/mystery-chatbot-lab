@@ -693,3 +693,10 @@
 .nsfx-shake{animation:trshake .4s 2}.nsfx-zoom{animation:trzoom .5s ease-out}.nsfx-sink{animation:trsink 1.6s ease-in-out}.nsfx-tremble{animation:trtremble .12s linear infinite}
 .fx-tremble .tr-actor{animation:trtremble .12s linear infinite}.tr-tfx.tremble{animation:trtremble .12s linear infinite}
 @keyframes trtremble{0%,100%{transform:translate(0,0)}25%{transform:translate(-1.5px,.5px)}50%{transform:translate(1.5px,-.5px)}75%{transform:translate(-1px,-.5px)}}
+/* 단말 상태줄 전지(12-02): 가로 막대 + 「잔량 11시간 59분」 */
+.tr-ph-bat{display:inline-flex;align-items:center;gap:4px;font-style:normal}.tr-ph-bat .tr-batbar{width:18px;height:9px}
+/* 디버그 설정 압축(12-02): 관계 조절 한 줄(이름 · 신뢰 칸 단계 −＋ · 애정 칸 단계 −＋), 성향 얇은 4줄 */
+.tr-relbox.one{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:5px;padding:2px 4px}.tr-relbox.one>b{min-width:36px;font-size:11.5px;white-space:nowrap}
+.tr-relbox.one .tr-relrow{margin-top:0;gap:2px}.tr-relbox.one .tr-relrow>span:first-child{display:none}.tr-relbox.one .tr-relrow em{min-width:24px;font-size:10px}.tr-relbox.one .tr-relrow button{min-width:16px;height:17px;padding:0 2px}.tr-relbox.one .tr-relpips i{width:6px}
+.tr-perslist{display:grid;gap:1px}.tr-perslist .tr-persrow{grid-template-columns:30px 1fr 30px 32px auto;gap:4px;font-size:10.5px;line-height:16px}
+.tr-persbtn{display:inline-flex;gap:2px}.tr-persbtn button{height:16px;min-width:18px;padding:0 3px;font-size:10px}
