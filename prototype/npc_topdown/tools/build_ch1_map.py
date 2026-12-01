@@ -36,7 +36,10 @@ if __name__ == '__main__':
     w['flagNames'] = sorted(set((base.get('flagNames') or []) + ['secret_linen', 'secret_wine', 'court_open', 'court_warn1', 'court_warn2', 'court_over', 'ladder_gone']))
     def center(name):
         a = next(a for a in areas if a['name'] == name); return [(a['x0'] + a['x1']) // 2, (a['y0'] + a['y1']) // 2 + 1]
-    w['player'] = dict(base['player'], x=21, y=F1 + 18)
+    # 시작 위치: 로비 진열장 바로 아래 칸(12-02: 고정 좌표 F1+18은 가로벽 3줄 뒤 벽 칸이 됨 → 조사 지점 기준으로)
+    _case = next(l for l in landmarks if l['id'] == 'case'); _px, _py = _case['x'], _case['y'] + 1
+    while rows[_py][_px] == '#': _py += 1
+    w['player'] = dict(base['player'], x=_px, y=_py)
     # 남성 5명(본편 정본). 일정은 3단계에서 채운다.
     MEN = [('varun', '바룬 가스파르', ['바룬', '가스파르'], '바', '#c0392b', '#9a9a9a', '#b8302a', '인도계 모리셔스 · 34 · 라이프가드 — 말수가 적고 수칙을 지킨다', '지나갈게. 좀 비켜 줘.'),
            ('justin', '저스틴 트루먼', ['저스틴', '트루먼'], '저', '#d9532c', '#c8442a', '#7a1f2a', '미국 · 22 · 쿼터백 — 건방진 에이스, 처음 보는 사람에게도 별명을 붙인다', '헤이, 길 좀 터 줄래?'),
