@@ -730,6 +730,19 @@ test('도구가 만드는 문서가 최신: 표정 연결표(EXPRESSION_TABLE.md
     assert.equal(r.status, 0, tool + ': ' + (r.stdout || '') + (r.stderr || ''));
   }
 });
+test('1장 조 편성(12-03): 1일 저녁 장면에서 정한 다섯 조가 1일 21:00·2일 14:00에 짝과 같은 방(저스틴은 혼자)', () => {
+  const area = (x, y) => (W1.map.areas.find(a => x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1) || {}).name;
+  const P = [['karim', 'clara'], ['killian', 'odile'], ['varun', 'suzune'], ['mei', 'freddie'], ['ruoxi', 'seoha']];
+  let s = E.createWorld(W1);
+  for (const t of [86400 * 0 + 21 * 3600, 86400 + 14 * 3600]) {
+    s = goTo(W1, s, t);
+    for (const [p, q] of P) { const a = s.npcs.find(n => n.id === p), b = s.npcs.find(n => n.id === q); assert.equal(area(a.x, a.y), area(b.x, b.y), `${t}초 ${p}-${q}`); }
+  }
+  let s1 = goTo(W1, E.createWorld(W1), 21 * 3600 + 5 * 60);
+  const at = id => { const n = s1.npcs.find(v => v.id === id); return area(n.x, n.y); };
+  assert.ok(['주방', '식료품 창고'].includes(at('karim')), '카림·클라라 = 건물 안 부엌 쪽: ' + at('karim'));
+  assert.ok(['선착장', '앞마당'].includes(at('odile')), '오딜·킬리언 = 선착장 쪽: ' + at('odile'));
+});
 // ── 실행기(12-03 개선): 시작하는 테스트 이름을 먼저 찍고, 테스트마다 시간 제한 ──
 // TEST_ONLY=정규식 → 이름이 맞는 테스트만, TEST_SKIP=정규식 → 그 테스트 빼고, TEST_MS=1 → 테스트별 시간, TEST_TIMEOUT=초 → 테스트 하나 제한(기본 60초)
 // 테스트가 멈추면(무한 반복 등) 감시 스레드가 「멈춤: 테스트 이름」을 찍고 프로세스를 끝낸다 — 본 스레드가 바쁘면 타이머가 돌지 않으므로 별도 스레드(Worker)가 지킴.
