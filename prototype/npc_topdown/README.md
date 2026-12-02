@@ -12,11 +12,11 @@ UUMMAI에 올리는 1장 JSX(탐색 화면 + AI 대화 + 재판 미니게임)의
 | `tools/` | 세계·일정·재판 데이터 도구, 그림 가공 도구, `pub_layout.py`(그림 브랜치 정리), `screens/check.js`(화면 점검) |
 | `uummai/` | UUMMAI 제출물 원본(1장 로어북) |
 | `dist/` | 빌드 결과물: `Troemerei_ch1.jsx`(UUMMAI 등록본), `Troemerei_ch1_Standalone.html`(브라우저 시험), `MEMORY_LOREBOOK_ch1.txt` |
-| `test/` | 자동 테스트(`npm test`, 51개) |
+| `test/` | 자동 테스트(`npm test`, 56개) |
 
 ```
 python3 tools/build_ch1_map.py   # 지도·일정·재판 → src/world_ch1.json
-npm test                         # 1장 빌드 + 테스트 51개
+npm test                         # 1장 빌드 + 테스트 56개
 ```
 
 예전 체험판(시험 세계 「라운지의 사라진 브로치」) 시절의 README·실기 계획은 `docs/archive/`에 있다(2026-12-01 체험판 삭제).

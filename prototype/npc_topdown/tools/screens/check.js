@@ -5,6 +5,7 @@
 //   - 디버그를 켜고 재판 K1의 모든 단계를 바로가기로 열어, 단계 종류별 본체가 그려지는지
 //   - 엇갈린 증언·반론은 세계 데이터의 정답으로 실제로 쏴서 다음 단계/입력창으로 가는지, 고르기·전환은 눌러서 넘어가는지
 //   - (2차) 면담표·팔찌 기록 대조·동선 재현·꿈 조각(결합형)·진상 결정·투표를 정답대로 실제로 풀어 다음 단계로 가는지
+//   - (12-03) 1일 저녁 장면: 규칙 안내(D1A) 첫 단계가 열리는지, 첫 저녁(D1B) 자유 발언에 써서 「말하기」 → 보낼 메시지(TRM1 S·장면 코드·쓴 말·판정 l 요청·상태 코드)가 만들어지는지
 //   - 페이지 오류(스크립트 예외) 수집
 // 실패가 하나라도 있으면 종료 코드 1. 결과 그림은 /tmp/pt/check_*.png.
 const pp = require('puppeteer-core'), path = require('path'), fs = require('fs');
@@ -125,6 +126,26 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
     }
     if (!pass) await p.screenshot({ path: '/tmp/pt/check_k1_' + n + '.png', clip: { x: 0, y: 0, width: 420, height: 640 } });
     ok('K1 ' + n + '단계', pass, note + (body ? '' : ' · 본체(' + sel + ') 없음') + (at === n ? '' : ' · 열린 단계 ' + at));
+    await click('중단'); await W(250);
+  }
+  // ---- 1일 저녁 장면(12-03, 옛 screen-tools/d1_shot.js): 디버그 단계 바로가기로 연다(단계 번호는 세계 데이터에서 찾음) ----
+  const jump = async (title, n) => { await openSet(); const o = await p.evaluate((title, n) => { const t = [...document.querySelectorAll('.tr-mut')].find(d => d.textContent.trim() === '단계 바로가기 · ' + title); const b = t && t.nextElementSibling && t.nextElementSibling.querySelectorAll('button')[n - 1]; if (b) b.click(); return !!b; }, title, n); await W(1200); return o; };
+  for (const code of ['D1A', 'D1B']) {
+    const T = world.trials.find(t => t.code === code);
+    if (!T) { ok('1일 장면 ' + code, false, '세계 데이터에 없음'); continue; }
+    const si = T.phases.findIndex(ph => ph.type === 'speak'), n = si >= 0 ? si + 1 : 1, ph = T.phases[n - 1];
+    const opened = await jump(T.title, n), at = await phase(), sel = ph.type === 'speak' ? '.tr-speak textarea' : BODY[ph.type];
+    let pass = opened && at === n && !!(await p.$(sel)), note = T.title + ' ' + n + '단계 ' + ph.type;
+    if (pass && ph.type === 'speak') {   // 자유 발언: 써서 「말하기」 → 보낼 메시지(TRM1 S · 장면 코드 · 쓴 말 · 거짓말 판정 l 요청)
+      const said = '저는 능력이 없어요. 평범한 대학생이에요.';
+      await p.type(sel, said); await W(200); await click('말하기'); await W(800);
+      const txt = await p.evaluate(() => document.body.innerText);
+      const m = /TRM1 S [^\n]*/.exec(txt), full = m && txt.slice(m.index, m.index + 3000);
+      const good = !!m && full.includes('#재판' + code) && full.includes(said) && full.includes("l='") && /\ns=\S+/.test(full);
+      pass = good; note += ' · 말하기 → ' + (m ? m[0].slice(0, 60) : '메시지 없음') + (good ? '' : ' · 메시지 내용 모자람');
+    }
+    if (!pass) await p.screenshot({ path: '/tmp/pt/check_' + code + '.png', clip: { x: 0, y: 0, width: 420, height: 640 } });
+    ok('1일 장면 ' + code, pass, note + (at === n ? '' : ' · 열린 단계 ' + at));
     await click('중단'); await W(250);
   }
   ok('페이지 오류 없음', !errs.length, errs.slice(0, 3).join(' | '));
