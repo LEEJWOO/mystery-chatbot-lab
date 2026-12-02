@@ -730,8 +730,48 @@ test('도구가 만드는 문서가 최신: 표정 연결표(EXPRESSION_TABLE.md
     assert.equal(r.status, 0, tool + ': ' + (r.stdout || '') + (r.stderr || ''));
   }
 });
-const ONLY = process.env.TEST_ONLY;   // TEST_ONLY=정규식 → 이름이 맞는 테스트만, TEST_SKIP=정규식 → 그 테스트 빼고, TEST_MS=1 → 테스트별 시간
-for (const [name, fn] of tests.filter(([n]) => (!ONLY || new RegExp(ONLY).test(n)) && !(process.env.TEST_SKIP && new RegExp(process.env.TEST_SKIP).test(n)))) { const t0 = Date.now(); try { fn(); pass++; console.log('✓', name, process.env.TEST_MS ? '(' + (Date.now() - t0) + 'ms)' : ''); } catch (e) { console.log('✗', name, '\n  ', e.message); } }   // TEST_MS=1 이면 테스트별 시간
-const ran = tests.filter(([n]) => (!ONLY || new RegExp(ONLY).test(n)) && !(process.env.TEST_SKIP && new RegExp(process.env.TEST_SKIP).test(n))).length;
-console.log(`${pass}/${ran} 통과`);
-process.exit(pass === ran ? 0 : 1);
+// ── 실행기(12-03 개선): 시작하는 테스트 이름을 먼저 찍고, 테스트마다 시간 제한 ──
+// TEST_ONLY=정규식 → 이름이 맞는 테스트만, TEST_SKIP=정규식 → 그 테스트 빼고, TEST_MS=1 → 테스트별 시간, TEST_TIMEOUT=초 → 테스트 하나 제한(기본 60초)
+// 테스트가 멈추면(무한 반복 등) 감시 스레드가 「멈춤: 테스트 이름」을 찍고 프로세스를 끝낸다 — 본 스레드가 바쁘면 타이머가 돌지 않으므로 별도 스레드(Worker)가 지킴.
+// 글은 fs.writeSync로 바로 쓴다(멈춘 뒤 버퍼에 남아 안 보이는 일이 없게).
+const fs = require('node:fs'), util = require('node:util'), { Worker } = require('node:worker_threads');
+const ONLY = process.env.TEST_ONLY, SKIP = process.env.TEST_SKIP;
+const picked = tests.filter(([n]) => (!ONLY || new RegExp(ONLY).test(n)) && !(SKIP && new RegExp(SKIP).test(n)));
+const LIMIT = Math.max(1, Number(process.env.TEST_TIMEOUT) || 60) * 1000;
+const out = s => fs.writeSync(1, s);
+// 감시 스레드: sh[0] = 지금 테스트 번호(1부터, 0 = 쉬는 중, -1 = 끝), sh[1] = 바뀔 때마다 1씩 늘어남
+const sh = new Int32Array(new SharedArrayBuffer(8));
+const dog = new Worker(`
+  const { workerData: { sh, names, limit }, parentPort } = require('node:worker_threads'); const fs = require('node:fs');
+  parentPort.postMessage('ready');
+  for (;;) {
+    const g = Atomics.load(sh, 1), k = Atomics.load(sh, 0);
+    if (k < 0) break;
+    if (Atomics.wait(sh, 1, g, k > 0 ? limit : Infinity) === 'timed-out' && Atomics.load(sh, 0) === k && k > 0) {
+      const NL = String.fromCharCode(10);   // 바깥이 템플릿 문자열이라 역슬래시 대신
+      fs.writeSync(2, NL + '✗ 멈춤: ' + names[k - 1] + ' — ' + (limit / 1000) + '초 안에 끝나지 않음(TEST_TIMEOUT=초로 늘릴 수 있음)' + NL);
+      process.kill(process.pid, 'SIGTERM');
+    }
+  }`, { eval: true, workerData: { sh, names: picked.map(([n]) => n), limit: LIMIT } });
+dog.unref();
+// 감시 스레드가 실제로 돌기 시작한 뒤에 테스트를 시작한다(본 스레드가 먼저 바빠지면 감시 스레드가 못 뜸)
+dog.once('message', () => {
+const mark = k => { Atomics.store(sh, 0, k); Atomics.add(sh, 1, 1); Atomics.notify(sh, 1); };
+// 테스트 안의 console.log는 시작 줄을 닫고 다음 줄에 찍는다
+let open = false; const log0 = console.log;
+console.log = (...a) => { if (open) { out('\n'); open = false; } out(util.format(...a) + '\n'); };
+const failed = [];
+picked.forEach(([name, fn], i) => {
+  out(`▶ ${name}`); open = true; mark(i + 1);
+  const t0 = Date.now(); let err = null;
+  try { fn(); } catch (e) { err = e; }
+  mark(0);
+  const ms = process.env.TEST_MS ? ` (${Date.now() - t0}ms)` : '';
+  const head = open ? ' …' : `  └ ${name} …`; open = false;
+  if (!err) { pass++; out(`${head} ✓${ms}\n`); } else { failed.push(name); out(`${head} ✗${ms}\n   ${err.message}\n`); }
+});
+mark(-1); console.log = log0;
+out(`${pass}/${picked.length} 통과\n`);
+if (failed.length) out('실패: ' + failed.join(' / ') + '\n');
+process.exit(pass === picked.length ? 0 : 1);
+});
