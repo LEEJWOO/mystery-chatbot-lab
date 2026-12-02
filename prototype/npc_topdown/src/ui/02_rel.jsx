@@ -76,8 +76,8 @@ function trDebugPlay(raw, id) {
 // 비켜 달라는 대사: 인물 데이터 block[부탁 차례] (없으면 공통 한 줄). 관계에 따라 alt.
 function trBlockLines(st, b) {
   const spec = trNpcRaw(b.npc) || {}, name = trNpc(b.npc).name, me = (st.player.look && st.player.look.name) || '손님';
-  const set = b.kind === 'fetch' ? (spec.fetch || [[{ text: '{me}, 다들 재판장으로 내려갔어. 같이 가자.', face: '곤란' }]]) : (spec.block || [[{ text: '저기, 거기 잠깐만 비켜 주시겠어요?', face: '곤란' }]]);
-  return set[Math.min(b.n, set.length) - 1].map(x => { const L = trLineOf(st, { who: b.npc, ...x }); return { speaker: name, expression: L.face || '', pose: L.pose || '', fx: L.fx || '', text: String(L.text).replace(/\{me\}/g, me), narration: false }; });
+  const set = b.kind === 'fetch' ? (spec.fetch || [[{ text: '{{user}}, 다들 재판장으로 내려갔어. 같이 가자.', face: '곤란' }]]) : (spec.block || [[{ text: '저기, 거기 잠깐만 비켜 주시겠어요?', face: '곤란' }]]);
+  return set[Math.min(b.n, set.length) - 1].map(x => { const L = trLineOf(st, { who: b.npc, ...x }); return { speaker: name, expression: L.face || '', pose: L.pose || '', fx: L.fx || '', text: trUserName(st, L.text), narration: false }; });
 }
 // 진행자·나의 실루엣(얼굴 그림 없이)
 function trHostSil() {
