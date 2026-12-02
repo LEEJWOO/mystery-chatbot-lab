@@ -14,6 +14,24 @@ ROOMS = {'suzune': '객실 202', 'mei': '객실 203', 'ruoxi': '객실 204', 'se
 HANG = {'varun': ['수영장', '해변'], 'suzune': ['정원', '수영장'], 'karim': ['주방', '연회장'], 'clara': ['라운지 바', '연회장'],
         'killian': ['연회장', '라운지 바'], 'odile': ['로비', '앞마당'], 'mei': ['로비', '정원'], 'freddie': ['정원', '휴게 코너'],
         'ruoxi': ['라운지 바', '1층 복도'], 'seoha': ['1층 계단홀', '휴게 코너'], 'justin': ['로비', '앞마당']}
+# 2026-12-03: 1일 저녁 조 편성(tools/ch1_day1.py D1B)대로 짝이 같은 곳에 머문다 — 「둘씩 다니자」 합의.
+#  1일 20:30~22:00 첫 탐색: 장면에서 정한 곳(카림·클라라 = 건물 안 부엌·식료품 창고, 오딜·킬리언 = 선착장, 스즈네·바룬 = 바깥). 나머지 두 조는 Claude 임시.
+#  2일 낮(면담·특별 일정이 없는 시간): 짝끼리 같은 목록(Claude 임시). 저스틴은 혼자라 HANG 그대로. 오후 해안 산책로·바위 쪽은 여전히 넣지 않는다.
+#  같은 우선순위 무작위로 고르면 짝끼리 어긋나므로, 시간대를 SLOT분 단위로 잘라 목록을 차례로 돈다(짝은 같은 순서 → 같은 시각에 같은 방).
+PAIRS = [('karim', 'clara'), ('killian', 'odile'), ('varun', 'suzune'), ('mei', 'freddie'), ('ruoxi', 'seoha')]
+PAIR_HANG = {1: {'karim': ['주방', '식료품 창고'], 'killian': ['선착장', '앞마당'], 'varun': ['정원', '수영장'], 'mei': ['로비', '라운지 바'], 'ruoxi': ['휴게 코너', '1층 복도']},
+             2: {'karim': ['주방', '연회장'], 'killian': ['앞마당', '로비'], 'varun': ['수영장', '정원'], 'mei': ['정원', '로비'], 'ruoxi': ['라운지 바', '휴게 코너']}}
+for _d in PAIR_HANG.values():
+    for _a, _b in PAIRS: _d[_b] = _d[_a]
+SLOT = 60
+
+
+def _slots(a, b):   # 'HH:MM' 구간을 SLOT분씩 자른 (시작, 끝) 목록
+    m = lambda x: int(x[:2]) * 60 + int(x[3:])
+    f = lambda v: '%02d:%02d' % (v // 60, v % 60)
+    t, e, out = m(a), m(b), []
+    while t < e: out.append((f(t), f(min(t + SLOT, e)))); t += SLOT
+    return out
 # 방 안에서 가운데보다 가장자리·구석을 고르는 인물(칸 번호를 크게 → 방 가운데에서 먼 칸). 서하는 조용히 전체를 내려다보는 자리.
 CORNER = {'freddie': 40, 'killian': 30, 'seoha': 36, 'varun': 22}
 SPOT = {k: i for i, k in enumerate(ROOMS)}
@@ -38,7 +56,12 @@ def common(id_):
             (2, '19:40', '20:10', '바위 해안', 15, 60, {'spot': s}),              # 팔찌 발견 뒤 수색
             (2, '22:30', '23:59', '재판장 앞', 30, 40, {'spot': s})]
     for d, a, b in ((1, '20:30', '22:00'), (2, '08:00', '19:00')):
-        for k, h in enumerate(HANG[id_]): rows.append((d, a, b, h, 10, 20, {'spot': s + k + CORNER.get(id_, 0)}))   # 짧게 끊어야 정해진 일이 제때 끼어든다
+        hang = PAIR_HANG[d].get(id_)
+        if hang:   # 짝이 있으면 시간대별로 차례로(짝과 같은 방, 칸은 사람마다 다름)
+            for j, (a2, b2) in enumerate(_slots(a, b)):
+                k = j % len(hang); rows.append((d, a2, b2, hang[k], 10, 20, {'spot': s + k + CORNER.get(id_, 0)}))
+        else:
+            for k, h in enumerate(HANG[id_]): rows.append((d, a, b, h, 10, 20, {'spot': s + k + CORNER.get(id_, 0)}))   # 짧게 끊어야 정해진 일이 제때 끼어든다
     return rows
 
 

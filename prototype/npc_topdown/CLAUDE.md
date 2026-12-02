@@ -1,9 +1,9 @@
 # prototype/npc_topdown — 작업본 전용 규칙
 
 - 고치는 곳: `src/`(화면 조각 `src/ui/*.jsx`는 이름순으로 합쳐짐, `engine.js`, `codec.js`, `style.css`)·`tools/`·`maps/`. `dist/`는 빌드 결과물이라 손으로 고치지 않는다.
-- 빌드: `python3 tools/build_ch1_map.py`(지도·일정·재판 → `src/world_ch1.json`) → `npm test`(1장 빌드 + 53개) → 필요하면 `WORLD=ch1 node build.mjs`.
+- 빌드: `python3 tools/build_ch1_map.py`(지도·일정·재판 → `src/world_ch1.json`) → `npm test`(1장 빌드 + 56개) → 필요하면 `WORLD=ch1 node build.mjs`.
 - **`dist/` 결과물(JSX·Standalone)은 git에 들어 있다** — 코드를 고쳤으면 빌드 뒤 함께 커밋한다. 결과물 JSX는 단계마다 사용자에게 전달.
-- 커밋 전 화면 점검(check.js 46항목)은 `/check`. 구조만 바꾸는 작업은 바꾸기 전 `dist/`를 복사해 두고 `cmp`로 바이트 비교.
+- 커밋 전 화면 점검(check.js 48항목)은 `/check`. 구조만 바꾸는 작업은 바꾸기 전 `dist/`를 복사해 두고 `cmp`로 바이트 비교.
 - 오프라인 시험본(`dist/*_Offline.html`, data URI)은 로컬 확인용 — 커밋·전달하지 않는다(.gitignore).
 - `src/` 주석은 빌드된 JSX에 그대로 들어간다 — 주석만 바꿔도 dist 바이트가 바뀐다(구조 정리 때 주의). 그래서 `docs/`(DISPLAY_RULES·LINEUP_B.json)는 주석 경로 때문에 이 폴더에 둔다.
 - `uummai/`: UUMMAI 제출물 원본(1장 로어북). 체험판 데이터·빌드는 12-01 삭제 — 1장 바탕값은 `tools/ch1_base.json`.
