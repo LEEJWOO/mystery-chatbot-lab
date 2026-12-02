@@ -334,16 +334,18 @@ test('먼저 말 걸기: 정해진 시간에 플레이어를 찾아와 곁에서
   const wait = E.advance(W, s, 200); assert.equal(E.caller(W, wait), null, '기다리다 돌아감');
   const back = C.unpack(W, C.pack(W, s)); assert.ok(E.caller(W, back), '상태 코드 왕복 후에도 기다리는 중');
 });
-test('시선: 같은 방·6칸 안이어도 키 큰 가구에 가리면 안 보이고, 낮은 가구는 가리지 않음(1장 가구)', () => {
-  const area = (x, y) => E.areaOf(W, x, y);
-  // 1장 지도는 12-02 현재 가구가 전부 낮은 가구(low)다 → 위아래가 같은 방 바닥인 1칸 가구 둘을 골라, 사본에서 하나만 키 큰 가구로 바꿔 비교(동업자 검토표 299행)
-  const cands = []; for (const p of W.map.props) { if (p.w !== 1 || (p.h || 1) !== 1) continue; const a = { x: p.x, y: p.y - 1 }, b = { x: p.x, y: p.y + 1 };
-    if (E.walkable(W, a.x, a.y) && E.walkable(W, b.x, b.y) && area(a.x, a.y) >= 0 && area(a.x, a.y) === area(b.x, b.y)) cands.push([a, b, p]); }
-  assert.ok(cands.length >= 2, '전제: 위아래가 같은 방 바닥인 1칸 가구 둘');
-  const W2 = deep(W), [ta, tb, tp] = cands[0], [la, lb, lp] = cands[1]; W2.map.props.find(p => p.x === tp.x && p.y === tp.y).low = false;
-  assert.equal(E.lineOfSight(W2, ta, tb), false, '키 큰 가구(' + tp.t + ')가 가림');
-  assert.equal(E.lineOfSight(W2, la, lb), true, '낮은 가구(' + lp.t + ')는 안 가림');
-  assert.equal(E.sees(W2, ta, tb), false);
+test('시선: 같은 방·6칸 안이어도 키 큰 가구에 가리면 안 보이고, 낮은 가구는 가리지 않음(1장 실제 가구)', () => {
+  // 12-03 바로잡음: 키 큰 가구(옷장·책장·선반·생울타리·조리대·와인 선반 등 textmap TALL·TALL_LM)는 map.props에 안 들어가고 '#' 칸으로 시야를 막는다.
+  // map.props는 낮은 가구만 담는 목록이라 「가구가 전부 low」로 보였던 것(12-02 잘못 기록). 실제 지도에서 양쪽이 같은 방 바닥인 가구 칸으로 확인한다.
+  const area = (x, y) => E.areaOf(W, x, y), low = new Set(W.map.props.map(p => p.x + ',' + p.y));
+  const pair = (x, y) => { for (const [dx, dy] of [[1, 0], [0, 1]]) { const a = { x: x - dx, y: y - dy }, b = { x: x + dx, y: y + dy };
+    if (E.walkable(W, a.x, a.y) && E.walkable(W, b.x, b.y) && area(a.x, a.y) >= 0 && area(a.x, a.y) === area(b.x, b.y)) return [a, b]; } return null; };
+  let tall = null; W.map.rows.forEach((r, y) => [...r].forEach((c, x) => { if (!tall && c === '#' && !low.has(x + ',' + y) && area(x, y) >= 0) { const q = pair(x, y); if (q) tall = q; } }));
+  let lw = null; for (const p of W.map.props) { if (lw) break; if (W.map.rows[p.y][p.x] !== '#') continue; const q = pair(p.x, p.y); if (q) lw = [...q, p]; }
+  assert.ok(tall && lw, '전제: 양쪽이 같은 방 바닥인 키 큰 가구 칸·낮은 가구 칸');
+  assert.equal(E.lineOfSight(W, tall[0], tall[1]), false, '키 큰 가구가 가림');
+  assert.equal(E.sees(W, tall[0], tall[1]), false);
+  assert.equal(E.lineOfSight(W, lw[0], lw[1]), true, '낮은 가구(' + lw[2].t + ')는 안 가림');
 });
 test('세계 지문: 공지·사건·갈래·장면 조건이 바뀌면 이전 코드 거부, 설명 문구만 바뀌면 허용', () => {
   const code = pk(E.createWorld(W));
