@@ -5,10 +5,10 @@ const TroemereiCodec = (() => {
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const MODES = ['idle', 'moving', 'busy', 'paused', 'accompany'];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-  const VERSION = 15;   // 13: 플레이어 성향(pers) · 14: 경로의 건너뛰는 칸(계단·정문) 저장 · 15: 성향 사건 사용 표시·자유 판정 남은 간격
+  const VERSION = 16;   // 16: 플레이어 거짓말 판정 횟수(1일 능력 소개, 화면 비공개) · 13: 플레이어 성향(pers) · 14: 경로의 건너뛰는 칸(계단·정문) 저장 · 15: 성향 사건 사용 표시·자유 판정 남은 간격
   // 플레이어 외형 항목(체크인): 성별·앞머리·뒷머리·머리색·눈 모양·눈동자색·피부·옷·옷 색·장신구
   const LOOK_KEYS = ['g', 'hf', 'hb', 'hc', 'eye', 'ec', 'sk', 'of', 'oc', 'ac'];
-  const KINDS = ['', 'T', 'I', 'A', 'P', 'R'];
+  const KINDS = ['', 'T', 'I', 'A', 'P', 'R', 'S'];   // S: 장면 속 자유 발언(12-03, 1일 능력 소개)
 
   function hash32(text) { let h = 0x811c9dc5; for (const ch of text) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
   const hash16 = text => { const h = hash32(text); return (h ^ (h >>> 16)) & 0xffff; };
@@ -123,6 +123,7 @@ const TroemereiCodec = (() => {
     { const L = s.player.look; if (!L) o.uint(0); else { o.uint(1); for (const k of LOOK_KEYS) o.uint(Math.max(0, L[k] | 0)); const nb = Array.from(new TextEncoder().encode(String(L.name || '').slice(0, 12))); o.uint(nb.length); nb.forEach(v => o.byte(v)); } }
     for (const a of (w.pers || {}).axes || []) o.uint(Math.max(0, Math.min(100, (((s.player.pers || {})[a.id]) | 0) + 50))); // 성향(−50~+50 → 0~100)
     { let pu = 0; ((w.pers || {}).events || []).forEach((e, i) => { if ((s.player.persUsed || {})[e.code]) pu += 2 ** i; }); o.uint(pu); } // 쓴 성향 사건
+    o.uint(Math.max(0, Math.min(99, s.player.lies | 0))); // 거짓말 판정 횟수(12-03)
     { const gap = (w.pers || {}).freeGap || 0; for (const a of (w.pers || {}).axes || []) { const t = (s.player.persFree || {})[a.id]; o.uint(t === undefined || !gap ? 0 : Math.max(0, Math.ceil((t + gap - clock) / 60))); } } // 자유 판정 남은 간격(분)
     for (const sc of w.scenes || []) { const v = (s.player.scenes || {})[sc.id]; o.uint(v === undefined ? 0 : clock - v + 1); } // 목격 장면 해금 시각
     let tk = 0; w.npcs.forEach((n, i) => { if ((s.player.talked || {})[n.id] !== undefined) tk |= 1 << i; }); o.uint(tk); // 말 걸어 본 인물
@@ -170,7 +171,8 @@ const TroemereiCodec = (() => {
     s.player.given = {}; { let gv = r.uint(); (w.items || []).forEach((it, i) => { if (Math.floor(gv / 2 ** i) % 2) s.player.given[it.id] = 1; }); }
     { if (r.uint()) { const L = {}; for (const k of LOOK_KEYS) L[k] = r.uint(); const n = r.uint(), nb = []; for (let q = 0; q < n; q++) nb.push(r.byte()); L.name = new TextDecoder().decode(new Uint8Array(nb)); s.player.look = L; } else s.player.look = null; }
     s.player.pers = {}; for (const a of (w.pers || {}).axes || []) s.player.pers[a.id] = r.uint() - 50;
-    s.player.persUsed = {}; { const pu = r.uint(); ((w.pers || {}).events || []).forEach((e, i) => { if (Math.floor(pu / 2 ** i) % 2) s.player.persUsed[e.code] = 1; }); }
+    s.player.lies = 0; s.player.persUsed = {}; { const pu = r.uint(); ((w.pers || {}).events || []).forEach((e, i) => { if (Math.floor(pu / 2 ** i) % 2) s.player.persUsed[e.code] = 1; }); }
+    s.player.lies = r.uint();
     s.player.persFree = {}; { const gap = (w.pers || {}).freeGap || 0; for (const a of (w.pers || {}).axes || []) { const v = r.uint(); if (v) s.player.persFree[a.id] = clock + v * 60 - gap; } }
     s.player.scenes = {}; for (const sc of w.scenes || []) { const v = r.uint(); if (v) s.player.scenes[sc.id] = clock - (v - 1); }
     s.player.talked = {}; const tk = r.uint(); w.npcs.forEach((n, i) => { if (tk & (1 << i)) s.player.talked[n.id] = 0; });

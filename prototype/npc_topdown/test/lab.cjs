@@ -91,6 +91,7 @@ function lab(features = ALL) {
   if (!on('branch')) { w.markers = []; w.slots = []; w.branches = []; }
   if (!on('event')) delete w.events.TRUE;
   if (!on('items')) w.items = w.items.filter(i => !['memo_copy', 'memo_note', 'button', 'work_order'].includes(i.id));
+  if (!on('day1')) { w.cases = w.cases.filter(c => c.at == null); w.trials = w.trials.filter(t => !t.scene); }   // 1일 저녁 장면(12-03)은 정본 세계 테스트에서만
   if (!on('case')) { w.cases = w.cases.filter(c => c.id !== 'C1'); w.trials = w.trials.filter(t => !['C1', 'T1', 'T1B'].includes(t.code)); }
   return w;
 }

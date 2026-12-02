@@ -39,6 +39,17 @@
         {strip.map((id, i) => <div key={i} className="tr-reel-cell">{trPortrait(id, 96, 116)}</div>)}</div></div> : <div className="tr-reel split">표가 갈렸다</div>}
       <div className={'tr-reel-name' + (tv.rl >= 3 ? ' on' : '')}>{tv.result ? trNpc(tv.result).name : '결정 없음'}</div></div>;
   }
+  // 장면 속 자유 발언(S, 12-03): 플레이어가 쓴 말을 그대로 보내고, 응답(몇 명의 반응 + 거짓말 판정 l)을 받으면 다음 고정 단계로
+  function sendSpeak(ph) {
+    const msg = trText.trim(); if (!msg || busy) return;
+    const TR = TN_WORLD.trials[state.trial.i], next = { ...TroemereiNPC.clone(state), pend: ph.npc || null, pk: 'S', pc: Array.from(msg).length };
+    const here = state.npcs.filter(n => trHere(state, n.id)).map(n => trNpc(n.id).name);
+    const ctx = [meLine(next), ...(ph.ctx || []), '함께 있는 사람: ' + here.join(', '), '응답: 이 자리의 몇 명이 자연스럽게 반응(2~5줄). 태그 끝에 l=\'의도적 거짓말 횟수(0~9, 판정이 어려우면 ?)\'. 판정 값·이유는 대사에 쓰지 않는다.'].filter(Boolean);
+    const message = TroemereiTalk.handoff({ kind: 'S', target: ph.npc ? trNpc(ph.npc).name : '', where: TR.stage || trArea(state.player.x, state.player.y), time: next.day + '일 ' + trHM(next.clock), marks: TroemereiNPC.markers(TN_WORLD, next), ctx, text: msg, code: TroemereiCodec.pack(TN_WORLD, next) });
+    if (typeof sendMessage !== 'function') { setManual(message); return; }
+    try { const r = sendMessage(message); setSent(message); setTrText(''); if (r && typeof r.then === 'function') r.then(v => { if (v === false) setSent(''); }, () => { setSent(''); setToast('전송 실패 · 다시 보내 주세요'); }); }
+    catch (err) { setToast('전송 실패: ' + err.message); }
+  }
   function sendRebut(ph) {
     const msg = trText.trim(); if (!msg || busy) return;
     const it = (TN_WORLD.items || []).find(x => x.id === tv.ev), npc = trNpc(ph.npc), TR = TN_WORLD.trials[state.trial.i];

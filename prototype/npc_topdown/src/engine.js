@@ -78,7 +78,9 @@ const TroemereiNPC = (() => {
   function checkCases(w,s){
     if(!w.cases)return;if(!s.cases)s.cases={};
     for(const c of w.cases){
-      const st=s.cases[c.id];const l=landmark(w,c.spot);if(!l)continue;
+      const st=s.cases[c.id];
+      if(c.at!=null&&c.gather){if(!st&&s.clock>=c.at)startGatherOf(w,s,c);else if(st&&st[0]===3)gatherStep(w,s,c,st);continue;}   // 12-03: 1일 18:30 연회장 소집처럼 시각으로 여는 모임
+      const l=landmark(w,c.spot);if(!l)continue;
       if(!st){
         if(!s.flags[c.flag]||(c.from&&s.clock%DAY<secs(c.from)))continue;
         let by=-1;if(sees(w,s.player,l))by=0;
@@ -100,8 +102,9 @@ const TroemereiNPC = (() => {
   }
   // ---------- 재판장 소집: 모두 재판장으로 → 플레이어가 들어가야 재판. 안 오면 마중(친한 사람) → 지배인 지목 공지 → 강제로 모셔 감 ----------
   // c.gather = {area, trial, victim, flag, task(모이는 일정), fetchTask(마중), fetchAfter, fetchGap, fetchMax, calls:[초…], callFlags, forceAfter, forceFlag, penalty, weights}
-  function startGather(w,s,tr){
-    const c=(w.cases||[]).find(c=>c.trial===tr.code&&c.gather);if(!c)return;const G=c.gather;if(!s.cases)s.cases={};
+  function startGather(w,s,tr){const c=(w.cases||[]).find(c=>c.trial===tr.code&&c.gather);if(c)startGatherOf(w,s,c);}
+  function startGatherOf(w,s,c){
+    const G=c.gather;if(!s.cases)s.cases={};
     s.cases[c.id]=[3,s.clock,((s.cases[c.id])||[0,0,0])[2]];s.flags[G.flag]=true;
     for(const n of s.npcs){if(n.id===G.victim||n.mode==='accompany')continue;
       n.queued=n.queued.filter(t=>t.id!==G.task.id);n.queued.unshift(clone(G.task));
@@ -117,7 +120,7 @@ const TroemereiNPC = (() => {
       s.npcs.forEach((n,i)=>{if(n.id===G.victim)return;if(n.mode==='accompany'){n.mode='idle';}
         if(areaOf(w,n.x,n.y)!==A){const p=areaCell(w,G.area,i+1);if(p){n.x=p.x;n.y=p.y;}}n.route=[];n.intent=null;n.mode='busy';n.busyUntil=s.clock+3600;n.nextMoveAt=n.busyUntil;});
       const forced=!!s.flags[G.forceFlag];openTrial(w,s,G.trial,false);
-      if(forced&&s.trial){s.trial.hp=Math.max(1,s.trial.hp-(G.penalty||1));addLog(w,s,'늦게 도착한 탓에 재판 체력이 '+(G.penalty||1)+' 줄었다.','player');}
+      if(forced&&s.trial&&(G.penalty==null||G.penalty>0)){s.trial.hp=Math.max(1,s.trial.hp-(G.penalty||1));addLog(w,s,'늦게 도착한 탓에 재판 체력이 '+(G.penalty||1)+' 줄었다.','player');}
       return;
     }
     const el=s.clock-st[1];
@@ -355,7 +358,7 @@ const TroemereiNPC = (() => {
     const day0=Math.floor(s.clock/DAY)*DAY,uAbs=task.until?day0+secs(task.until):0;
     n.mode='busy';n.route=[];n.busyUntil=s.clock+(task.durationSeconds||30);if(uAbs>s.clock&&!task.targetNpc&&!task.targetPlayer)n.busyUntil=Math.min(n.busyUntil,uAbs);n.nextMoveAt=n.busyUntil;
     if(task.targetPlayer&&task.fetch){if(!n.asks)n.asks={};const k=(n.asks[task.id]||0)+1;n.asks[task.id]=k;const c=(w.cases||[]).find(c=>c.gather&&c.gather.fetchTask&&c.gather.fetchTask.id===task.id);
-      s.block={npc:n.id,task:task.id,n:k,max:c?c.gather.fetchMax||3:3,kind:'fetch',at:s.clock,reason:'재판장에 같이 가자고 한다'};addLog(w,s,nm(w,s,spec.id)+'이(가) 다가와 재판장에 같이 가자고 했다.','call',n);return;}
+      s.block={npc:n.id,task:task.id,n:k,max:c?c.gather.fetchMax||3:3,kind:'fetch',at:s.clock,reason:(c&&c.gather.fetchReason)||'재판장에 같이 가자고 한다'};addLog(w,s,nm(w,s,spec.id)+'이(가) 다가와 '+((c&&c.gather.area)||'재판장')+'에 같이 가자고 했다.','call',n);return;}
     if(task.targetPlayer){addLog(w,s,nm(w,s,spec.id)+'이(가) 다가와 말을 걸었다.','call',n);return;}
     addLog(w,s,nm(w,s,spec.id)+'이(가) '+(task.kind==='meet'?'다른 인물과 대화를 시작했다.':'목적지에서 행동을 시작했다.'),'npc',n);
   }
@@ -502,6 +505,7 @@ const TroemereiNPC = (() => {
     let t=Infinity;
     if(w&&inInvestigation(w,s))t=Math.min(t,Math.max(s.trial.sub,s.clock+1)); // 조사 마감
     if(w)for(const c of w.cases||[]){const v=(s.cases||{})[c.id];if(v&&v[0]===1){const at=v[1]+(c.wait||600);if(at>s.clock)t=Math.min(t,at);}}
+    if(w)for(const c of w.cases||[])if(c.at!=null&&!(s.cases||{})[c.id]&&c.at>s.clock)t=Math.min(t,c.at);   // 시각으로 여는 모임
     if(w)for(const c of w.cases||[])if(c.from&&s.flags[c.flag]&&!(s.cases||{})[c.id]){const at=Math.floor(s.clock/DAY)*DAY+secs(c.from);if(at>s.clock)t=Math.min(t,at);} // 발견 가능 시각
     if(s.player.route.length)t=Math.min(t,Math.max(s.player.nextMoveAt,s.clock+1));
     for(const n of s.npcs)if(n.mode!=='accompany')t=Math.min(t,Math.max(n.nextMoveAt,s.clock+1));
@@ -677,6 +681,7 @@ const TroemereiNPC = (() => {
   function enterPhase(w,s){
     const T=s.trial;if(!T)return;const ph=w.trials[T.i].phases[T.phase];if(!ph)return;
     for(const f of ph.setFlags||[])s.flags[f]=true; // 이 단계에 들어서면 서는 깃발(예: 가명이 본명으로 바뀜)
+    if(ph.at!=null&&s.clock<ph.at)s.clock=ph.at;   // 12-03: 장면 안에서 시각을 넘김(예: 1일 19:00 저녁 식사)
     if(ph.type!=='investigate')return;
     const cs=(w.cases||[]).find(c=>c.trial===w.trials[T.i].code),found=cs&&(s.cases||{})[cs.id]?s.cases[cs.id][1]:null;
     T.sub=ph.until?Math.floor(s.clock/DAY)*DAY+secs(ph.until):(ph.afterFound!=null&&found!=null)?found+ph.afterFound*60:s.clock+(ph.minutes||30)*60;
@@ -691,6 +696,8 @@ const TroemereiNPC = (() => {
     const tr=w.trials[s.trial.i],cur=tr.phases[s.trial.phase];if(cur)relApplyMap(w,s,cur.rel);s.trial.phase++;s.trial.sub=0;
     if(s.trial.phase>=tr.phases.length){
       if(tr.flag)s.flags[tr.flag]=true;s.trial=null;
+      if(tr.endAt!=null||tr.scene){if(tr.endAt!=null&&s.clock<tr.endAt)s.clock=tr.endAt;   // 12-03: 장면이 끝나면 정해 둔 시각으로(1일 20:30), 모였던 사람은 각자 일정으로
+        for(const n of s.npcs){n.queued=n.queued.filter(t=>!/^gather_/.test(t.id));if(n.mode==='busy'||(n.intent&&/^gather_/.test(n.intent.id))){n.intent=null;n.mode='idle';n.route=[];n.busyUntil=0;n.nextMoveAt=s.clock+2;}}}
       // 연쇄: 집합·조사 대본이 끝나면 갈래에 맞는 재판으로(then: [{if:플래그, code}, …], 처음 맞는 것)
       const nx=(tr.then||[]).find(t=>!t.if||s.flags[t.if]);
       if(nx){if(nx.defer){startGather(w,s,tr);return;}openTrial(w,s,nx.code,false);return;}
@@ -702,6 +709,12 @@ const TroemereiNPC = (() => {
   // 시간이 흐를 때: 조사 마감이 되면 개정
   function checkDeadline(w,s){if(inInvestigation(w,s)&&s.clock>=s.trial.sub){addLog(w,s,'조사 시간이 끝났다. 재판장으로 모인다.','world');trialNext(w,s);}}
   // 틀림: 체력 -1. 0이 되면 꿈(노멀)에서는 그 단계로 되감기고, 현실(진엔딩)에서는 실패로 끝난다.
+  function applySpeak(w,state,l){
+    const s=clone(state),T=s.trial,ph=T&&(w.trials[T.i].phases[T.phase]||{});
+    if(!T||ph.type!=='speak')return {state:s,ok:false,reason:'자유 발언 단계가 아님'};
+    const m=/^\s*(\d|\?)\s*$/.exec(String(l==null?'':l));if(!m)return {state:s,ok:false,reason:'판정(l)이 없거나 형식이 다름'};
+    s.player.lies=Math.min(99,(s.player.lies|0)+(m[1]==='?'?0:+m[1]));trialNext(w,s);return {state:s,ok:true,n:m[1]};
+  }
   function trialHit(w,state){
     const s=clone(state),T=s.trial;if(!T)return {state:s,result:''};
     T.hp--;if(T.hp>0)return {state:s,result:'hit'};
@@ -867,6 +880,6 @@ const TroemereiNPC = (() => {
     for(const x of [s.player,...s.npcs])if(!walkable(w,x.x,x.y,s))throw Error('Invalid position '+x.x+','+x.y);
     return true;
   }
-  return {tideLow, battery, createWorld, nm, inInvestigation, branchLetter, relScales, relLevel, relAdd, applyRel, persAxes, persLevel, persAdd, applyPers, persOpen, startTrial, trialHit, trialStep, caller, parseK, lineOfSight, advance, advanceUntil, absTime, itemsAt, slotOf, advanceSlow, applyEvent, hearFacts, factCode, markers, dispatch, applyTalk, talkSeconds, describe, areaOf, sees, route, walkable, clock, diagnostics, validate, clone};
+  return {tideLow, battery, createWorld, nm, inInvestigation, branchLetter, relScales, relLevel, relAdd, applyRel, persAxes, persLevel, persAdd, applyPers, persOpen, applySpeak, startTrial, trialHit, trialStep, caller, parseK, lineOfSight, advance, advanceUntil, absTime, itemsAt, slotOf, advanceSlow, applyEvent, hearFacts, factCode, markers, dispatch, applyTalk, talkSeconds, describe, areaOf, sees, route, walkable, clock, diagnostics, validate, clone};
 })();
 if(typeof module!=='undefined')module.exports=TroemereiNPC;

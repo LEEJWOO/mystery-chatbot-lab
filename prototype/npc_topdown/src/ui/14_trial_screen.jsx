@@ -29,7 +29,7 @@
     const nsG = tv.g || {}, nsLi = nsG.li || 0, nsLen = nsL ? trNsParse(ph.lines[nsLi].text).reduce((n, x) => n + Array.from(x.t).length, 0) : 0;
     const nsTalk = !!nsL && !(nsG.shot || nsG.pause || nsG.miss || tv.fx) && (nsG.sh || 0) < nsLen, nsFx = nsL && nsL.fx ? nsL.fx : '';
     let body = null;
-    if (sent) body = <div className="tr-tcard"><div className="tr-mut">반론을 전달했습니다. 상대의 대답이 새 화면에서 이어집니다.</div></div>;
+    if (sent) body = <div className="tr-tcard"><div className="tr-mut">{ph.type === 'speak' ? '말을 전했습니다.' : '반론을 전달했습니다.'} 상대의 대답이 새 화면에서 이어집니다.</div></div>;
     else if (cur) body = <div className="tr-tbox2" data-adv="1" onClick={tapLine}>
       <div className="tr-name"><b style={{ color: cur.who && cur.who !== 'host' && cur.who !== 'me' ? trNpc(cur.who).color : '#e9c98c' }}>{cur.who === 'host' ? TR_HOST.name : cur.who === 'me' ? '나' : cur.who ? (cur.name || trNpc(cur.who).name) : ''}</b><span>{tv.idx + 1}/{total}{done ? ' ▼' : ''}</span></div>
       <div className={'tr-ttext' + (cur.who ? '' : ' narr') + trDbgCls(cur._c)}>{trDbgChip(cur._c)}{trTyped(segs, tv.shown)}</div></div>;
@@ -39,6 +39,10 @@
     } else if (ns) body = trNonstop(ph, evid, rb2Talk ? sel => { const key = trKey(state); if (!key || trLock.current === key) return; trLock.current = key; setTv(v => ({ ...v, fx: '모순!' }));
       setTimeout(() => { setState(v => trKey(v) === key ? TroemereiNPC.trialStep(TN_WORLD, v, 'SUB') : v); trLock.current = ''; setTv(v => ({ ...v, fx: '', g: { rb: 2, ei: Math.max(0, evid.findIndex(x => sel && x.id === sel.id)) }, ev: sel && sel.k === 'ev' ? sel.id : '' })); }, 1400); } : null);
     else if (rb) body = trRebut(ph, evid, rbStep);
+    else if (ph.type === 'speak') body = <div className="tr-tcard tr-speak"><b>{ph.title || '내 차례'}</b><div className="tr-mut">{ph.question || ''}</div>
+      {boot.tres === 'retry' && boot.rmode ? <div className="tr-mut" style={{ color: '#e9a07a' }}>응답에 판정이 오지 않았습니다. 같은 내용을 다시 보내 주세요.</div> : null}
+      <div className="tr-rbin"><textarea rows={3} value={trText} placeholder={ph.placeholder || '내 말로 이야기한다'} onChange={e => setTrText(e.target.value.slice(0, 400))} />
+        <button className="tr-rbgo" disabled={!trText.trim() || busy} onClick={() => sendSpeak(ph)}>말하기</button></div></div>;
     else if (ph.type === 'route') {
       // 동선 재현: 시작·경유·도착 칸 둘레만 잘라 보여 준다(층이 큰 본편 지도에서도 칸이 커 보이게). 지도 그림이 없으면 칸 색으로 그린다.
       const g = tv.g, path = g.path || [ph.start], M = TN_WORLD.map, last = path[path.length - 1], pad = ph.pad === undefined ? 3 : ph.pad;
@@ -113,8 +117,8 @@
           {cur && cur.cut ? <div className="tr-cutin"><div className="tr-cutband">{trPortrait(cur.who, 70, 84)}<b>{cur.cut}!</b></div></div> : null}
           {stageFx === 'crack' ? trShards() : null}
         </div>
-        <div className={'tr-thead' + (tv.fx === 'hit' ? ' shake' : '')}><div><b>{TR.title}</b><div className="tr-mut">재판 · {T.phase + 1}/{TR.phases.length}</div></div>
-          <div className="tr-hp">{Array.from({ length: maxHp }, (_, i) => <i key={i} className={(i < T.hp ? 'on' : '') + (tv.fx === 'hit' && i === T.hp ? ' brk' : '')}>{tv.fx === 'hit' && i === T.hp ? <><u /><u /><u /><u /></> : null}</i>)}</div>
+        <div className={'tr-thead' + (tv.fx === 'hit' ? ' shake' : '')}><div><b>{TR.title}</b><div className="tr-mut">{TR.scene ? '장면' : '재판'} · {T.phase + 1}/{TR.phases.length}</div></div>
+          <div className="tr-hp" style={TR.scene ? { visibility: 'hidden' } : undefined}>{Array.from({ length: maxHp }, (_, i) => <i key={i} className={(i < T.hp ? 'on' : '') + (tv.fx === 'hit' && i === T.hp ? ' brk' : '')}>{tv.fx === 'hit' && i === T.hp ? <><u /><u /><u /><u /></> : null}</i>)}</div>
           {debug ? <button className="tr-hbtn" onClick={() => setState(v => TroemereiNPC.trialStep(TN_WORLD, v, 'QUIT'))}>중단</button> : null}</div>
         {/* 쟁점 진행: 풀린 쟁점은 답이 붙고, 지금 쟁점은 빛난다 */}
         <div className="tr-issues">{issues.map((x, i) => { const held = ((T.hold || 0) & (1 << i)) && !(x.confirmAt != null && T.phase > x.confirmAt), sv = T.phase > solvedUntil(x.id) && !held; return <div key={x.id} className={'tr-issue' + (sv ? ' done' : '') + (held ? ' hold' : '') + (tv.fly && tv.fly.k === i ? ' pop' : '') + (x.id === issueOf && !sv ? ' now' : '')}><i>{i + 1}</i>{held ? '보류 · ' + x.q : sv ? x.a : x.id === issueOf ? x.q : '? ? ?'}</div>; })}</div>

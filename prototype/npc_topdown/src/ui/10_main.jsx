@@ -1,6 +1,6 @@
 //@조각 10_main — 본체 Troemerei 시작 — 상태·효과(지목 공지·비켜 달라는 말·이동·배율)·입력·AI 인계(send·applyReply)·휴식 skipTo (원래 component.jsx 454~773줄. build.mjs가 src/ui/*.jsx를 이름순으로 이어 붙이고 이 첫 줄은 뺀다)
 // AI 출력: <Troemerei s='상태코드' d='이름:대사|*서술' />  (자유 행동 P에만 t='초', 사건 코드는 e='…', 대화 상대의 마음 변화는 r='t+1')
-function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: pTag = '' }) {
+function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: pTag = '', l: lTag = '' }) {
   const parsed = useMemo(() => TroemereiTalk.parse(d), [d]), lines = useMemo(() => TroemereiTalk.paginate(parsed), [parsed]);
   const free = !!String(f).trim();
   const [boot] = useState(() => {
@@ -15,9 +15,12 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
       // 마음 변화(r): 대화(T·I)·반론(R) 상대에게만, 척도마다 ±1단계까지
       let rc = null; if (r && base.pend && ['T', 'I', 'R'].includes(base.pk)) { const x = TroemereiNPC.applyRel(TN_WORLD, base, base.pend, r); base = x.state; if (Object.keys(x.changed).length) rc = { id: base.pend, changed: x.changed }; }
       // 성향 변화(p): 플레이어가 말이나 행동을 보낸 응답에만(T·I·R·P·A), 축마다 한 번에 조금씩
-      let pcg = null; if (pTag && ['T', 'I', 'R', 'P', 'A'].includes(base.pk)) { const x = TroemereiNPC.applyPers(TN_WORLD, base, pTag); base = x.state; if (Object.keys(x.changed).length) pcg = x.changed; }
+      let pcg = null; if (pTag && ['T', 'I', 'R', 'P', 'A', 'S'].includes(base.pk)) { const x = TroemereiNPC.applyPers(TN_WORLD, base, pTag); base = x.state; if (Object.keys(x.changed).length) pcg = x.changed; }
       if (pcg) rc = { ...(rc || {}), pers: pcg };
       // 재판 반론(R)의 응답: 사건 코드가 인정되면 다음 단계(applyEvent가 처리), 아니면 재판 체력 -1. 재판 중에는 시간이 흐르지 않는다.
+      // 장면 속 자유 발언(S)의 응답: 거짓말 판정 l이 맞는 형식이면 다음 단계, 아니면 같은 입력 창으로(다시 보내기). 시간은 흐르지 않는다.
+      if (base.pk === 'S') { const x = TroemereiNPC.applySpeak(TN_WORLD, base, lTag); if (x.ok) base = x.state;
+        return { base: TroemereiNPC.applyTalk(TN_WORLD, base, 0), error: '', ev, heard, rmode: true, tres: x.ok ? 'ok' : 'retry', rc }; }
       if (base.pk === 'R') {
         let tres = 'ok';
         if (!(ev && ev.accepted)) { const h = TroemereiNPC.trialHit(TN_WORLD, base); base = h.state; tres = h.result; }
@@ -87,20 +90,20 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   const blockSeen = useRef('');
   const callSeen = useRef(null);
   useEffect(() => {
-    const c = (TN_WORLD.cases || []).find(c => c.gather), st = c && state && (state.cases || {})[c.id]; if (!st || st[0] !== 3 || state.trial) { callSeen.current = null; return; }
+    const c = state && (TN_WORLD.cases || []).find(c => c.gather && ((state.cases || {})[c.id] || [])[0] === 3), st = c && (state.cases || {})[c.id]; if (!st || st[0] !== 3 || state.trial) { callSeen.current = null; return; }
     const G = c.gather, n = G.callFlags.filter(f => state.flags[f]).length, forced = !!state.flags[G.forceFlag], key = n + (forced ? 'F' : '');
     if (callSeen.current === null) { callSeen.current = key; if (!n && !forced) return; } else if (callSeen.current === key) return; callSeen.current = key;
     const me = (state.player.look && state.player.look.name) || '손님', here = trArea(state.player.x, state.player.y);
-    const door = TN_WORLD.map.landmarks.find(l => l.id === 'court_door'), path = door ? TroemereiNPC.route(TN_WORLD, state, state.player, door, { ignorePlayer: true }) : [];
+    const door = TN_WORLD.map.landmarks.find(l => l.id === (G.door || 'court_door')), path = door ? TroemereiNPC.route(TN_WORLD, state, state.player, door, { ignorePlayer: true }) : [];
     const names = []; for (const q of path) { const a = trArea(q.x, q.y); if (a !== '통로' && a !== names[names.length - 1] && a !== here) names.push(a); }
     const way = names.length ? '혹시 길을 모르셔서 못 오시는 거라면, 지금 계신 ' + here + '에서 ' + names.join(' → ') + ' 순서로 오시면 됩니다.' : '';
-    const L = forced ? ['기다리게 해 드려 송구합니다만, ' + me + ' 님. 이제 제가 직접 모시겠습니다.', '재판에 늦으신 만큼의 책임은 지셔야 합니다.']
-      : [['손님 여러분께 안내 말씀 드립니다. ' + me + ' 님, 다른 손님들께서는 ' + G.area + '으로 모이고 계십니다.', me + ' 님께서 오셔야 재판을 시작할 수 있습니다.'],
+    const what = G.what || '재판', L = forced ? ['기다리게 해 드려 송구합니다만, ' + me + ' 님. 이제 제가 직접 모시겠습니다.', G.what ? '' : '재판에 늦으신 만큼의 책임은 지셔야 합니다.'].filter(Boolean)
+      : [['손님 여러분께 안내 말씀 드립니다. ' + me + ' 님, 다른 손님들께서는 ' + G.area + '으로 모이고 계십니다.', me + ' 님께서 오셔야 ' + (G.what ? '안내를' : '재판을') + ' 시작할 수 있습니다.'],
          [me + ' 님. 다시 한번 말씀드립니다. 손님 모두가 모이셨습니다. ' + me + ' 님만 오시면 됩니다.'],
          [me + ' 님, 마지막으로 안내해 드립니다. 잠시 뒤에도 오지 않으시면 제가 직접 모시겠습니다.']][Math.min(n, 3) - 1] || [];
     const lines = [...L, ...(forced ? [] : [way])].filter(Boolean).map(t => ({ speaker: TR_HOST.name, expression: '', text: t, narration: false }));
     setTalk({ npc: null, local: TroemereiTalk.paginate(lines), idx: 0, shown: 0, fresh: false, done: false, block: TR_HOST.name + ' · ' + G.area + ' 호출',
-      news: { kind: 'me', look: state.player.look, head: forced ? '모셔 가겠습니다' : me + ' 님 호출', sub: forced ? me + ' 님' : '재판 소집 · ' + (forced ? '' : n + '번째 안내'), t: trHM(state.clock), place: '지하 ' + G.area, ticker: me + ' 님, ' + G.area + '으로 와 주십시오 · 모든 손님이 모여야 재판을 시작할 수 있습니다' } });
+      news: { kind: 'me', look: state.player.look, head: forced ? '모셔 가겠습니다' : me + ' 님 호출', sub: forced ? me + ' 님' : what + ' 소집 · ' + (forced ? '' : n + '번째 안내'), t: trHM(state.clock), place: G.place || ('지하 ' + G.area), ticker: me + ' 님, ' + G.area + '으로 와 주십시오 · 모든 손님이 모여야 ' + (G.what ? '안내를' : '재판을') + ' 시작할 수 있습니다' } });
     setSheet(''); setMenu(null);
   }, [state ? JSON.stringify((TN_WORLD.cases || []).filter(c => c.gather).map(c => [((state.cases || {})[c.id] || [])[0], c.gather.callFlags.map(f => !!state.flags[f]), !!state.flags[c.gather.forceFlag]])) : '']);
   useEffect(() => { const b = state && state.block; if (!b || state.trial) return; const key = b.npc + '@' + b.at; if (blockSeen.current === key) return; blockSeen.current = key;
