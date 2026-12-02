@@ -232,7 +232,8 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   // 추리(A)·자유 행동(P): 지금 같은 방에서 보이는 사람과 그들이 하던 일(대상이 없으므로 현장 인물을 알려 준다)
   function presentLine(next) { const v = next.npcs.filter(n => trVisible(next, n)); return '함께 있는 사람: ' + (v.length ? v.map(n => trNpc(n.id).name + '(' + TroemereiNPC.describe(TN_WORLD, next, n) + ')').join(', ') : '없음'); }
   function meLine(next) { const L = next.player.look; if (!L) return ''; const pl = TR_PERS.map(a => { const lv = TroemereiNPC.persLevel(TN_WORLD, next, a.id); return lv ? trPersWord(a, lv) : ''; }).filter(Boolean);
-    return '나: ' + L.name + ' (' + AV.g[L.g] + ')' + (pl.length ? ' · 성향: ' + pl.join(', ') : ''); }
+    const ev = TroemereiNPC.persOpen(TN_WORLD, next).map(e => '성향' + e.code);   // 열린 성향 사건(로어북 「성향+코드」가 상황을 알려 줌, 12-02)
+    return '나: ' + L.name + ' (' + AV.g[L.g] + ')' + (pl.length ? ' · 성향: ' + pl.join(', ') : '') + (ev.length ? ' · 열린 성향 사건: ' + ev.join(', ') : ''); }
   function evidLine(next) { const it = (TN_WORLD.items || []).filter(x => (next.player.items || {})[x.id] !== undefined); return it.length ? '내 증거: ' + it.map(x => x.name).join(', ') : ''; }
   // A·P: 현장 인물마다 관계와 최근 기억(코드). 반응할 사람이 아는 것만 넘긴다.
   function presentCtx(next) { return next.npcs.filter(n => trVisible(next, n)).flatMap(n => npcContext(next, n.id).slice(1)); }
