@@ -496,11 +496,15 @@ test('층 연결(계단)과 숨은 공간: 경로가 계단을 지나고, 정해
   assert.deepEqual([t.player.x, t.player.y], far, '계단 반대쪽으로 이어져야 함');
 });
 
-test('1장 모이기: 시신 발견 뒤 전망 바위에 모인 사람은 서로 다른 칸에 서고, 맴돌지 않으며, 계산이 빠름(12-02 몰림 수정)', () => {
+test('1장 모이기: 시신 발견 뒤 20:30까지 전원이 전망 바위에 모이고, 서로 다른 칸에 서고, 맴돌지 않으며, 계산이 빠름(12-02 몰림 수정)', () => {
   const w = W1, J = w.cases.find(c => c.id === 'J1'), A_ = w.map.areas.findIndex(a => a.name === J.task.area);
   let walk = 0; const a = w.map.areas[A_]; for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) if (E.walkable(w, x, y) && E.areaOf(w, x, y) === A_) walk++;
   assert.ok(walk >= w.npcs.length * 2, '모이는 방의 걷는 칸(' + walk + ')이 인원의 두 배 이상');
   let s = goTo(w, E.createWorld(w), 86400 + 20 * 3600 + 15 * 60), most = 0; const t0 = Date.now();
+  // 12-02 사용자 제보: 20:30까지 못 모이는 사람(입구에서 일을 시작했다가 맞바꾸기로 이끼 비탈에 밀려남). 희생자 빼고 전원이 방 안 머무는 칸에
+  { const s30 = goTo(w, JSON.parse(JSON.stringify(s)), 86400 + 20 * 3600 + 30 * 60), vic = J.gather.victim;
+    const out = s30.npcs.filter(n => n.id !== vic && E.areaOf(w, n.x, n.y) !== A_).map(n => n.id + '@' + n.x + ',' + n.y);
+    assert.deepEqual(out, [], '20:30에 전망 바위 밖'); }
   for (let k = 0; k < 8; k++) {
     s = E.advance(w, s, 600);
     const g = s.npcs.filter(n => n.intent && n.intent.id === J.task.id), busy = g.filter(n => n.mode === 'busy');
@@ -650,6 +654,21 @@ test('성향: 극 이름·축 id로 기울고, 단계(10·30)·한계(±50), AI 
   assert.equal(E.persLevel(w, s, 'e'), 1); assert.equal(E.persLevel(w, s, 'b'), -2); assert.equal(E.persLevel(w, s, 'h'), 0); assert.equal(E.persLevel(w, s, 'o'), -2);
   const r = E.applyPers(w, s, '이성+3 이성+ 대담+9 없는축+'); assert.deepEqual(r.state.player.pers, { e: 9, b: -26, h: 0, o: -50 }); assert.deepEqual(r.changed, { e: -3, b: 5 });
   const back = C.unpack(w, C.pack(w, r.state)); assert.deepEqual(back.player.pers, r.state.player.pers);
+});
+
+test('성향 사건·자유 판정 간격(12-02): 열린 사건 코드만 한 번, 반대 극으로 다시 와도 무시, 자유 p는 축마다 2시간에 한 번, 상태 코드 왕복', () => {
+  const w = require('../src/world_ch1.json'), P = w.pers; assert.equal(P.events.length, 8); assert.equal(P.freeGap, 7200);
+  let s = E.createWorld(w); s.clock = 86400 + 8 * 3600; s.day = 2;   // 2일 08:00: K1P2(07~12시)·K1P4 열림, K1P5(19:30~) 안 열림
+  const open = E.persOpen(w, s).map(e => e.code); assert.ok(open.includes('K1P2') && open.includes('K1P4') && !open.includes('K1P5'), open.join(','));
+  let r = E.applyPers(w, s, "K1P2:대담 K1P5:대담"); assert.deepEqual(r.changed, { b: 3 }); assert.deepEqual(r.events, ['K1P2'], '안 열린 K1P5는 무시');
+  s = r.state; assert.ok(!E.persOpen(w, s).some(e => e.code === 'K1P2'), '쓴 사건은 더 안 열림');
+  r = E.applyPers(w, s, "K1P2:신중"); assert.deepEqual(r.changed, {}, '같은 사건을 반대 극으로 다시 보내도 무시');
+  r = E.applyPers(w, s, '감정+2'); assert.deepEqual(r.changed, { e: 2 }); s = r.state;
+  r = E.applyPers(w, s, '감정+2 진실+1'); assert.deepEqual(r.changed, { h: 1 }, '같은 축 자유 판정은 2시간 안에 다시 안 됨');
+  s = r.state; const back = C.unpack(w, C.pack(w, s));
+  assert.deepEqual(back.player.persUsed, { K1P2: 1 }); assert.equal(C.pack(w, back), C.pack(w, s), '상태 코드 왕복');
+  s.clock += 7200; r = E.applyPers(w, s, '감정+2'); assert.deepEqual(r.changed, { e: 2 }, '2시간 뒤에는 다시');
+  const b2 = C.unpack(w, C.pack(w, back)); b2.clock = back.clock + 3600; assert.deepEqual(E.applyPers(w, b2, '감정+1').changed, {}, '상태 코드를 거쳐도 남은 간격 유지');
 });
 
 test('팔찌 전지: 시간·기능으로 줄고, 교체하면 새로, 0 뒤 1분이면 사망, 상태 코드에 남음', () => {

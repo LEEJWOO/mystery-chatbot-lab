@@ -5,7 +5,7 @@ const TroemereiCodec = (() => {
   const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const MODES = ['idle', 'moving', 'busy', 'paused', 'accompany'];
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-  const VERSION = 14;   // 13: 플레이어 성향(pers) · 14: 경로의 건너뛰는 칸(계단·정문) 저장
+  const VERSION = 15;   // 13: 플레이어 성향(pers) · 14: 경로의 건너뛰는 칸(계단·정문) 저장 · 15: 성향 사건 사용 표시·자유 판정 남은 간격
   // 플레이어 외형 항목(체크인): 성별·앞머리·뒷머리·머리색·눈 모양·눈동자색·피부·옷·옷 색·장신구
   const LOOK_KEYS = ['g', 'hf', 'hb', 'hc', 'eye', 'ec', 'sk', 'of', 'oc', 'ac'];
   const KINDS = ['', 'T', 'I', 'A', 'P', 'R'];
@@ -19,7 +19,7 @@ const TroemereiCodec = (() => {
     return hash32(JSON.stringify(strip({ id: w.map.id, v: w.version || 1, dv: w.dataVersion || 0, rows: w.map.rows, areas: w.map.areas.map(a => [a.x0, a.y0, a.x1, a.y1]),
       lm: w.map.landmarks, props: w.map.props || [], npcs: w.npcs, rules: w.onComplete || [], pl: w.player, facts: (w.facts || []).map(f => [f.id, f.code]),
       flags: w.flagNames || [], items: w.items || [], scenes: w.scenes || [], events: w.events || {}, branches: w.branches || [], notices: (w.notices || []).map(n => n.time),
-      cases: w.cases || [], rel: ((w.rel || {}).scales || []).map(x => [x.id, x.key, (x.levels || []).length, !!x.opposite]), relGain: [(w.rel || {}).aiStep || 0, (w.rel || {}).firstTalk || {}], slots: w.slots || [], pers: ((w.pers || {}).axes || []).map(a => a.id), markers: w.markers || [], trials: w.trials || [], chapter: w.chapter || 1, search: w.searchSeconds || 0 })));
+      cases: w.cases || [], rel: ((w.rel || {}).scales || []).map(x => [x.id, x.key, (x.levels || []).length, !!x.opposite]), relGain: [(w.rel || {}).aiStep || 0, (w.rel || {}).firstTalk || {}], slots: w.slots || [], pers: ((w.pers || {}).axes || []).map(a => a.id), persEv: ((w.pers || {}).events || []).map(e => [e.code, e.axis, e.w, e.from, e.until]), persGap: (w.pers || {}).freeGap || 0, markers: w.markers || [], trials: w.trials || [], chapter: w.chapter || 1, search: w.searchSeconds || 0 })));
   }
   function taskTable(w) {
     const list = [];
@@ -122,6 +122,8 @@ const TroemereiCodec = (() => {
     // 체크인 외형: 없으면 0. 있으면 1 + 항목 번호들 + 이름(UTF-8)
     { const L = s.player.look; if (!L) o.uint(0); else { o.uint(1); for (const k of LOOK_KEYS) o.uint(Math.max(0, L[k] | 0)); const nb = Array.from(new TextEncoder().encode(String(L.name || '').slice(0, 12))); o.uint(nb.length); nb.forEach(v => o.byte(v)); } }
     for (const a of (w.pers || {}).axes || []) o.uint(Math.max(0, Math.min(100, (((s.player.pers || {})[a.id]) | 0) + 50))); // 성향(−50~+50 → 0~100)
+    { let pu = 0; ((w.pers || {}).events || []).forEach((e, i) => { if ((s.player.persUsed || {})[e.code]) pu += 2 ** i; }); o.uint(pu); } // 쓴 성향 사건
+    { const gap = (w.pers || {}).freeGap || 0; for (const a of (w.pers || {}).axes || []) { const t = (s.player.persFree || {})[a.id]; o.uint(t === undefined || !gap ? 0 : Math.max(0, Math.ceil((t + gap - clock) / 60))); } } // 자유 판정 남은 간격(분)
     for (const sc of w.scenes || []) { const v = (s.player.scenes || {})[sc.id]; o.uint(v === undefined ? 0 : clock - v + 1); } // 목격 장면 해금 시각
     let tk = 0; w.npcs.forEach((n, i) => { if ((s.player.talked || {})[n.id] !== undefined) tk |= 1 << i; }); o.uint(tk); // 말 걸어 본 인물
     const rs = (w.rel || {}).scales || [];
@@ -168,6 +170,8 @@ const TroemereiCodec = (() => {
     s.player.given = {}; { let gv = r.uint(); (w.items || []).forEach((it, i) => { if (Math.floor(gv / 2 ** i) % 2) s.player.given[it.id] = 1; }); }
     { if (r.uint()) { const L = {}; for (const k of LOOK_KEYS) L[k] = r.uint(); const n = r.uint(), nb = []; for (let q = 0; q < n; q++) nb.push(r.byte()); L.name = new TextDecoder().decode(new Uint8Array(nb)); s.player.look = L; } else s.player.look = null; }
     s.player.pers = {}; for (const a of (w.pers || {}).axes || []) s.player.pers[a.id] = r.uint() - 50;
+    s.player.persUsed = {}; { const pu = r.uint(); ((w.pers || {}).events || []).forEach((e, i) => { if (Math.floor(pu / 2 ** i) % 2) s.player.persUsed[e.code] = 1; }); }
+    s.player.persFree = {}; { const gap = (w.pers || {}).freeGap || 0; for (const a of (w.pers || {}).axes || []) { const v = r.uint(); if (v) s.player.persFree[a.id] = clock + v * 60 - gap; } }
     s.player.scenes = {}; for (const sc of w.scenes || []) { const v = r.uint(); if (v) s.player.scenes[sc.id] = clock - (v - 1); }
     s.player.talked = {}; const tk = r.uint(); w.npcs.forEach((n, i) => { if (tk & (1 << i)) s.player.talked[n.id] = 0; });
     s.player.rel = {}; for (const spec of w.npcs) { const o = {}; for (const sc of ((w.rel || {}).scales || [])) if (spec.rel && spec.rel[sc.id] !== undefined) o[sc.id] = r.uint(); s.player.rel[spec.id] = o; }

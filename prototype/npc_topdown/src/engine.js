@@ -223,7 +223,11 @@ const TroemereiNPC = (() => {
     if(task.targetPlayer)return {target:s.player,goal:{x:s.player.x,y:s.player.y}}; // 플레이어를 찾아가 먼저 말 걸기
     if(task.targetNpc){const n=node(s,task.targetNpc);return n?{target:n,goal:{x:n.x,y:n.y}}:null;}
     // area: 그 방의 빈칸(spot번째로 가운데에 가까운 칸). spread(여럿이 함께 받는 모이기 일정): spot 대신 인물 번호 → 사람마다 다른 칸(12-02 몰림 수정 — 전엔 모두 같은 한 칸으로 가서 맴돎)
-    if(task.area){const k=task.spot!=null?task.spot:(task.spread&&n?Math.max(0,w.npcs.findIndex(x=>x.id===n.id)):0);const c=areaCell(w,task.area,k);return c?{target:null,goal:c}:null;}
+    if(task.area){const k=task.spot!=null?task.spot:(task.spread&&n?Math.max(0,w.npcs.findIndex(x=>x.id===n.id)):0);let c=areaCell(w,task.area,k);
+      // 모이기: 내 자리를 남이 차지했으면 가장 가까운 빈 머무는 칸으로(12-02 — 전엔 방 첫 칸(입구)에서 바로 일을 시작해 뒤 사람을 막고, 맞바꾸기로 방 밖에 밀려났다)
+      if(c&&task.spread&&n&&s&&s.npcs.some(o=>o!==n&&o.x===c.x&&o.y===c.y)){const occ=new Set();for(const o of s.npcs)if(o!==n)occ.add(o.x*1000+o.y);
+        let b=null,bd=1e9;for(const q of areaCells(w,task.area)){if(occ.has(q.x*1000+q.y))continue;const d=Math.abs(q.x-n.x)+Math.abs(q.y-n.y);if(d<bd){bd=d;b=q;}}if(b)c={x:b.x,y:b.y};}
+      return c?{target:null,goal:c}:null;}
     const p=landmark(w,task.landmark);return p?{target:null,goal:{x:p.x,y:p.y}}:null;
   }
   const cellCache=new WeakMap();
@@ -246,6 +250,11 @@ const TroemereiNPC = (() => {
       const st=((w.map.seats||{})[name]||[]).filter(([x,y])=>walkable(w,x,y)).map(([x,y])=>({x,y,d:Math.abs(x-cx)+Math.abs(y-cy)}));
       if(st.length)m[name]=st.sort((p,q)=>p.d-q.d||p.y-q.y||p.x-q.x);}
     const o=m[name];return o.length?{x:o[k%o.length].x,y:o[k%o.length].y}:null;}
+  function areaCells(w,name){areaCell(w,name,0);return (cellCache.get(w)||{})[name]||[];}   // 그 방의 머무는 칸 목록(문·통로 칸 제외)
+  const restSet=new WeakMap();
+  function isRest(w,name,x,y){let m=restSet.get(w);if(!m){m={};restSet.set(w,m);}if(!m[name])m[name]=new Set(areaCells(w,name).map(q=>q.x*1000+q.y));return m[name].has(x*1000+y);}
+  // 일하던 사람이 맞바꾸기로 일하던 방 밖에 밀려나면 다시 걸어 들어간다(12-02 — 전엔 밖에서 계속 '일하는 중')
+  function pushedOut(w,s,o){if(o&&o.mode==='busy'&&o.intent&&o.intent.area&&areaOf(w,o.x,o.y)!==w.map.areas.findIndex(a=>a.name===o.intent.area)){o.mode='moving';o.route=[];o.nextMoveAt=s.clock+2;}}
   function routeFor(w,s,n,task,o={}){
     const g=goalOf(w,s,task,n);if(!g)return null;
     if(g.target){
@@ -309,9 +318,12 @@ const TroemereiNPC = (() => {
       score:Math.max(0.05,(t.weight||1)*(t.id===n.lastTask?0.2:1))}));
     const task=clone(weightedPick(s,choices));
     const way=routeFor(w,s,n,task);
-    if(way===null ||(!way.length&&!hasReached(w,s,n,task))){
+    // 모이기 일정을 이미 그 방 머무는 칸에서 받았는데 내 자리가 사람에 둘러싸여 길이 없으면 지금 칸에서 시작(12-02 — 전엔 20초마다 다시 고르며 대기)
+    const hereOK=task.spread&&task.area&&areaOf(w,n.x,n.y)===w.map.areas.findIndex(a=>a.name===task.area)&&isRest(w,task.area,n.x,n.y);
+    if(!hereOK&&(way===null ||(!way.length&&!hasReached(w,s,n,task)))){
       n.nextMoveAt=s.clock+20;return;
     }
+    if(hereOK&&!(way&&way.length)){n.intent=task;n.route=[];arrive(w,s,n,true);return;}
     n.intent=task;n.mode='moving';n.route=way;n.nextMoveAt=s.clock+(spec.stepSeconds||7);n.blockedSince=null;
     addLog(w,s,nm(w,s,spec.id)+'이(가) 새로운 목적지를 향해 움직이기 시작했다.','npc',n);
     if(!way.length)arrive(w,s,n);
@@ -324,7 +336,7 @@ const TroemereiNPC = (() => {
     const occupied=s.npcs.some(other=>other.id!==n.id&&other.x===g.goal.x&&other.y===g.goal.y);
     if(occupied&&manhattan(n,g.goal)===1)return true;
     // 모이기 일정: 자기 칸이 막혀 있어도 그 방 안에 들어왔으면 도착으로 친다(12-02 — 빈칸을 찾아 맴돌지 않게)
-    return !!(task.spread&&task.area&&occupied&&areaOf(w,n.x,n.y)===w.map.areas.findIndex(a=>a.name===task.area));
+    return !!(task.spread&&task.area&&occupied&&areaOf(w,n.x,n.y)===w.map.areas.findIndex(a=>a.name===task.area)&&isRest(w,task.area,n.x,n.y));   // 입구·통로 칸은 도착 아님
   }
   function arrive(w,s,n,here){   // here: 방 안 지금 칸에서 일을 시작(자리가 막혔을 때, 12-02)
     const spec=w.npcs.find(x=>x.id===n.id),task=n.intent;
@@ -396,7 +408,7 @@ const TroemereiNPC = (() => {
       if(!(r&&r.length))r=routeFor(w,s,n,n.intent,{passMoving:true});
       n.route=r||[];
       // 방 일정인데 이미 그 방 안이고 자리까지 길이 안 나오면(자리가 남에게 막힘) 지금 칸에서 도착으로 친다(12-02 몰림 수정 — 전엔 12초마다 길을 다시 찾으며 맴돎)
-      if(!n.route.length&&n.intent.area&&areaOf(w,n.x,n.y)===w.map.areas.findIndex(a=>a.name===n.intent.area)){arrive(w,s,n,true);return;}
+      if(!n.route.length&&n.intent.area&&areaOf(w,n.x,n.y)===w.map.areas.findIndex(a=>a.name===n.intent.area)&&(!n.intent.spread||isRest(w,n.intent.area,n.x,n.y))){arrive(w,s,n,true);return;}
       if(!n.route.length){n.nextMoveAt=s.clock+12;return;}
     }
     const next=n.route[0];const blocker=posKey(next.x,next.y);
@@ -413,7 +425,7 @@ const TroemereiNPC = (() => {
         if(side){n.x=side.x;n.y=side.y;n.route=[];n.blockedSince=null;n.nextMoveAt=s.clock+(w.npcs.find(x=>x.id===n.id).stepSeconds||7);
           addLog(w,s,nm(w,s,n.id)+'이(가) '+nm(w,s,other.id)+'에게 길을 비켜 주었다.','npc',n);return;}
         // 비킬 옆칸이 없는 좁은 문·통로: 서로 어깨를 비켜 자리를 맞바꾼다(둘 다 멈춰 서는 교착 방지)
-        const ox=other.x,oy=other.y;other.x=n.x;other.y=n.y;other.route.shift();n.x=ox;n.y=oy;n.route.shift();n.blockedSince=null;other.blockedSince=null;
+        const ox=other.x,oy=other.y;other.x=n.x;other.y=n.y;other.route.shift();n.x=ox;n.y=oy;n.route.shift();n.blockedSince=null;other.blockedSince=null;pushedOut(w,s,other);
         const st=id=>w.npcs.find(x=>x.id===id).stepSeconds||7;n.nextMoveAt=s.clock+st(n.id);other.nextMoveAt=Math.max(other.nextMoveAt,s.clock+st(other.id));
         if(hasReached(w,s,n,n.intent))arrive(w,s,n);if(hasReached(w,s,other,other.intent))arrive(w,s,other);
         return;
@@ -430,7 +442,7 @@ const TroemereiNPC = (() => {
       // 다른 인물이 막은 채 6초(일하는 중이면 12초) 넘게 비켜 주지 않으면: 어깨를 비켜 자리를 맞바꾼다(문간 교착 방지)
       if(blockedByNpc&&!blockedByPlayer){const o=s.npcs.find(q=>q.id!==n.id&&posKey(q.x,q.y)===blocker);
         if(o&&o.mode!=='accompany'&&s.clock-n.blockedSince>=(o.mode==='busy'?12:6)){
-          o.x=n.x;o.y=n.y;o.route=[];n.x=next.x;n.y=next.y;n.route.shift();n.blockedSince=null;
+          o.x=n.x;o.y=n.y;o.route=[];n.x=next.x;n.y=next.y;n.route.shift();n.blockedSince=null;pushedOut(w,s,o);
           n.nextMoveAt=s.clock+(w.npcs.find(x=>x.id===n.id).stepSeconds||7);if(hasReached(w,s,n,n.intent))arrive(w,s,n);return;}}
       if(s.clock-n.blockedSince>=8){
         const alternate=routeFor(w,s,n,n.intent);
@@ -625,17 +637,25 @@ const TroemereiNPC = (() => {
   // ---------- 플레이어 성향(인격): 축마다 왼쪽 극(+) ~ 오른쪽 극(−), 0 = 치우치지 않음 ----------
   // w.pers={axes:[{id,l,r}], max:50, tiers:[10,30], aiStep:3}. 값의 크기가 아니라 '어느 쪽으로 얼마나 기울었나'(단계 −2~+2)를 본다.
   function persAxes(w){return (w.pers&&w.pers.axes)||[];}
-  function persInit(w,player){player.pers={};for(const a of persAxes(w))player.pers[a.id]=0;}
+  function persInit(w,player){player.pers={};for(const a of persAxes(w))player.pers[a.id]=0;player.persUsed={};player.persFree={};}
   function persAxis(w,key){const k=String(key);return persAxes(w).find(a=>a.id===k||a.l===k||a.r===k);}
   // d: {축 id 또는 극 이름: 점수} — 극 이름이면 그 극 쪽으로(오른쪽 극 이름은 −)
   function persAdd(w,s,d){if(!d)return;const P=s.player.pers||(s.player.pers={}),M=(w.pers&&w.pers.max)||50;
     for(const k in d){const a=persAxis(w,k);if(!a)continue;const sg=k===a.r?-1:1;P[a.id]=Math.max(-M,Math.min(M,(P[a.id]|0)+sg*(d[k]|0)));}}
   function persLevel(w,s,id){const v=(((s.player||{}).pers||{})[id])|0,T=(w.pers&&w.pers.tiers)||[10,30],a=Math.abs(v),lv=a>=T[1]?2:a>=T[0]?1:0;return v<0?-lv:lv;}
-  // AI의 p='감정+2 질서+1': 극 이름(또는 축 id)+부호+무게(1~5, 없으면 1). 축마다 한 번, 무게는 aiMax까지
+  // 성향 사건(w.pers.events): 지금 열려 있고 아직 안 쓴 것 — 화면이 메시지에 「성향+코드」로 넣는다(12-02)
+  function persOpen(w,s){const U=(s.player||{}).persUsed||{};return ((w.pers&&w.pers.events)||[]).filter(e=>!U[e.code]&&s.clock>=e.from&&s.clock<e.until);}
+  // AI의 p: ① 사건 코드 'K1P2:대담' — 열린 사건만, 사건마다 한 번, 점수는 세계 데이터(w) / ② 자유 판정 '감정+2'(극 이름+부호+무게 1~aiMax) — 축마다 freeGap초에 한 번(12-02 사용자: 2시간).
+  // 한 응답에 축마다 한 번(사건 코드가 먼저).
   function applyPers(w,state,code){
-    const out={state,changed:{}};if(!code||!persAxes(w).length)return out;
-    const s=clone(state),cap=(w.pers&&w.pers.aiMax)||5,d={},re=/([A-Za-z가-힣]+)\s*([+-])\s*(\d?)/g;let m;
-    while((m=re.exec(String(code)))){const a=persAxis(w,m[1]);if(!a||d[a.id]!==undefined)continue;const toR=m[1]===a.r,n=Math.max(1,Math.min(cap,+m[3]||1));d[a.id]=((m[2]==='+')!==toR?1:-1)*n;}
+    const out={state,changed:{},events:[]};if(!code||!persAxes(w).length)return out;
+    const s=clone(state),P=w.pers||{},cap=P.aiMax||5,gap=P.freeGap||0,d={},U=s.player.persUsed||(s.player.persUsed={}),F=s.player.persFree||(s.player.persFree={});
+    let str=String(code);const er=/([A-Z][A-Z0-9]{3})\s*[:：]\s*([가-힣]+)/g;let m;
+    while((m=er.exec(str))){const e=persOpen(w,s).find(x=>x.code===m[1]),a=e&&persAxes(w).find(x=>x.id===e.axis);
+      if(!a||(m[2]!==a.l&&m[2]!==a.r)||d[a.id]!==undefined)continue;d[a.id]=(m[2]===a.l?1:-1)*(e.w||3);U[e.code]=1;out.events.push(e.code);}
+    str=str.replace(er,' ');const re=/([A-Za-z가-힣]+)\s*([+-])\s*(\d?)/g;
+    while((m=re.exec(str))){const a=persAxis(w,m[1]);if(!a||d[a.id]!==undefined)continue;if(gap&&F[a.id]!==undefined&&s.clock-F[a.id]<gap)continue;
+      const toR=m[1]===a.r,n=Math.max(1,Math.min(cap,+m[3]||1));d[a.id]=((m[2]==='+')!==toR?1:-1)*n;F[a.id]=s.clock;}
     const before=JSON.stringify(s.player.pers||{});persAdd(w,s,d);
     if(JSON.stringify(s.player.pers||{})!==before)out.changed=d;out.state=s;return out;
   }
@@ -847,6 +867,6 @@ const TroemereiNPC = (() => {
     for(const x of [s.player,...s.npcs])if(!walkable(w,x.x,x.y,s))throw Error('Invalid position '+x.x+','+x.y);
     return true;
   }
-  return {tideLow, battery, createWorld, nm, inInvestigation, branchLetter, relScales, relLevel, relAdd, applyRel, persAxes, persLevel, persAdd, applyPers, startTrial, trialHit, trialStep, caller, parseK, lineOfSight, advance, advanceUntil, absTime, itemsAt, slotOf, advanceSlow, applyEvent, hearFacts, factCode, markers, dispatch, applyTalk, talkSeconds, describe, areaOf, sees, route, walkable, clock, diagnostics, validate, clone};
+  return {tideLow, battery, createWorld, nm, inInvestigation, branchLetter, relScales, relLevel, relAdd, applyRel, persAxes, persLevel, persAdd, applyPers, persOpen, startTrial, trialHit, trialStep, caller, parseK, lineOfSight, advance, advanceUntil, absTime, itemsAt, slotOf, advanceSlow, applyEvent, hearFacts, factCode, markers, dispatch, applyTalk, talkSeconds, describe, areaOf, sees, route, walkable, clock, diagnostics, validate, clone};
 })();
 if(typeof module!=='undefined')module.exports=TroemereiNPC;

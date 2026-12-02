@@ -76,4 +76,11 @@ world.facts.forEach(f => {
   lore.push(`[항목] 이름: 기억${f.code}`, `- 키워드: 기억${f.code} / 검색 범위: 현재 유저 입력만`, '- 내용:',
     `기억${f.code}: ` + [...self, f.seen ? '(목격) ' + f.seen : ''].filter(Boolean).join(' / ') + ' — 이 기억은 메시지의 기억 줄에 이 코드가 있는 인물만 안다.', '');
 });
+// 성향 사건(12-02): 열린 동안 화면이 메시지 「나」 줄에 「성향+코드」를 넣는다. 사건마다 한 번만 반영된다.
+const PA = (world.pers || {}).axes || [], hm = t => { const d = Math.floor(t / 86400) + 1, m = Math.floor(t % 86400 / 60); return d + '일 ' + String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+((world.pers || {}).events || []).forEach(e => {
+  const a = PA.find(x => x.id === e.axis);
+  lore.push(`[항목] 이름: 성향${e.code}`, `- 키워드: 성향${e.code} / 검색 범위: 현재 유저 입력만`, '- 내용:',
+    `성향${e.code} (${hm(e.from)}~${hm(e.until)}): ${e.sit}. 이번 응답에서 플레이어의 말·행동이 한쪽을 분명히 골랐을 때만 태그 끝에 p='${e.code}:${a.l}'(${e.lt}) 또는 p='${e.code}:${a.r}'(${e.rt}) 중 하나를 붙인다. 애매하거나 상관없는 대화면 붙이지 않는다.`, '');
+});
 fs.writeFileSync(new URL('./dist/MEMORY_LOREBOOK' + SUF + '.txt', import.meta.url), lore.join('\n'));
