@@ -32,9 +32,12 @@ function trFill(st, o) {
 // 대본 한 줄 → {who, face, text, fx, speed, cut}. 문자열 '이름(표정):대사' / '*서술'도 받는다. alt는 앞에서부터 조건이 맞는 첫 변형.
 function trLineOf(st, x) {
   if (typeof x === 'string') { const L = TroemereiTalk.parse(x)[0] || { text: x, narration: true }; return { who: L.narration ? '' : trIdByName(L.speaker), name: L.speaker, face: L.expression, pose: L.pose || '', text: L.text }; }
-  const alt = (x.alt || []).find(a => trCond(st, a.if, x.who));
-  return { ...x, ...(alt || {}), alt: undefined, if: undefined, _c: trCondTag(alt ? alt.if : x.if, st, x.who) };
+  const alt = (x.alt || []).find(a => trCond(st, a.if, x.who)), o = { ...x, ...(alt || {}), alt: undefined, if: undefined, _c: trCondTag(alt ? alt.if : x.if, st, x.who) };
+  if (typeof o.text === 'string') o.text = trUserName(st, o.text);
+  return o;
 }
+// 플레이어 이름 자리: {{user}}(UUMMAI 공식 매크로, 12-03 사용자 확정) · {me}(예전 내부 표기, 호환) → 체크인 이름
+function trUserName(st, t) { const me = (st && st.player && st.player.look && st.player.look.name) || '손님'; return String(t).replace(/\{\{\s*user\s*\}\}|\{me\}/g, me); }
 // 강조 표기: [[강조]] 붉게·굵게, <<크게>> 크고 금빛, ((속삭임)) 작고 흐리게
 function trSegs(t) {
   const out = []; const re = /\[\[(.+?)\]\]|<<(.+?)>>|\(\((.+?)\)\)/g; let i = 0, m;
