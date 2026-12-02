@@ -17,7 +17,9 @@ const spot = (x, y) => { for (let r = 0; r < 10; r++) for (let dy = -r; dy <= r;
 const nextTo = (s, id) => { const n = npcOf(s, id); for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) if (E.walkable(W, n.x + dx, n.y + dy) && !s.npcs.some(v => v.x === n.x + dx && v.y === n.y + dy)) { s.player.x = n.x + dx; s.player.y = n.y + dy; s.player.route = []; return s; } throw new Error('옆 칸 없음'); };
 const P0 = { x: W.player.x, y: W.player.y };
 // 절대 시각 t까지 진행(advance는 한 번에 최대 7,200초)
-const goTo = (w, s, t) => { while (s.clock < t) s = E.advance(w, s, Math.min(7200, t - s.clock)); return s; };
+// 장면(1일 저녁 등, 시간이 멈춤)이 열리면 자동으로 넘김: 대사 단계는 다음으로, 자유 발언은 판정 0
+const skipScene = (w, s) => { while (s.trial && w.trials[s.trial.i].scene) { const ph = w.trials[s.trial.i].phases[s.trial.phase]; s = ph && ph.type === 'speak' ? E.applySpeak(w, s, '0').state : E.trialStep(w, s, 'NEXT'); } return s; };
+const goTo = (w, s, t) => { while (s.clock < t) s = skipScene(w, E.advance(w, s, Math.min(7200, t - s.clock))); return s; };
 const LOBBY_FAR = spot(lmk(LM.fountain).x, lmk(LM.fountain).y + 1);      // 로비 정문 앞(같은 층, 링크 없음)
 const KITCHEN = spot(lmk(LM.desk).x - 2, lmk(LM.desk).y + 2);             // 만남 장소 근처(연회장 탁자 — 이름은 옛 주방 배치에서 남음)
 const UPSTAIRS = spot(lmk(LM.arch).x - 3, lmk(LM.arch).y + 2);           // 2층 리넨실(계단을 지나는 길)
@@ -114,9 +116,9 @@ test('인계 메시지 형식: 한 줄 머리말 + 입력 + 상태 코드', () =
   assert.equal(msg, 'TRM1 I 유리 cut=2/3:15 | 09:01 정원\n유리 상태: 한가함\n잠깐만요\ns=AbC');
 });
 test('매 턴 저장해도 사건 결과는 연속 진행과 같음(1장 진열장 전지를 가져가는 사건이 실제로 일어나는 구간)', () => {
-  // 1일 23:35부터 45초×20 = 15분: 23:45쯤 저스틴이 진열장 전지를 가져가 spares_taken가 이 구간 안에서 켜진다
+  // 1일 23:45부터 45초×20 = 15분: 23:55쯤 저스틴이 진열장 전지를 가져가 spares_taken가 이 구간 안에서 켜진다(12-03 1일 저녁 장면이 20:30에 끝나 전 23:45 → 23:55)
   const p1 = x => C.pack(W1, x);
-  let a = goTo(W1, E.createWorld(W1), 23 * 3600 + 35 * 60);
+  let a = goTo(W1, E.createWorld(W1), 23 * 3600 + 45 * 60);
   const before = a.flags.spares_taken; let b = C.unpack(W1, p1(a));
   for (let i = 0; i < 20; i++) { a = E.advance(W1, a, 45); b = C.unpack(W1, p1(E.advance(W1, b, 45))); }
   assert.notEqual(!!before, !!a.flags.spares_taken, '구간 안에서 사건 플래그가 실제로 바뀌어야 함(전제)');
@@ -200,7 +202,7 @@ test('빠른 계산: 다음 사건 시각으로 건너뛰어도 1초씩 계산�
 test('빠른 계산: 하루를 건너뛰어도 1.5초 안에 끝남(정본 1장 세계)', () => {
   // 12-02: 체험판(6명·30×18) 기준 1초를 1장(11명·55×149)으로 옮김. 이 PC 실측 약 1.0초(길찾기 개선 뒤, 개선 전 약 2.0초) → 1.5초
   // 전체 실행 안에서는 앞 테스트 영향으로 시간이 들쭉날쭉해 두 번 재서 짧은 쪽(12-02)
-  const once = () => { let s = E.createWorld(W1); const t0 = Date.now(); for (let i = 0; i < 12; i++) s = E.advance(W1, s, 7200); return Date.now() - t0; };
+  const once = () => { let s = E.createWorld(W1); const t0 = Date.now(); s = goTo(W1, s, s.clock + 86400); return Date.now() - t0; };   // 12-03: 1일 저녁 장면은 자동으로 넘김
   const ms = Math.min(once(), once());
   assert.ok(ms < 1500, '하루 계산에 ' + ms + 'ms'); console.log('   하루(86,400초) 계산', ms, 'ms');
 });
@@ -571,7 +573,7 @@ test('1장 기본 루트 일정: 시간표 v2.1 순서대로 흘러가고, 20:10
   const w = require('../src/world_ch1.json'); let s = E.createWorld(w); s.player.x = 1; s.player.y = w.map.levels[1].y0 + 1;
   const at = {}, slope = new Set(), J = () => s.npcs.find(n => n.id === 'justin'), slopeI = w.map.areas.findIndex(a => a.name === '이끼 비탈');
   const until = E.absTime('2일 20:40'), t10 = E.absTime('2일 20:10');
-  while (s.clock < until) { s = E.advance(w, s, 60);
+  while (s.clock < until) { s = E.advance(w, s, 60); if (s.trial && w.trials[s.trial.i].scene) { s = skipScene(w, s); s.player.x = 1; s.player.y = w.map.levels[1].y0 + 1; s.player.route = []; }   // 12-03: 1일 저녁 장면은 넘기고 화장실로 되돌림
     for (const f of Object.keys(s.flags)) if (s.flags[f] && at[f] === undefined) at[f] = s.clock;
     if (s.clock < t10) for (const n of s.npcs) if (E.areaOf(w, n.x, n.y) === slopeI) slope.add(n.id);
     if (s.cases && s.cases.J1 && at.case === undefined) at.case = s.clock; }
@@ -673,8 +675,31 @@ test('성향 사건·자유 판정 간격(12-02): 열린 사건 코드만 한 �
   const b2 = C.unpack(w, C.pack(w, back)); b2.clock = back.clock + 3600; assert.deepEqual(E.applyPers(w, b2, '감정+1').changed, {}, '상태 코드를 거쳐도 남은 간격 유지');
 });
 
+test('1일 저녁 장면(12-03): 18:30·19:00 연회장 소집 → 들어가면 장면(시간 멈춤), 자유 발언은 판정 l이 맞아야 다음 단계·거짓말 횟수 저장, 끝나면 20:30·각자 일정, 안 오면 인솔', () => {
+  const w = W1, A_ = w.map.areas.findIndex(a => a.name === '연회장'), code = s => s.trial && w.trials[s.trial.i].code;
+  const cellIn = s => { const a = w.map.areas[A_]; for (let y = a.y0; y <= a.y1; y++) for (let x = a.x0; x <= a.x1; x++) if (E.walkable(w, x, y) && !s.npcs.some(n => n.x === x && n.y === y)) return { x, y }; };
+  let s = E.createWorld(w); assert.equal(E.clock(s.clock).slice(0, 5), '18:00');
+  s = E.advance(w, s, 30 * 60 + 5); assert.equal((s.cases.D1A || [])[0], 3, '18:30 연회장 소집'); assert.ok(s.npcs.some(n => (n.queued || []).some(t => t.id === 'gather_D1A') || (n.intent && n.intent.id === 'gather_D1A')));
+  const c = cellIn(s); s.player.x = c.x; s.player.y = c.y; s.player.route = []; s = E.advance(w, s, 5);
+  assert.equal(code(s), 'D1A', '연회장에 들어가면 규칙 안내 장면'); const t0 = s.clock; s = E.advance(w, s, 600); assert.equal(s.clock, t0, '장면 중에는 시간이 멈춤');
+  s = E.trialStep(w, s, 'NEXT'); assert.equal(s.trial, null); assert.ok(s.flags.d1a_done);
+  assert.ok(!s.npcs.some(n => n.intent && /^gather_D1A/.test(n.intent.id)), '장면이 끝나면 모였던 사람을 풀어 줌');
+  s = E.advance(w, s, 7200); assert.equal(code(s), 'D1B', '19:00 저녁 장면(이미 연회장 안)');
+  s = E.trialStep(w, s, 'NEXT'); assert.equal(E.clock(s.clock).slice(0, 5), '19:00', '자막 단계에서 19:00');
+  s = E.trialStep(w, s, 'NEXT'); assert.equal(w.trials[s.trial.i].phases[s.trial.phase].type, 'speak');
+  for (const bad of ['', 'x', '12', undefined]) assert.equal(E.applySpeak(w, s, bad).ok, false, '형식이 틀린 판정은 진행 안 함: ' + bad);
+  const q = E.applySpeak(w, s, '?'); assert.ok(q.ok); assert.equal(q.state.player.lies | 0, 0, '판정 불명은 0');
+  const r = E.applySpeak(w, s, '2'); assert.ok(r.ok); s = r.state; assert.equal(s.player.lies, 2); assert.equal(w.trials[s.trial.i].phases[s.trial.phase].type, 'talk', '판정 뒤 다음 고정 단계');
+  const sp = { ...s, pk: 'S', pend: 'killian', pc: 10 }, back = C.unpack(w, C.pack(w, sp)); assert.equal(back.player.lies, 2); assert.equal(back.pk, 'S'); assert.equal(C.pack(w, back), C.pack(w, sp), '상태 코드 왕복');
+  s = E.trialStep(w, s, 'NEXT'); assert.equal(s.trial, null); assert.equal(E.clock(s.clock).slice(0, 5), '20:30', '저녁 장면이 끝나면 20:30');
+  assert.ok(!s.npcs.some(n => n.mode === 'busy' && n.intent && /^gather_/.test(n.intent.id)), '각자 일정으로');
+  // 안 오면: 방송 3번 → 지배인이 모셔 감(벌칙 없음)
+  let f = E.createWorld(w); for (let i = 0; i < 60 && !f.trial; i++) f = E.advance(w, f, 60);
+  assert.equal(code(f), 'D1A', '안 와도 인솔되어 장면'); assert.ok(f.flags.d1a_force && f.flags.d1a_call3); assert.equal(E.areaOf(w, f.player.x, f.player.y), A_);
+});
+
 test('팔찌 전지: 시간·기능으로 줄고, 교체하면 새로, 0 뒤 1분이면 사망, 상태 코드에 남음', () => {
-  const w = require('../src/world_ch1.json'); let s = E.createWorld(w);
+  const w = require('../src/world_ch1.json'); let s = E.createWorld(w); s.cases = { D1A: [4, 0, 0], D1B: [4, 0, 0] };   // 1일 저녁 장면(시간 멈춤)은 지난 것으로
   let b = E.battery(w, s); assert.equal(b.left, 43200); assert.equal(b.cells, 7);
   s = E.advance(w, s, 3600); assert.equal(E.battery(w, s).left, 43200 - 3600);
   s = E.dispatch(w, s, { type: 'DEVICE', op: 'locate', npcId: 'justin' }); assert.equal(E.battery(w, s).left, 43200 - 3600 - 10800);

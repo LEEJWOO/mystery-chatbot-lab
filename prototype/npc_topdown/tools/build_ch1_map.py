@@ -117,6 +117,11 @@ if __name__ == '__main__':
     w['items'] += SCH.ITEMS
     w['cases'] = [SCH.CASE]
     w['trials'] = [SCH.CASE_TRIAL] + w['trials']
+    # 1일 저녁 장면(12-03): 18:30 규칙 안내(D1A)·19:00 저녁(D1B) — 시각으로 여는 연회장 소집 + 장면. 대본은 tools/ch1_day1.py
+    import ch1_day1 as D1
+    w['trials'] = D1.trials() + w['trials']
+    w['cases'] = D1.cases(SCH.CASE['gather']['weights']) + w['cases']
+    w['flagNames'] = sorted(set(w['flagNames'] + D1.flags()))
     # 조사 단계는 종류로 찾는다(앞에 자유 선택 단계가 끼어도 지급이 빠지지 않게). K1은 재판장에 들어가야 열린다(defer).
     SCH.CASE_TRIAL['then'] = [{'code': 'K1', 'defer': True}]; next(p for p in SCH.CASE_TRIAL['phases'] if p['type'] == 'investigate')['grant'] = TRI.GRANT
     # 마중 대사(AI 없음): fetch[부탁 차례]. {{user}} = 플레이어 이름. 화보다 걱정 위주, 인물 말투대로.
