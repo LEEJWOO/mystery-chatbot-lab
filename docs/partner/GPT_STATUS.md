@@ -8,6 +8,11 @@
 ## 1. 현재 배정
 GPT의 엔진 회귀 검토·문서화 완료. 1장 테스트 재작성은 동업자 담당. 별도 GPT 구현 배정 대기. 검증 방법·38개 대응표·미수정 문제는 6절.
 
+### GPT-WALK · 2026-12-06 여성 플레이어 네 방향 보행 에셋 (Codex → Claude 인계)
+- Codex 담당(끝): 비공개 저장소 `LEEJWOO/troemerei-private` 브랜치 `gpt/female-player-walk`, 커밋 `6d10ae454bea0bf33fd31c26429497a31b02042c`(+ 문서 `5ab3910`), 폴더 `player/custom/female/walk_modular/`(HEAD·OUTFIT 공용, 앞머리 bob/swept, 뒷머리 short/long × REAR·SIDES, assembly.json·assemble.py·CLAUDE_HANDOFF.txt·validation.json). 로컬 산출물 `C:/Users/user/Documents/Codex/2026-12-06/new-chat-3/outputs/independent-hair-walk/`.
+- Claude 담당(12-06 인수): 공개 저장소 `troemerei/avatar-test` 브랜치에서 패킹(그림 브랜치 배포본)·체크인 미리보기·지도 주인공 연결·머리색·화면 검증·시험 JSX 전달. main 병합은 사용자 실기 승인 뒤. 진행 상황은 공통 docs/STATUS.md 0-1(복제하지 않음).
+- 경계: Codex는 같은 코드 파일(prototype/npc_topdown/src·tools)을 동시에 고치지 않는다. 에셋을 고칠 일이 생기면 비공개 저장소 같은 폴더에 새 커밋 → Claude가 다시 패킹.
+
 ### 설치 당시 기록 (PR #45는 b477d9b에서 병합 완료)
 | ID | 받은 시각(KST) | 사용자 지시 원문 | 상태 |
 |---|---|---|---|
