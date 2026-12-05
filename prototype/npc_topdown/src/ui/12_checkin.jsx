@@ -37,7 +37,7 @@
             <svg className="ck-arch" viewBox="0 0 124 170" aria-hidden="true"><path d="M4 168 L4 62 Q4 4 62 4 Q120 4 120 62 L120 168 Z" /><path d="M10 162 L10 64 Q10 10 62 10 Q114 10 114 64 L114 162 Z" /></svg></div>
           <div className="ck-side"><div className="ck-cap">PREVIEW · 미리보기</div>
             <div className="ck-stage"><div className="ck-ped" /><div className="ck-px">{A ? trAvatarPx(L, col, { left: 0, bottom: 0, transform: 'scale(1.5)', transformOrigin: 'left bottom' }) : null}</div></div>
-            <div className="ck-cap">WALKING · 걸음</div><div className="ck-note">그림은 임시입니다</div></div>
+            <div className="ck-cap">WALKING · 걸음</div>{cu && TR_A.customPx ? null : <div className="ck-note">그림은 임시입니다</div>}</div>
         </div> : null}
         <div className="ck-form">
           {pg === 0 ? <>{sec('GUEST', '투숙객')}

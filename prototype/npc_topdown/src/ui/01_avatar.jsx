@@ -29,7 +29,21 @@ const avC = (k, i) => typeof i === 'string' ? i : (AV[k][i] || AV[k][0])[1]; // 
 const avShade = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
 // 걷기 도트: 회색조 층(윤곽·머리·상의·하의·피부) 위에 고른 색을 곱해 입힌다(CSS 마스크 — 그림 서버의 CORS 허용 필요)
 function avMap(L) { return { sheet: ((L.hb >= 2) ? 'long' : L.hb === 1 ? 'bob' : L.hf === 4 ? 'messy' : 'short') + '_' + (L.of === 4 ? 'skirt' : 'pants'), cols: [null, avC('hc', L.hc), avC('oc', L.oc), L.of === 4 ? avShade(avC('oc', L.oc), .8) : '#3a3a48', avC('sk', L.sk)] }; }
+// 맞춤 보행 도트(12-06 GPT 1단계 — TR_A.customPx: tools/avatar_custom/pack_custom_px.py): 칸 36×54, 12칸(아래·왼쪽·오른쪽·위 × [걷기1, 정지, 걷기2]).
+// col은 옛 걷기 도트 번호(TR_A.avatar.dirs: 방향마다 정지 1 + 걷기 4)라, 같은 방향·같은 걸음의 새 칸으로 바꾼다. 없는 부품은 있는 것(첫 줄)으로 대신.
+function trCustomPx(L, col, style) {
+  const X = TR_A.customPx, O = TR_A.avatar; if (!X) return null;
+  let dir = 'down', st = 'idle', wi = 0;
+  if (O) for (const d in O.dirs) { const q = O.dirs[d]; if (q.idle === col) { dir = d; st = 'idle'; } const w = q.walk.indexOf(col); if (w >= 0) { dir = d; st = 'walk'; wi = w; } }
+  const f = X.dirs[dir] + (st === 'idle' ? X.idle : X.seq[wi % X.seq.length]);
+  const pick = (pre, n, suf) => { for (const k of [pre + n + suf, ...Object.keys(X.rows).filter(k => k.startsWith(pre) && k.endsWith(suf))]) if (k in X.rows) return k; return null; };
+  const hc = avIx(L.hc, 6), kb = L.hb > 0 ? pick('b', L.hb | 0, '_' + hc) : null, kf = pick('f', L.hf | 0, '_' + hc), ko = pick('o', L.of | 0, '');
+  const url = trUrl(X.src), lay = (k, h) => k == null ? null : <div key={k} style={{ position: 'absolute', left: 0, top: 0, width: X.cw, height: h || X.ch, backgroundImage: `url(${url})`, backgroundSize: `${X.w}px ${X.h}px`, backgroundPosition: `${-f * X.cw}px ${-X.rows[k] * X.ch}px`, imageRendering: 'pixelated' }} />;
+  const body = lay('body', ko ? X.neck[f] : 0), cloth = lay(ko), back = lay(kb), front = lay(kf);   // 의상을 입으면 몸은 목 아래를 잘라 낸다
+  return <div style={{ position: 'absolute', width: X.cw, height: X.ch, ...style }}>{dir === 'up' ? <>{body}{cloth}{back}{front}</> : <>{back}{body}{cloth}{front}</>}</div>;
+}
 function trAvatarPx(L, col, style) {
+  if (TR_A.customPx && avCustom(L)) return trCustomPx(L, col, style);
   const A = TR_A.avatar; if (!A) return null; const m = avMap(L), url = trUrl(A.sheets[m.sheet]); if (!url) return null;
   const n = A.layers.length, W = A.cw * 20, H = A.ch * n, at = r => `${-col * A.cw}px ${-r * A.ch}px`;
   const lay = r => ({ position: 'absolute', inset: 0, backgroundImage: `url(${url})`, backgroundSize: `${W}px ${H}px`, backgroundPosition: at(r), imageRendering: 'pixelated' });
