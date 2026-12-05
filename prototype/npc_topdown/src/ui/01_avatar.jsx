@@ -37,8 +37,13 @@ function trCustomPx(L, col, style) {
   if (O) for (const d in O.dirs) { const q = O.dirs[d]; if (q.idle === col) { dir = d; st = 'idle'; } const w = q.walk.indexOf(col); if (w >= 0) { dir = d; st = 'walk'; wi = w; } }
   const f = X.dirs[dir] + (st === 'idle' ? X.idle : X.seq[wi % X.seq.length]);
   const pick = (pre, n, suf) => { for (const k of [pre + n + suf, ...Object.keys(X.rows).filter(k => k.startsWith(pre) && k.endsWith(suf))]) if (k in X.rows) return k; return null; };
-  const hc = avIx(L.hc, 6), kb = L.hb > 0 ? pick('b', L.hb | 0, '_' + hc) : null, kf = pick('f', L.hf | 0, '_' + hc), ko = pick('o', L.of | 0, '');
   const url = trUrl(X.src), lay = (k, h) => k == null ? null : <div key={k} style={{ position: 'absolute', left: 0, top: 0, width: X.cw, height: h || X.ch, backgroundImage: `url(${url})`, backgroundSize: `${X.w}px ${X.h}px`, backgroundPosition: `${-f * X.cw}px ${-X.rows[k] * X.ch}px`, imageRendering: 'pixelated' }} />;
+  if (X.v === 2) {   // 2판(12-06 Codex 납품, tools/avatar_custom/pack_custom_px2.py): 얼굴·의상 공용, 앞머리 bob/swept, 뒷머리 short/long = 뒤·옆 두 층. 목 숨김 없음(움직임이 그림에 들어 있음).
+    const c = avIx(L.hc, 6), fk = 'f' + (X.fmap[L.hf | 0] || 'b') + '_' + c, bt = X.bmap[L.hb | 0] || 's';
+    const head = lay('head'), cloth = lay('outfit'), rear = lay('r' + bt + '_' + c), sides = lay('s' + bt + '_' + c), front = lay(fk);
+    return <div style={{ position: 'absolute', width: X.cw, height: X.ch, ...style }}>{dir === 'up' ? <>{head}{cloth}{rear}{sides}{front}</> : <>{rear}{head}{cloth}{sides}{front}</>}</div>;
+  }
+  const hc = avIx(L.hc, 6), kb = L.hb > 0 ? pick('b', L.hb | 0, '_' + hc) : null, kf = pick('f', L.hf | 0, '_' + hc), ko = pick('o', L.of | 0, '');
   const kbody = ('body_e' + avIx(L.ec, 7)) in X.rows ? 'body_e' + avIx(L.ec, 7) : 'body';   // 눈동자 색마다 칠해 둔 몸 줄(회색은 body)
   const body = lay(kbody, ko ? X.neck[f] : 0), cloth = lay(ko), back = lay(kb), front = lay(kf);   // 의상을 입으면 몸은 목 아래를 잘라 낸다
   return <div style={{ position: 'absolute', width: X.cw, height: X.ch, ...style }}>{dir === 'up' ? <>{body}{cloth}{back}{front}</> : <>{back}{body}{cloth}{front}</>}</div>;
