@@ -24,6 +24,13 @@ nose_mouth = np.zeros((1024, 1024), bool); nose_mouth[252:320, 470:560] = True
 seed = np.zeros((1024, 1024), bool); seed[268:300, 450:575] = True; seed &= ~nose_mouth
 SKIN_SEED = seed
 
+# (12-05) 귀도 face_8 우선: 앞머리 인페인트 때 귀가 다시 그려져 머리 층에 들어가 머리색으로 물들던 문제.
+#  바탕(base.png)의 귀(머리 양옆, 눈~턱 높이의 살)를 3칸 넓힌 자리에서는 귀를 덮는 흰 머리카락만 남긴다.
+BASE0 = np.array(Image.open(R + '/base.png').convert('RGBA')).astype(float) / 255
+ear_box = np.zeros((1024, 1024), bool); ear_box[200:280, 375:420] = True; ear_box[200:280, 600:645] = True
+ear_zone = ndi.binary_dilation(ear_box & (BASE0[:, :, 3] > 0.5) & (sat(BASE0) > 0.06), iterations=4)
+def lum(a): return a[:, :, :3].mean(2)
+
 def grey(L, min_px=60):
     y = 0.299 * L[:, :, 0] + 0.587 * L[:, :, 1] + 0.114 * L[:, :, 2]; a = L[:, :, 3].copy()
     lab_, n_ = ndi.label(a > 0.05)
@@ -35,6 +42,8 @@ parts = {}
 for n_ in PICK:
     H = np.array(Image.open(R + '/front2/' + n_ + '.png').convert('RGBA')).astype(float) / 255
     L = layer(H); L[:, :, 3][nose_mouth] = 0
+    hairish = (lum(H) > 0.72) & (sat(H) < 0.08)
+    L[:, :, 3][ear_zone & ~hairish] = 0
     G = grey(L); save(G, PD + '/front_' + n_ + '.png'); parts[n_] = G
     err = np.abs(pm(over(L, B)) - pm(H)).max(2)
     print('%s 머리 칸 %6d · 다시 겹쳤을 때 원본과 크게 다른 칸 %d' % (n_, (G[:, :, 3] > 0.5).sum(), (err > 0.1).sum()))
