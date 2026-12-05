@@ -25,8 +25,12 @@
 5. **키 전달**: 채팅에 붙이지 않는다. 저장소 밖 파일 `C:\Work\Troemerei\r2-secret.txt`에 세 줄(Account ID / Access Key ID / Secret Access Key)로 저장하고 "넣었다"고만 알려 준다. Claude의 업로드 도구는 이 파일을 읽기만 하고 값을 화면·로그·커밋에 내지 않는다.
 6. **업로드가 끝나면** 같은 API Tokens 화면에서 그 토큰을 삭제하고, `r2-secret.txt`도 지운다(쓰고 나면 폐기 — STATUS 2절 8). 다음에 그림을 또 올릴 때는 새 토큰을 만든다.
 
-## Claude가 할 일
-1. 업로드 도구: 그림 브랜치 `assets/pub/`의 파일을 같은 경로로 버킷에 올림(S3 호환 주소 `https://<Account ID>.r2.cloudflarestorage.com`). 이미 있는 같은 이름 파일은 건너뜀(이름 = 내용 해시라 같으면 같은 그림).
-2. 빌드 옵션: 그림 주소 앞부분(지금 raw.githubusercontent…)을 R2 주소로 바꿔 JSX를 만듦. 기본값은 지금처럼 GitHub — 옵션을 안 주면 결과물이 바이트까지 같다.
-3. 시험: R2 주소로 만든 JSX에서 그림이 다 뜨는지 화면 점검. 그다음 사용자 실기·링크 공개 테스트.
-4. GitHub 그림 브랜치는 그대로 둔다(이미 등록된 옛 JSX가 아직 그 주소를 씀).
+## Claude가 할 일 (12-05 준비 완료 — 열쇠만 오면 바로)
+1. **올리기 도구** `prototype/npc_topdown/tools/r2_upload.mjs` (외부 패키지 없음, Node 내장 crypto로 S3 서명)
+   - `node tools/r2_upload.mjs --self-test` — 서명 계산이 AWS 공식 예시값과 같은지(12-05 통과)
+   - `node tools/r2_upload.mjs --dry-run` — 올릴 목록만(지금 73개 · 20.1MB)
+   - `node tools/r2_upload.mjs` — 실제로 올림. 같은 크기로 이미 있는 파일은 건너뜀(이름 = 내용 해시). `Cache-Control: public, max-age=31536000, immutable`
+   - 열쇠: `C:\Work\Troemerei2-secret.txt`(저장소 밖, 값은 어디에도 찍지 않음), 버킷 이름은 `R2_BUCKET`(기본 `troemerei-assets`), 폴더는 `PUB_DIR`(기본 그림 브랜치 작업 트리 `C:\Work\Troemerei	roemerei-pubssets\pub`)
+2. **빌드 옵션** — 원래 있던 `ASSET_URL`: `ASSET_URL="https://img.내도메인.com/" node build.mjs`로 만들면 JSX의 그림 주소 앞부분만 R2 주소가 된다(12-05 확인: GitHub 주소 0개). 안 주면 지금과 바이트까지 같다. 결과 파일 이름이 같으므로, R2로 넘어가는 날 이 방식으로 빌드해 커밋·전달한다.
+3. 시험: R2 주소로 만든 JSX에서 그림이 다 뜨는지 화면 점검 → 사용자 실기 → 링크 공개 테스트.
+4. GitHub 그림 브랜치는 그대로 둔다(이미 등록된 옛 JSX가 아직 그 주소를 씀). 새 그림은 R2로 넘어간 뒤에도 그림 브랜치에 먼저 정리하고(`pub_layout.py`) 올리기 도구로 R2에 올린다.
