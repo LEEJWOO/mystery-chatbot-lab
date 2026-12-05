@@ -81,7 +81,6 @@
 .tr-thead>div:first-child{flex:1}.tr-thead b{color:#f2d79e}
 .tr-hp{display:flex;gap:3px}.tr-hp i{width:11px;height:11px;transform:rotate(45deg);border:1px solid #e9c98c88;background:#2a2230}.tr-hp i.on{background:linear-gradient(135deg,#ffe3a0,#d08a3a);box-shadow:0 0 6px #f2c46d}
 .tr-tbody{position:absolute;left:6px;right:6px;top:78px;bottom:6px;z-index:1;display:flex;flex-direction:column;justify-content:flex-end}
-.tr-tbox{display:flex;gap:8px;align-items:flex-end;padding:8px;background:#0a0813ee;border:1px solid #8a7550;border-radius:10px;min-height:140px;animation:trin .25s ease-out}
 .tr-tpor{flex:none;border-radius:8px;overflow:hidden;border:1px solid #e9c98c55}.tr-tpor.sm{align-self:flex-start}
 .tr-ttext{font-size:14px;line-height:20px;white-space:pre-wrap}.tr-ttext.narr{color:#b9c9d6;font-style:italic}
 .tr-debate{display:grid;gap:7px}
@@ -107,8 +106,6 @@
 @keyframes trstamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2)}to{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
 @keyframes trspin{to{transform:rotate(360deg)}}
 @keyframes trshake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
-.tr-card .tr-spot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;padding:0;background:#f2c46d55;border:2px dashed #ffe3a0;color:#fff;font-weight:700;animation:trpulse 1.4s infinite}
-.tr-card .tr-spot.on{background:#f2c46d;color:#3a2a14}
 .tr-mini{position:relative;margin:0 auto;border-radius:6px;overflow:hidden;border:1px solid #e9c98c55;touch-action:manipulation}
 .tr-crys{position:relative;height:240px}
 .tr-card .tr-face{position:absolute;transform:translate(-50%,-50%);width:104px;min-height:44px;padding:3px 5px;display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:14px;background:#1f1a2e;border-color:#9a7ad8;text-align:center}

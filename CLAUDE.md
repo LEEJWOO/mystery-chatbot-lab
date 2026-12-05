@@ -5,7 +5,7 @@ UUMMAI용 추리 데스게임 챗봇(JSX 탐색 화면 + AI 대화 + 재판 미�
 ## 시작 순서
 1. `docs/STATUS.md`를 처음부터 끝까지 읽는다. PC에서는 0절의 **0-PC** 순서로 준비한다(작업 브랜치 `troemerei/v2.0`).
 2. 0-1절 표의 '진행 중' 줄이 지금 할 일이다. 없으면 9절.
-3. **JSX(`dist/*.jsx`, 48만 자)는 통독하지 않는다.** `docs/JSX_MAP.md` → `node tools/jsx_index.cjs <파일 일부>`로 줄 번호 → 그 함수만 읽는다. 고치는 곳은 `prototype/npc_topdown/src/`·`tools/` 원본.
+3. **JSX(`dist/*.jsx`, 약 55만 자)는 통독하지 않는다.** `docs/JSX_MAP.md` → `node tools/jsx_index.cjs <파일 일부>`로 줄 번호 → 그 함수만 읽는다. 고치는 곳은 `prototype/npc_topdown/src/`·`tools/` 원본.
 4. 일정·인물 이동은 `docs/systems/SCHEDULE_SYSTEM.md`, 지도는 `prototype/npc_topdown/maps/README.md`.
 
 ## 사용자와 일하는 방식 (claude.ai 메모리는 여기서 안 보이므로 옮겨 둠)

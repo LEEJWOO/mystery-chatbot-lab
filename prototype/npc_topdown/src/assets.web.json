@@ -2986,7 +2986,7 @@
   }
  },
  "map": {
-  "src": "maps/f9ec135b82c7.webp",
+  "src": "maps/da35991081f9.webp",
   "w": 1980,
   "h": 5688
  },
@@ -3792,11 +3792,11 @@
  },
  "overlaysCh1": [
   {
-   "src": "maps/20276fafeefc.webp",
+   "src": "maps/d5bdfc171fcf.webp",
    "x": 43,
-   "y": 26,
+   "y": 25,
    "w": 1,
-   "h": 3,
+   "h": 4,
    "unless": "ladder_gone"
   }
  ],
