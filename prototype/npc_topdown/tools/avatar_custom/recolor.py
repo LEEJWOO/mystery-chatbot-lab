@@ -51,12 +51,15 @@ def apply(r, cv):
     return cv[i] * (1 - f) + cv[i + 1] * f
 
 
-def key_color(H, base, feat, min_px=60):
-    """초록 바탕 위 색 머리 → RGBA(색 그대로). chroma.key와 같은 투명도 계산, 색은 무채색 가정 없이 되살린다."""
+def key_color(H, base, feat, min_px=60, paint=None):
+    """초록 바탕 위 색 머리 → RGBA(색 그대로). chroma.key와 같은 투명도 계산, 색은 무채색 가정 없이 되살린다.
+    paint: 이 그림을 만들 때 칠한 범위(불리언). 칠한 범위 안의 눈은 다시 그려졌으므로(한쪽 눈 가림 F05)
+           아래 「눈·코·입 자리」 규칙을 쓰지 않는다 — 12-06 F05에서 눈 위 머리가 구멍 나 눈이 비쳐 보이던 문제."""
     rgb = H[:, :, :3]; g = rgb[:, :, 1] - np.maximum(rgb[:, :, 0], rgb[:, :, 2]); pure = g > 0.25
     idx = ndi.distance_transform_edt(~pure, return_distances=False, return_indices=True)
     gk = np.maximum(g[idx[0], idx[1]], 0.25); bk = rgb[idx[0], idx[1]]
     a = np.clip(1 - g / gk, 0, 1); a[pure & (g > 0.6 * gk)] = 0
+    if paint is not None: feat = feat & ~paint
     # 눈·코·입 자리: 밖의 머리에서 이어져 들어온, 바탕과 확실히 다른 칸만 머리(색 머리는 어두울 수 있어 밝기 조건 없음)
     db = np.abs(ndi.gaussian_filter(rgb, (2, 2, 0)) - ndi.gaussian_filter(base[:, :, :3], (2, 2, 0))).max(2)
     hairy = (~feat & (a > 0.5)) | (feat & (a > 0.5) & (db > 0.2))
