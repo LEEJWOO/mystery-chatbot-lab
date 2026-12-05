@@ -3,7 +3,7 @@
 > 2026-11-29 작성(JSX 전체를 한 번 읽은 Claude). 같은 날 화면 코드를 `src/ui/` 조각 13개로 나눔(1·6절). **구조를 바꾼 사람이 이 지도도 같이 고친다.** 줄 번호는 적지 않는다(수정마다 바뀜) — 위치는 아래 0절의 도구로 그때그때 찾는다.
 
 ## 0. 읽는 법 (반드시 이 순서)
-1. **`dist/*.jsx`는 읽지도 고치지도 않는다.** 빌드 결과물이다(48만 자, 4~6번째 줄은 한 줄이 수만~13만 자). 고칠 곳은 항상 `prototype/npc_topdown/src/`와 `tools/`의 원본.
+1. **`dist/*.jsx`는 읽지도 고치지도 않는다.** 빌드 결과물이다(약 55만 자, 4~6번째 줄은 한 줄이 수만~13만 자). 고칠 곳은 항상 `prototype/npc_topdown/src/`와 `tools/`의 원본.
 2. 이 지도에서 고칠 기능이 어느 파일·어느 함수인지 찾는다.
 3. 줄 번호 찾기: `node tools/jsx_index.cjs component`(화면 조각 `src/ui/` 전부. 파일 이름 일부도 됨: engine·codec·dialogue·trial·device·checkin …) → 조각마다 설명 한 줄과 함수·구역 머리 주석이 줄 번호와 함께 나온다. 세계 데이터 요약은 `node tools/jsx_index.cjs --world ch1`.
 4. 그 함수만 `Read`(offset/limit)로 읽는다. 이름 검색은 `grep -n "이름" src/ui/*.jsx`.
@@ -123,7 +123,6 @@ src/style.css · engine.js · codec.js · dialogue.js · ui/*.jsx(화면 조각 
 
 ## 9. 알려진 고칠 거리 (2026-11-29 통독 결과 중 남은 것)
 - (2026-11-29 정리 끝) 체험판 깃발 5개·NPC `look`은 build_ch1_map.py 끝에서 지움, 브로치 증거 그림은 1장 빌드에서 뺌.
-- CSS `tr-spot`·`tr-tbox`: 어디서도 안 쓰임. (12-06 git 기록으로 용도 확인) `tr-tbox` = v1.0 재판 대사 상자, v1.2(12a65cc)에서 `tr-tbox2`로 바뀐 뒤 남은 것. `.tr-card .tr-spot`(점선 원 버튼) = v1.1 「기억 현상」 미니게임의 짚는 점, v1.7(f65c183) 암실 기억 현상으로 바뀐 뒤 남은 것(`tr-spot-light`·`tr-spot-floor`는 별개 — 지금 씀). 지울지는 사용자 확인 뒤.
 - 1장 배경 `bg` 비어 있음(그림 대기) · 1장 증거 12개 그림 0개(12-06 확인).
 - 남성 5명 `block` 대사가 한 줄뿐(여성 6명은 3줄, 12-06 확인).
 - `TrWorldMap`: 대문자 함수 컴포넌트 — 코드 주석상 UUMMAI가 별도 컴포넌트로 볼 수 있음. 실기에서 지도 탭 이상이 있으면 소문자 함수(`trWorldMap(state)`)로 바꾸고, 그 안 `useState`는 본체로 옮긴다.
