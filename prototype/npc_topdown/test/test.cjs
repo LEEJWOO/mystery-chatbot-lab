@@ -556,9 +556,9 @@ test('1장 물때·사다리: 갯바위는 썰물 때만, 밧줄 사다리는 �
   let d = E.dispatch(w, v, { type: 'MOVE_ONE', dx: 0, dy: 1 }); d = E.advance(w, d, 20); assert.deepEqual([d.player.x, d.player.y], [tx, ty], '사다리로 내려감');
   v.flags.ladder_gone = true; d = E.dispatch(w, v, { type: 'MOVE_ONE', dx: 0, dy: 1 }); d = E.advance(w, d, 20); assert.deepEqual([d.player.x, d.player.y], [vx, vy], '사다리를 걷으면 내려가지 못함');
   const dock = w.map.landmarks.find(l => l.id === 'dock_end'), spot = w.map.landmarks.find(l => l.id === 'rope_spot');
-  assert.ok(E.lineOfSight(w, dock, { x: spot.x, y: spot.y + 2 }), '선착장 끝에서 바다 건너 바위벽 밑(갯바위)까지 보임');
+  assert.ok(E.lineOfSight(w, dock, { x: spot.x, y: ty }), '선착장 끝에서 바다 건너 바위벽 밑(갯바위)까지 보임');
   // 시야 약속(동업자 확인 11-28): ① 선착장 끝 → 바위벽 ② 벤치 → 비탈 입구는 보이고 바다 쪽 바위벽은 안 보임 ③ 바위 끝 → 바위틈
-  const L = id => w.map.landmarks.find(l => l.id === id), cr = L('crevice'), foot = { x: spot.x, y: spot.y + 2 };
+  const L = id => w.map.landmarks.find(l => l.id === id), cr = L('crevice'), foot = { x: spot.x, y: ty };   // 바위벽 밑 = 사다리 아래 끝 줄의 갯바위(12-06: 절벽 2줄로 rope_spot이 한 줄 올라가 spot.y + 2 대신)
   assert.ok(E.lineOfSight(w, L('bench'), L('slope_foot')), '벤치에서 비탈 입구가 보여야 함');
   assert.ok(!E.lineOfSight(w, L('bench'), foot) && !E.lineOfSight(w, L('bench'), cr), '벤치에서 바다 쪽 바위벽·바위틈은 안 보여야 함');
   assert.ok(E.lineOfSight(w, L('rock_edge'), cr), '바위 끝에서 바위틈이 내려다보여야 함');
