@@ -2,7 +2,7 @@
 
   python3 -I tools/avatar_custom/chroma.py base  [폴더]   초록 바탕 green_base.png 만들기
   python3 -I tools/avatar_custom/chroma.py key   <그림.png> <출력.png> [폴더]   초록 빼기 → 회색조 부품
-  python3 -I tools/avatar_custom/chroma.py selftest [폴더]   빼기 계산 자체 시험(결과 그림은 extract_test/)
+  python3 -I tools/avatar_custom/chroma.py selftest [폴더]   빼기 계산 자체 시험(결과 그림은 결과표/)
   python3 -I tools/avatar_custom/chroma.py eyes  [폴더]   빈 얼굴(base.png)과 face_8_*.png 차이로 눈만(살 없음) 떼기
 
 왜 초록인가: 흰 머리는 밝은 살과 색이 가까워 경계를 못 찾는다(머리 가장자리 반투명·들쭉날쭉, 얼굴 모양 구멍).
@@ -26,10 +26,10 @@ def lum(a): return 0.299 * a[:, :, 0] + 0.587 * a[:, :, 1] + 0.114 * a[:, :, 2]
 
 
 def features(R, brow=True):
-    """face_8의 눈·(눈썹)·코·입(살 없음) — eyes()가 만든 parts4 부품을 합친 것."""
-    P = load(R + '/parts4/eye_face_8.png')
+    """face_8의 눈·(눈썹)·코·입(살 없음) — eyes()가 만든 얼굴_부품 부품을 합친 것."""
+    P = load(R + '/얼굴_부품/eye_face_8.png')
     for n in (('brow_face_8',) if brow else ()) + ('face_nm',):
-        Q = load(R + '/parts4/' + n + '.png'); P = over(Q, P)
+        Q = load(R + '/얼굴_부품/' + n + '.png'); P = over(Q, P)
     return P
 
 
@@ -91,24 +91,24 @@ def over(L, Bg):
 def selftest(R):
     """계산 시험: 알고 있는 회색 부품(지금 앞머리 F05)을 초록 바탕에 얹었다 빼서 원래대로 돌아오는지."""
     G = load(R + '/green_base.png')
-    P = load(R + '/parts3/front_F05.png')
+    P = load(R + '/앞머리_범위본/front_F05.png')
     H = over(P, G); H[:, :, :3] += np.random.default_rng(1).normal(0, 0.01, H[:, :, :3].shape)   # 저장 잡음 흉내
     K = key(np.clip(H, 0, 1), base=G, feat=feat_mask(R))
     da = np.abs(K[:, :, 3] - P[:, :, 3]); dy = np.abs(K[:, :, 0] - P[:, :, 0])[P[:, :, 3] > 0.5]
     print('투명도 차이 평균 %.4f · 0.1 넘는 칸 %d / 머리 칸 밝기 차이 평균 %.4f' % (da.mean(), (da > 0.1).sum(), dy.mean()))
     dark = np.zeros_like(P); dark[:, :, 0] = .15; dark[:, :, 2] = .25; dark[:, :, 3] = 1
     crop = lambda x: x[0:470, 312:712]
-    save(np.concatenate([crop(H), crop(over(K, dark)), crop(over(P, dark))], 1), R + '/extract_test/결과22_초록바탕_계산시험.png')
+    save(np.concatenate([crop(H), crop(over(K, dark)), crop(over(P, dark))], 1), R + '/결과표/결과22_초록바탕_계산시험.png')
 
 
 def eyes(R):
     """빈 얼굴과 눈 그림의 차이 → 눈·눈썹만(살 없음). 코·입은 따로 face_nm.png."""
     B = load(R + '/base.png')
-    os.makedirs(R + '/parts4', exist_ok=True)
+    os.makedirs(R + '/얼굴_부품', exist_ok=True)
     names = ['face_8', 'face_8_tsuri1', 'face_8_tsuri2', 'face_8_tare1', 'face_8_tare2']
     tiles = []
     for n in names:
-        H = load(R + '/eyes/' + n + '.png')
+        H = load(R + '/눈_원본/' + n + '.png')
         d = np.abs(H[:, :, :3] - B[:, :, :3]).max(2)
         ch = ndi.binary_opening(d > 0.06, iterations=1)
         lab, k = ndi.label(ch); s = ndi.sum(ch, lab, range(1, k + 1))
@@ -130,13 +130,13 @@ def eyes(R):
             elif y < eye_top + 4: bw |= lab2 == i + 1                   # 눈썹(눈보다 위) — 따로 부품: 머리·표정에 따라 끌 수 있게
         E = P.copy(); E[:, :, 3][nm | bw] = 0
         W = P.copy(); W[:, :, 3][~bw] = 0
-        save(E, R + '/parts4/eye_' + n + '.png'); save(W, R + '/parts4/brow_' + n + '.png')
+        save(E, R + '/얼굴_부품/eye_' + n + '.png'); save(W, R + '/얼굴_부품/brow_' + n + '.png')
         if n == 'face_8':
-            M = P.copy(); M[:, :, 3][~nm] = 0; save(M, R + '/parts4/face_nm.png')
+            M = P.copy(); M[:, :, 3][~nm] = 0; save(M, R + '/얼굴_부품/face_nm.png')
         dark = np.zeros_like(P); dark[:, :, 0] = .15; dark[:, :, 2] = .25; dark[:, :, 3] = 1
         tiles.append(np.concatenate([over(over(W, E), dark)[105:300, 380:644], over(E, B)[105:300, 380:644]], 0))   # 위: 눈+눈썹, 아래: 눈만(눈썹 끈 모습)
         print(n, '눈 칸', int((E[:, :, 3] > 0.5).sum()))
-    save(np.concatenate(tiles, 1), R + '/extract_test/결과23_눈만_살없음.png')
+    save(np.concatenate(tiles, 1), R + '/결과표/결과23_눈만_살없음.png')
 
 
 if __name__ == '__main__':

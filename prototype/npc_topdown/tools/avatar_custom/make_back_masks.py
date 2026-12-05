@@ -1,13 +1,13 @@
 """주인공 맞춤 뒷머리 — 종류마다 「칠할 범위」(인페인트 마스크)를 만든다 (12-06, NovelAI 한 장씩 도우미용).
 
   python3 -I tools/avatar_custom/make_back_masks.py [폴더]
-    바탕: 확정 앞머리 F11-4(parts8/F11_v4.png — 다른 앞머리와 바꿔 끼울 때 빈틈이 가장 작음), 몸 base.png
-    출력: <폴더>/masks/back_B01~B09.png (흰색 = 칠함, 8칸 단위)
+    바탕: 확정 앞머리 F11-4(앞머리_부품/F11_v4.png — 다른 앞머리와 바꿔 끼울 때 빈틈이 가장 작음), 몸 base.png
+    출력: <폴더>/칠할범위/back_B01~B09.png (흰색 = 칠함, 8칸 단위)
 
 규칙:
 - 몸·얼굴·앞머리는 칠하지 않는다(뒷머리는 그 뒤로 들어가 밖으로 보이는 부분만 그려진다). 경계선에 이어지게 2칸 안쪽까지는 칠한다.
 - 범위는 한 덩어리로 머리에 이어져야 한다. 12-06 1차에서 긴 머리 범위가 허리 옆에 떨어져 있었더니 머리를 못 그리고 연한 초록만 칠했다.
-- 양갈래·만두머리 등은 예전 뒷머리 그림(parts/back_*)의 모양 + 여유, 긴 머리는 머리 둘레 + 몸 바깥 가장자리를 따라 내려가는 띠.
+- 양갈래·만두머리 등은 예전 뒷머리 그림(옛_뒷머리_부품/back_*)의 모양 + 여유, 긴 머리는 머리 둘레 + 몸 바깥 가장자리를 따라 내려가는 띠.
 """
 import sys
 import numpy as np
@@ -17,7 +17,7 @@ HERE = __import__('os').path.dirname(__import__('os').path.abspath(__file__)); s
 import chroma as Ch   # noqa: E402
 
 R = sys.argv[1] if len(sys.argv) > 1 else Ch.DEF
-B = Ch.load(R + '/base.png'); FR = Ch.load(R + '/parts8/F11_v4.png')
+B = Ch.load(R + '/base.png'); FR = Ch.load(R + '/앞머리_부품/F11_v4.png')
 body = B[:, :, 3] > 0.5; hair = FR[:, :, 3] > 0.5
 S = ndi.binary_erosion(body | hair, iterations=2)
 yy, xx = np.mgrid[0:1024, 0:1024]
@@ -28,7 +28,7 @@ def ell(cx, cy, rx, ry): return ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <=
 
 
 def old(n, grow):
-    a = Ch.load(R + '/parts/back_%s.png' % n)[:, :, 3] > 0.3
+    a = Ch.load(R + '/옛_뒷머리_부품/back_%s.png' % n)[:, :, 3] > 0.3
     return ndi.binary_dilation(ndi.binary_closing(a, iterations=4), iterations=grow)
 
 
@@ -52,5 +52,5 @@ Z = {'B01': ell(512, top - 5, 115, 55) | ell(395, 250, 48, 190),   # 얇은 높�
 for k, z in Z.items():
     blk = (z & ~S).reshape(128, 8, 128, 8).mean((1, 3)) > 0.5
     lab, nl = ndi.label(blk); sz = ndi.sum(np.ones_like(blk), lab, range(1, nl + 1)); blk &= np.isin(lab, 1 + np.nonzero(sz >= 6)[0])
-    Image.fromarray((np.kron(blk, np.ones((8, 8), bool)) * 255).astype(np.uint8)).save(R + '/masks/back_%s.png' % k)
+    Image.fromarray((np.kron(blk, np.ones((8, 8), bool)) * 255).astype(np.uint8)).save(R + '/칠할범위/back_%s.png' % k)
     print(k, '칠할 덩어리', ndi.label(blk)[1], '· 8칸', int(blk.sum()))
