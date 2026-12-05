@@ -194,7 +194,7 @@ PC Claude Code 첫 메시지(사용자가 붙여 넣는 문장):
 | `docs/prompt/` | 본문 프롬프트 v3(§7 관계, §7-1 성향), 작성 안내 |
 | `prototype/npc_topdown/uummai/` | UUMMAI 제출물 원본: 1장 로어북 `CH1_LOREBOOK.txt`, 체험판 `MAIN_PROMPT.txt`·`TEST_LOREBOOK*.txt`(고치지 않음), 실기 계획 |
 
-비공개 저장소 `troemerei-private`(PC: `C:\Work\Troemerei	roemerei-private\`)의 폴더 구조·인물 이름표·push 방법은 그 저장소의 `README.md`를 본다.
+비공개 저장소 `troemerei-private`(PC: `C:\Work\Troemerei\troemerei-private\`)의 폴더 구조·인물 이름표·push 방법은 그 저장소의 `README.md`를 본다.
 
 `prototype/npc_topdown/` 안:
 | 파일 | 역할 |
