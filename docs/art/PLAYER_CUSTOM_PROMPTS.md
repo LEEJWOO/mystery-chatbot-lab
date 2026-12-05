@@ -29,6 +29,32 @@
 - 지켜 줄 것: **인페인트로만**(img2img·다시 생성·자르기 금지), **그림 전체를 그대로 저장**.
 - 이 태그들은 생성 시험 전 시작값이다. 이상하게 나오면 그림을 보여 주면 고친다.
 
+## 다음에 만들 것 — 얼굴·눈 (사용자, 12-05 요청서)
+바탕 `base.png`는 눈·눈썹·코·입이 모두 없는 얼굴이다(입은 바탕에 넣기로 했으나 생성된 바탕엔 없음). 그래서 얼굴을 한 번에 그린 뒤 나눈다.
+- 눈썹은 눈 부품에 함께 넣는다(눈+눈썹 한 묶음). 눈썹은 머리와 같은 색을 입히려고 **흰 눈썹**, 눈동자는 **회색 눈**으로 그린다. 흰자는 흰색, 속눈썹·윤곽선은 검게 — 밝기로 흰자·눈동자·선을 나눈다.
+- 저장 폴더: `C:\Work\Troemerei\troemerei-private\player\custom\female\eyes\` (만들어 둠)
+
+**1단계 — 얼굴 전체 한 번에** (`base.png` 위에서)
+1. `base.png`를 열고 **얼굴 안쪽 전체**(이마 가운데부터 턱 위까지, 양쪽 귀 사이)를 칠한다. 머리 둘레·귀·목은 칠하지 않는다.
+2. 프롬프트: 작가·퀄리티 블록 + 바탕 프롬프트에서 `no eyes, closed mouth`를 빼고 아래를 넣는다(`bald, -2::hair::`는 그대로 둔다 — 머리가 생기면 안 되므로).
+   `grey eyes, white eyebrows, eyelashes, small nose, closed mouth, neutral expression, looking at viewer, -2::heterochromia, makeup, eyeshadow, lipstick, blush::`
+3. 저장: `eyes\face1.png` (마음에 드는 것 1~3장: `face1.png`, `face2.png` …)
+4. Claude: 고른 얼굴에서 **코·입은 바탕에 합치고**(새 바탕 `base_face.png`), **눈·눈썹은 눈 부품 1번**으로 떼어 낸다.
+
+**2단계 — 눈 모양 바꾸기** (1단계에서 고른 `face1.png` 위에서)
+1. `face1.png`를 열고 **눈과 눈썹 자리만**(눈썹 위 조금부터 눈 밑 볼 위까지, 양쪽 눈 모두) 칠한다. 코·입은 칠하지 않는다.
+2. 프롬프트: 1단계와 같게 두고 아래 모양 태그만 덧붙인다.
+3. 저장: `eyes\face1_<모양>.png` (예: `face1_tsuri1.png`), 모양마다 마음에 드는 것 1~2장. 1~2가지 모양만 해도 된다(처음 계획은 눈 1~2종).
+
+| 모양 | 파일 예 | 모양 태그(시작값) |
+|---|---|---|
+| 둥근 눈 | `face1_round1.png` | `round eyes, large eyes` |
+| 올라간 눈 | `face1_tsuri1.png` | `tsurime, upturned eyes` |
+| 처진 눈 | `face1_tare1.png` | `tareme, droopy eyes` |
+| 가는 눈 | `face1_narrow1.png` | `narrow eyes` |
+
+- 지켜 줄 것: **인페인트로만**, **그림 전체 1024×1024 그대로 저장**. 이 태그들은 생성 시험 전 시작값이다.
+
 ## 공통으로 붙일 것
 - 머리 공통: `white hair, -2::hair ornament, hairclip, hair ribbon, hairband, hat, headwear::, -1.5::streaked hair, colored inner hair, gradient hair, multicolored hair::`
   (장신구는 따로 부품이라 머리에 붙어 나오면 안 되고, 머리 색은 한 가지 흰색이어야 색 입히기가 고르게 된다)
