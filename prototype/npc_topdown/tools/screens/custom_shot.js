@@ -9,7 +9,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
   await p.goto('file://' + path.resolve(process.argv[2])); await W(1500);
   console.log('성별 칸', await row('성별', 1)); await W(400);
   console.log('앞머리 개수', await row('앞머리', 0), '뒷머리 개수', await row('뒷머리', 0));
-  const shots = [[0, 0, 1, 0], [3, 2, 3, 1], [8, 6, 7, 3], [9, 1, 0, 2], [4, 5, 0, 4], [10, 4, 7, 1]];
+  const shots = [[0, 0, 1, 0], [1, 2, 3, 1], [2, 6, 7, 3], [3, 1, 0, 2], [4, 5, 0, 4], [4, 0, 2, 1]];
   for (const [f, bk, c, e] of shots) { await row('앞머리', f); await row('뒷머리', bk); await row('머리색', c); await row('눈', e); await W(900);
     const el = await p.$('.ck-frame'); if (el) await el.screenshot({ path: out + `/ck_f${f}_b${bk}_c${c}_e${e}.png` }); }
   await row('앞머리', 0); await row('뒷머리', 5); await row('머리색', 1); await W(300);
