@@ -1,50 +1,39 @@
-# 주인공 맞춤 초상 — 머리 프롬프트와 작업 순서 (2026-12-05, 여성부터)
+# 주인공 맞춤 초상 — 머리 부품 만들기 (2026-12-05, 여성부터)
 
-결정(STATUS 8절): 바탕 832×1216(NPC 전신과 같음), 입은 바탕에 포함, 머리·눈은 흰색/회색으로 그려 화면에서 색을 입힘, 옷 색은 그려진 그대로.
-저장 폴더(비공개 저장소): `C:\Work\Troemerei\troemerei-private\player\custom\female\` (머리는 그 안의 `hair\`).
+결정(STATUS 8절): 여성 바탕 **1024×1024**(여성 NPC와 같은 캔버스), 입은 바탕에 포함, 머리·눈은 흰색/회색으로 그려 화면에서 색을 입힘, 옷 색은 그려진 그대로.
+앞·뒷머리는 **지금 게임과 같은 구조**(사용자 12-05): 앞머리 = 짧은 머리 한 벌 전체(정수리·옆머리·턱선 길이까지), 뒷머리 = 그 뒤에 덧붙는 부분(긴 머리·포니테일·양갈래), 「짧게」는 뒷머리 없음.
+저장 폴더(비공개 저장소): `C:\Work\Troemerei\troemerei-private\player\custom\female\` — 바탕 `base.png`, 머리 그림 `hair\`, 떼어 낸 부품 `parts\`, 시험 결과 `extract_test\`.
+겹치는 순서: 뒷머리 → 바탕(몸·얼굴·입) → 하의 → 상의 → 눈 → 앞머리.
 
-## 앞머리·뒷머리의 경계 (지금 게임 파츠와 같은 방식)
-- **앞머리 부품** = 정수리부터 머리 윗부분 전체 + 이마를 덮는 앞머리 + 얼굴 옆으로 내려온 옆머리.
-- **뒷머리 부품** = 머리 뒤로 늘어진 부분(귀 아래로 목·어깨 뒤, 등 쪽). 포니테일·양갈래 묶음도 여기.
-- 겹치는 순서: 뒷머리 → 바탕(몸·얼굴·입) → 하의 → 상의 → 눈 → 앞머리.
+## 지금까지 (12-05)
+- 앞머리 부품 6종: `bob1`·`bob2`(단발 일자), `short_swept1`·`short_swept2`(숏컷 옆으로 넘김), `swept1`·`swept2`(어깨 위 길이 옆으로 넘김) → `parts\front_*.png`
+- 뒷머리 부품: 포니테일 3종(`short_swept1` 위에 덧붙임) → `parts\back_pony1~3.png`
+- 미리보기(색 세 가지·조합): `extract_test\결과5_부품_색입히기.png`
+- 도구: `prototype/npc_topdown/tools/avatar_custom/make_parts.py`(부품 만들기), `extract_hair.py`(머리 층 떼어 내기 — 머리로 둘러싸인 안쪽은 채우고, 살색 칸은 뺌)
+- 긴 머리 그림(`long_blunt`·`long_swept`·`parted_…`)은 이 구조에선 앞머리로 쓰지 않음(길이가 붙어 있음). 긴 뒷머리 재료로 쓰려면 아래로 늘어진 길이만 지운 「짧게 만든 판」이 따로 필요 — 지금은 보류.
 
-## 작업 순서 (사용자 제안 방식 — 앞뒤 세트 → 뒷머리만 바꾸기 → 비교로 떼어 내기)
-0. **바탕** `base.png`: 대머리·눈 없음·입 있음·속옷(프롬프트는 아래).
-1. **세트 머리**: `base.png`를 열고 **머리 둘레 전체**(정수리 위 빈 공간, 얼굴 옆, 귀 아래 목·어깨 뒤까지 넉넉히)를 칠해 인페인트 → `hair\S1.png`처럼 저장.
-   - 이때 프롬프트에서 바탕용 `bald, -2::hair::`는 **빼고**, 아래 세트 태그를 넣는다(나머지 바탕 프롬프트는 그대로).
-2. **뒷머리만 바꾸기**: 1에서 고른 `S1.png`를 열고 **귀 아래 · 목과 어깨 뒤 · 등 쪽만** 칠해 인페인트(얼굴 옆 옆머리와 머리 윗부분은 칠하지 않음) → `hair\S1_포니테일.png`처럼 저장.
-3. **Claude**: `base.png` ↔ `S1.png` 차이 = 머리 전체, `S1.png` ↔ `S1_포니테일.png` 차이가 난 자리 = 뒷머리 영역 → 머리 전체에서 뒷머리를 빼면 앞머리. 회색조로 바꿔 부품으로 만든다.
-- 지켜 줄 것: 모두 **인페인트로만**(img2img·다시 생성·자르기 금지 — 바탕 전체가 조금씩 바뀌면 차이로 떼어 내기 어려움), **그림 전체를 그대로 저장**(832×1216).
-- 1단계 그림 몇 장 중 괜찮은 것만 남기면 된다. 파일은 채팅에 첨부하거나 위 폴더에 넣고 알려 주면 Claude가 확인한다.
+## 다음에 만들 것 — 뒷머리 3종 (사용자)
+기준 앞머리는 포니테일과 같은 **`hair\short_swept1.png`** 하나로 통일한다(같은 기준 위에 덧붙여야 서로 바꿔 끼우기 좋다).
+1. `hair\short_swept1.png`를 열고 **귀 아래 · 목과 어깨 뒤 · 등 쪽**만 칠한다. 머리 윗부분과 얼굴 옆 옆머리는 칠하지 않는다. 길게 늘어질 자리(긴 머리는 등 아래까지)는 넉넉히.
+2. 프롬프트: 작가·퀄리티 블록 + 바탕 프롬프트에서 `bald, -2::hair::`를 뺀 것 + 머리 공통 + `short_swept1` 세트 태그 + 아래 뒷머리 태그.
+3. 저장: `hair\short_swept1_<이름>.png` (예: `short_swept1_twin1.png`), 그림 전체 1024×1024 그대로. 마음에 드는 것 1~3장.
+
+| 이름 | 파일 예 | 뒷머리 태그(시작값) | 칠할 자리 |
+|---|---|---|---|
+| 낮은 양갈래 | `short_swept1_twin1.png` | `low twintails` | 귀 아래 양옆 · 어깨 뒤 |
+| 긴 머리(등까지) | `short_swept1_long1.png` | `long hair, straight hair` | 귀 아래 · 어깨 뒤 · 등 쪽 아래까지 |
+| 어깨 길이 | `short_swept1_mid1.png` | `medium hair, shoulder-length hair` | 귀 아래 · 어깨 위까지 |
+
+- 지켜 줄 것: **인페인트로만**(img2img·다시 생성·자르기 금지), **그림 전체를 그대로 저장**.
+- 이 태그들은 생성 시험 전 시작값이다. 이상하게 나오면 그림을 보여 주면 고친다.
 
 ## 공통으로 붙일 것
-- 앞: NPC 전신에 쓴 작가·퀄리티 블록 + 바탕 프롬프트(아래)에서 `bald, -2::hair::`만 뺀 것.
-- 머리 공통(세트·뒷머리 모두):
-  `white hair, -2::hair ornament, hairclip, hair ribbon, hairband, hat, headwear::, -1.5::streaked hair, colored inner hair, gradient hair, multicolored hair::`
+- 머리 공통: `white hair, -2::hair ornament, hairclip, hair ribbon, hairband, hat, headwear::, -1.5::streaked hair, colored inner hair, gradient hair, multicolored hair::`
   (장신구는 따로 부품이라 머리에 붙어 나오면 안 되고, 머리 색은 한 가지 흰색이어야 색 입히기가 고르게 된다)
+- 바탕 프롬프트(참고): `1girl, solo, adult, full body, standing, front view, arms at sides, bald, no eyes, closed mouth, white underwear, simple white bra, white panties, plain light gray background, -2::hair::`
+- 세트 머리 태그(참고, 12-05 첫 안): 단발 `bob cut, short hair, blunt bangs` · 어깨 길이 `medium hair, shoulder-length hair, swept bangs` · 숏컷 `short hair, side-swept bangs, sidelocks` · 긴 생머리 `long hair, straight hair, hair between eyes` · 가르마 `long hair, parted bangs, forehead`
 
-## 바탕 프롬프트 (0단계)
-`1girl, solo, adult, full body, standing, front view, arms at sides, bald, no eyes, closed mouth, white underwear, simple white bra, white panties, plain light gray background, -2::hair::`
-
-## 1단계 — 세트 머리 (범용 5종, 시작값)
-| 이름 | 느낌 | 세트 태그 |
-|---|---|---|
-| S1 | 단발 + 일자 앞머리 | `bob cut, short hair, blunt bangs` |
-| S2 | 어깨 길이 + 옆으로 넘긴 앞머리 | `medium hair, shoulder-length hair, swept bangs` |
-| S3 | 긴 생머리 + 눈 사이로 내려온 앞머리 | `long hair, straight hair, hair between eyes` |
-| S4 | 긴 머리 + 가운데 가르마 | `long hair, parted bangs, forehead` |
-| S5 | 짧은 숏컷 | `short hair, side-swept bangs, sidelocks` |
-
-## 2단계 — 뒷머리만 바꾸기 (어느 세트에나, 시작값)
-| 이름 | 태그 |
-|---|---|
-| 포니테일 | `ponytail, high ponytail` |
-| 낮은 양갈래 | `low twintails` |
-| 긴 머리(등까지) | `long hair, straight hair` |
-| 어깨 길이 | `medium hair, shoulder-length hair` |
-| 짧게(뒷머리 거의 없음) | `short hair` — 이건 칠한 자리를 머리 없이 목·어깨로 되돌리는 셈 |
-
-## 다른 의견(Claude)
-- 사용자 방식이 맞다고 본다 — 대머리에서 앞/뒤만 따로 그리면 머리 모양이 어색하게 나올 가능성이 크다. 다만 **1단계는 반드시 `base.png` 위에서 인페인트**해야 「바탕 ↔ 세트」 차이로 머리 전체를 떼어 낼 수 있다(새로 생성하면 몸 위치가 달라짐).
-- 첫 시험은 **S1 하나 + 포니테일 하나**만 만들어 Claude가 떼어 내기를 먼저 해 보고, 잘 되면 나머지를 늘리는 편이 헛수고가 적다.
-- 이 태그들은 생성 시험 전 시작값이다. 이상하게 나오면 그림을 보여 주면 고친다.
+## 떼어 내기 방식 (Claude)
+- 앞머리 = `base.png` ↔ 앞머리 그림의 차이. 머리로 둘러싸인 정수리는 꽉 채우고, 경계와 살색 칸은 채도로 판정(흰 머리는 채도가 거의 없고 그림자는 보라·파란 기, 살은 R>G>B).
+- 뒷머리 = 기준 앞머리 그림 ↔ 덧붙인 그림의 차이가 난 자리.
+- 시험 기록(12-05): 귀 높이로 위아래를 자르는 방식은 섞으면 이음새가 보여 버림. 덧붙인 차이 방식은 단발·가르마·숏컷 앞머리와 섞어도 자연스러움.

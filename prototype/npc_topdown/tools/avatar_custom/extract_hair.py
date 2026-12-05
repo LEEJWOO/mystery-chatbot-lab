@@ -21,6 +21,10 @@ def layer(H):
     edge = solid & ~ndi.binary_erosion(solid, iterations=3) & ~onbg
     sh = sat(H); r = np.clip(1 - sh / np.maximum(SB, 0.05), 0, 1)
     a = np.where(edge, np.maximum(r, np.clip((d - 0.035) / 0.2, 0, 1)), a)
+    # (12-05) 살색 칸은 머리가 아니다: 머리로 둘러싸인 관자놀이 살이 「안쪽 채우기」로 들어가던 문제.
+    #  흰 머리(그림자는 보라·파란 기)는 R>G>B·채도>0.05인 경우가 없고, 살은 전부 그렇다(bob1 시험: 머리 0%, 살 100%).
+    skin = (H[:, :, 0] > H[:, :, 1]) & (H[:, :, 1] > H[:, :, 2]) & (sh > 0.05) & ((H[:, :, 0] - H[:, :, 2]) > 12 / 255) & ~onbg
+    a = np.where(skin, np.minimum(a, r), a)
     L = pm(H) - (1 - a[:, :, None]) * pm(B)
     rgb = np.where(a[:, :, None] > 1e-3, np.clip(L / np.maximum(a[:, :, None], 1e-3), 0, 1), 0)
     return np.dstack([rgb, a])
