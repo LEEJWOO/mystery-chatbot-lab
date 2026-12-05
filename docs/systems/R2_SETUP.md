@@ -21,6 +21,18 @@
 - S3 API 주소(계정 ID 포함)는 공개 저장소에 적지 않고 저장소 밖 `C:\Work\Troemerei\r2-info.txt`에 적어 둠.
 - 기존 계정 API 토큰 `mystery-chatbot-token`(모든 버킷 · 관리자 읽기 및 쓰기 · 2026-10-29 발급, 1년)은 **쓰지 않는다** — 버킷 한정·쓰고 나면 폐기 규칙과 맞지 않음. 12-05 사용자: 그대로 둠(지우지 않음).
 - 토큰 만들기(한국어 화면): 계정 API 토큰 칸의 **Account API 토큰 생성** → 권한 **객체 읽기 및 쓰기**(Object Read & Write) → 특정 버킷 `troemerei-assets`만.
+- **올리기 완료**: 73개 · 실패 0(다시 돌리면 73개 모두 「이미 있음」). 주소표 그림 61개를 공개 주소에서 받아 원본과 바이트까지 같음 확인.
+- **R2 주소 시험본 확인**(`tools/screens/r2_check.js`): 체크인 뒤 화면 그림·주소표 61개 모두 뜸. 단 **플레이어 도트 색칠(`src/ui/01_avatar.jsx`의 CSS 마스크)은 CORS 허용이 필요** — GitHub는 `Access-Control-Allow-Origin: *`를 보내지만 R2는 기본으로 안 보내 `avatar/…webp` 마스크 요청이 실패(GitHub 시험본에선 실패 0). → 버킷에 CORS 정책 필요(사용자 대시보드 작업, 객체 토큰으로는 못 바꿈).
+- **CORS 정책**([문서](https://developers.cloudflare.com/r2/buckets/cors/)): 버킷 → **Settings** → **CORS Policy** → **Add CORS policy** → **JSON** 탭에 아래를 붙여 넣고 **Save**(반영 최대 30초). 그림은 모두 공개라 모든 출처(`*`) 읽기만 허용.
+  ```
+  [
+    {
+      "AllowedOrigins": ["*"],
+      "AllowedMethods": ["GET", "HEAD"]
+    }
+  ]
+  ```
+  커스텀 도메인으로 바꾼 뒤 정책을 고치면 그 호스트 이름의 캐시를 비워야(Cache Purge) 반영된다.
 
 ## 사용자가 할 일 (Claude는 비밀번호를 묻지도 받지도 않는다 — STATUS 2절 8)
 1. **Cloudflare 계정**에 로그인 → **Storage & databases > R2 > Overview**. R2 구독이 없으면 Overview에서 구독 절차(checkout)를 마친다. "무료로 시작"이라고 적혀 있지만, 결제 수단을 묻는지는 문서에 없다(묻는다면 사용자가 직접 입력).
