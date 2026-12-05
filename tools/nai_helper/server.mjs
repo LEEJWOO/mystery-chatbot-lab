@@ -42,7 +42,7 @@ const KEEP = ['add_original_image', 'cfg_rescale', 'controlnet_strength', 'delib
   'legacy', 'legacy_v3_extend', 'noise_schedule', 'params_version', 'prefer_brownian', 'sampler', 'scale', 'skip_cfg_above_sigma', 'sm', 'sm_dyn',
   'steps', 'straight_alpha', 'strength', 'noise', 'tag_hint_qt', 'tag_hint_transparent_background', 'tag_hint_uc_preset', 'v4_prompt', 'v4_negative_prompt'];
 
-function buildRequest(q, job) {
+function buildRequest(q, job, n = 1) {   // n = 이번이 이 작업의 몇 번째 장인지(고정 시드 목록용)
   const d = q.defaults || {}, tpl = pngComment(qdir(pick(job, d, 'template')));
   const prompt = job.prompt, uc = pick(job, d, 'negative') ?? tpl.uc ?? '';
   const P = {};
@@ -50,7 +50,7 @@ function buildRequest(q, job) {
   if (P.v4_prompt) P.v4_prompt.caption.base_caption = prompt;
   if (P.v4_negative_prompt) P.v4_negative_prompt.caption.base_caption = uc;
   Object.assign(P, { prompt, negative_prompt: uc, n_samples: 1, qualityToggle: false, image_format: 'png',
-    seed: job.seed ?? Math.floor(Math.random() * 4294967295),
+    seed: job.seed ?? (Array.isArray(job.seeds) && job.seeds.length ? job.seeds[(n - 1) % job.seeds.length] : Math.floor(Math.random() * 4294967295)),
     image: fs.readFileSync(qdir(pick(job, d, 'base'))).toString('base64'),
     mask: fs.readFileSync(qdir(pick(job, d, 'mask'))).toString('base64') }, d.parameters || {}, job.parameters || {});
   return { input: prompt, model: pick(job, d, 'model'), action: 'infill', parameters: P };
@@ -86,7 +86,7 @@ function outFiles(q, job) {
 
 async function generate(id) {
   const q = readQueue(), job = q.jobs.find(j => j.id === id); if (!job) throw new Error('없는 작업: ' + id);
-  const body = buildRequest(q, job), anlasErr = [], before = await anlas().catch(e => (anlasErr.push(String(e.message || e)), null));
+  const body = buildRequest(q, job, outFiles(q, job).length + 1), anlasErr = [], before = await anlas().catch(e => (anlasErr.push(String(e.message || e)), null));
   const r = await fetch('https://image.novelai.net/ai/generate-image', { method: 'POST',
     headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', Accept: 'application/zip' }, body: JSON.stringify(body) });
   const buf = Buffer.from(await r.arrayBuffer());
