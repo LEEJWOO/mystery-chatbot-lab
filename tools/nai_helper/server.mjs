@@ -86,15 +86,15 @@ function outFiles(q, job) {
 
 async function generate(id) {
   const q = readQueue(), job = q.jobs.find(j => j.id === id); if (!job) throw new Error('없는 작업: ' + id);
-  const body = buildRequest(q, job), before = await anlas().catch(() => null);
+  const body = buildRequest(q, job), anlasErr = [], before = await anlas().catch(e => (anlasErr.push(String(e.message || e)), null));
   const r = await fetch('https://image.novelai.net/ai/generate-image', { method: 'POST',
     headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', Accept: 'application/zip' }, body: JSON.stringify(body) });
   const buf = Buffer.from(await r.arrayBuffer());
   if (!r.ok) throw new Error('NovelAI ' + r.status + ': ' + buf.toString('utf8').slice(0, 500));
   const png = firstPngFromZip(buf), dir = qdir(pick(job, q.defaults || {}, 'out_dir')); fs.mkdirSync(dir, { recursive: true });
   const n = outFiles(q, job).length + 1, file = path.join(dir, `${job.out}_${n}.png`); fs.writeFileSync(file, png);
-  const after = await anlas().catch(() => null);
-  const rec = { time: new Date().toISOString(), id, file, seed: body.parameters.seed, model: body.model, anlas_before: before, anlas_after: after };
+  const after = await anlas().catch(e => (anlasErr.push(String(e.message || e)), null));
+  const rec = { time: new Date().toISOString(), id, file, seed: body.parameters.seed, model: body.model, anlas_before: before, anlas_after: after, ...(anlasErr.length ? { anlas_error: anlasErr[0] } : {}) };
   fs.appendFileSync(path.join(dir, 'nai_helper_log.jsonl'), JSON.stringify(rec) + '\n');
   return rec;
 }
