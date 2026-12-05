@@ -365,3 +365,15 @@ eceived→ui\svg_drafts / 문2 ㄱ = 그림 브랜치 하위 폴더 chars\<id>·
 - b) 목록에 없는 신호는 무시
 - c) 목록 없이 '같은 날·같은 축·같은 방향'이면 한 번만
 
+
+### 2026-12-05 STATUS 4절에서 옮김 — 비공개 저장소 폴더 표(사용자 문1 ㄱ, 같은 내용은 troemerei-private README)
+비공개 저장소 `troemerei-private` (2026-11-30 정리 — 자세한 구조·인물 이름표·옛 경로 대응표는 그 저장소 README):
+| 폴더 | 내용 |
+|---|---|
+| `characters/<id>/poses/default/full/` | 의상별 전신: `default`·`light`(남성=셔츠)·`underwear`(남성=박서)·`underwear_lower`(여성)·`nude`·`tank`(남성, 미사용) |
+| `characters/<id>/poses/default/faceless/`, `faces/` | 빈 얼굴 몸 원본 / 표정 조각 PNG + `00-faceless(몸).png` + 좌표.json (`expr_atlas.py`·`expr_faceless.py` 입력·출력) |
+| `characters/<id>/sprites/`, `sd/`, `received/` | 보행 도트 원본 PNG, SD 아이콘, 받은 그대로(남성 표정 전신 원본 `received/expressions/`) |
+| `player/parts/` | 플레이어 외형 파츠(`avatar_parts.py` 입력) |
+| `tilesets/parts/`, `tilesets/zips/` | RPG Maker 맵칩 원본(`TILESET_DIR`) / 받은 압축 |
+| `local_only/` | 오프라인 시험본 입력: `sprites_under.png`, `local_extra.json` |
+| push | `git -c push.negotiate=true push` |
