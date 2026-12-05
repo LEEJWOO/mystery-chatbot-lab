@@ -7,6 +7,7 @@ UUMMAI용 추리 데스게임 챗봇(JSX 탐색 화면 + AI 대화 + 재판 미�
 2. 0-1절 표의 '진행 중' 줄이 지금 할 일이다. 없으면 9절.
 3. **JSX(`dist/*.jsx`, 약 55만 자)는 통독하지 않는다.** `docs/JSX_MAP.md` → `node tools/jsx_index.cjs <파일 일부>`로 줄 번호 → 그 함수만 읽는다. 고치는 곳은 `prototype/npc_topdown/src/`·`tools/` 원본.
 4. 일정·인물 이동은 `docs/systems/SCHEDULE_SYSTEM.md`, 지도는 `prototype/npc_topdown/maps/README.md`.
+5. **첫 업무를 시작하기 전에 GPT(Codex) 협업 연결을 할지 묻는다**(2026-12-06 사용자, 모든 프로젝트 공통 — 전역 `C:\Users\user\.claude\CLAUDE.md`). 연결하면 담당 경계·받은 커밋은 STATUS 0-1과 `docs/partner/GPT_STATUS.md`에(12-06 보행 도트 GPT-WALK가 첫 예).
 
 ## 사용자와 일하는 방식 (claude.ai 메모리는 여기서 안 보이므로 옮겨 둠)
 - 한국어로 답한다. 잘한 점이 있으면 칭찬한다.
