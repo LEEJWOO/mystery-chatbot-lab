@@ -112,7 +112,10 @@ def eyes(R):
         d = np.abs(H[:, :, :3] - B[:, :, :3]).max(2)
         ch = ndi.binary_opening(d > 0.06, iterations=1)
         lab, k = ndi.label(ch); s = ndi.sum(ch, lab, range(1, k + 1))
-        ch = np.isin(lab, 1 + np.nonzero(s > 30)[0])
+        # 30칸 이하 조각은 잡음으로 버리되, 얼굴 가운데 아래(코·입 자리)는 남긴다 — 12-06 입(24칸 가는 선)이 버려져 초상에 입이 없던 문제
+        cy_ = ndi.center_of_mass(ch, lab, range(1, k + 1))
+        small_ok = np.array([(y > 240 and 470 < x < 555 and s[i] >= 8) for i, (y, x) in enumerate(cy_)], bool)
+        ch = np.isin(lab, 1 + np.nonzero((s > 30) | small_ok)[0])
         solid = ndi.binary_fill_holes(ndi.binary_closing(ch, iterations=2))     # 눈 윤곽 안(흰자)은 꽉 채움
         # 가장자리 반투명: 살과의 차이 비율(살 → 0, 확실히 다름 → 1)
         a = np.where(solid, 1.0, np.clip((d - 0.03) / 0.12, 0, 1))
