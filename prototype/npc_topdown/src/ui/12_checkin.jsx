@@ -2,7 +2,9 @@
   function trCheckin() {
     const L = ck || state.player.look || AV_DEFAULT, set = (k, v) => setCk({ ...L, [k]: v });
     const A = TR_A.avatar, wk = A ? A.dirs.down.walk : [], col = A ? (ckTick % 8 < 4 ? wk[ckTick % wk.length] : A.dirs[['left', 'up', 'right', 'down'][Math.floor(ckTick / 8) % 4]].idle) : 0;
-    const chips = (k, label, en) => <div className="ck-row"><label><i>{en}</i>{label}</label><div>{AV[k].map((o, i) => Array.isArray(o)
+    // 맞춤 초상(12-05 시험판): 여성이면 앞머리·뒷머리 선택지를 맞춤 부품 목록으로
+    const opts = k => (k === 'hf' || k === 'hb') && avCustom(L) ? TR_A.custom.labels[k] : AV[k];
+    const chips = (k, label, en) => <div className="ck-row"><label><i>{en}</i>{label}</label><div>{opts(k).map((o, i) => Array.isArray(o)
       ? <button key={i} className={'ck-sw' + (L[k] === i ? ' on' : '')} style={{ background: o[1] }} title={o[0]} onClick={() => set(k, i)} />
       : <button key={i} className={'ck-opt' + (L[k] === i ? ' on' : '')} onClick={() => set(k, i)}>{o}</button>)}</div></div>;
     const sec = (en, ko) => <div className="ck-sec"><span>{en}</span><b>{ko}</b></div>;

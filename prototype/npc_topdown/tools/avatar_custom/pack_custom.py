@@ -1,0 +1,45 @@
+"""주인공 맞춤 초상(여성 시험판, 12-05) 부품을 모음판 한 장으로 묶고 주소표(src/assets.web.json 'custom')에 적는다.
+
+  python -I tools/avatar_custom/pack_custom.py <그림 브랜치 assets/pub 폴더> [부품 폴더]
+  (부품 폴더 기본: 비공개 저장소 C:/Work/Troemerei/troemerei-private/player/custom/female)
+
+- 초상 좌표는 기존 파츠와 같은 240×280. 원본 1024 캔버스에서 CROP(가로 480 × 세로 560)을 잘라 SCALE 0.5로 그 좌표에 맞춘다.
+  모음판에는 잘라 낸 원본 해상도(480×560 기준) 그대로 담아, 화면이 확대해 보여도 선명하게 한다.
+- 층: base(face_8 — 몸·얼굴·눈·코·입), 앞머리 12(parts2/front_*.png, 회색조), 뒷머리 20(parts/back_*.png, 회색조). 머리는 화면에서 SVG 그라데이션 맵으로 칠한다.
+- 결과 그림은 그림 브랜치 pub 맨 위에 sha1 12자 이름으로 쓰고, 그다음 pub_layout.py가 avatar/ 아래로 옮긴다.
+"""
+import hashlib, io, json, os, sys
+from PIL import Image
+PUB = sys.argv[1]
+R = sys.argv[2] if len(sys.argv) > 2 else 'C:/Work/Troemerei/troemerei-private/player/custom/female'
+HERE = os.path.dirname(os.path.abspath(__file__))
+TABLE = os.path.join(HERE, '..', '..', 'src', 'assets.web.json')
+CROP = (272, 0, 752, 560); SCALE = 0.5
+FRONTS = [('F01_2', '일자 단발'), ('F02_4', '짧은 앞머리'), ('F03_3', '가르마'), ('F04_2', '넘긴 숏컷'), ('F05_2', '한쪽 눈 가림'), ('F06_5', '눈 사이'),
+          ('F07_3', '결 숏컷'), ('F08_3', '웨이브'), ('F09_1', '히메컷'), ('F10_2', '바보털'), ('F11_3', '이마'), ('F12_3', '비대칭 단발')]
+BACKS = [(None, '짧게'), ('pony2', '포니테일'), ('hightwin1', '높은 양갈래'), ('highthintwin1', '가는 양갈래'), ('lowtwin2', '낮은 양갈래'),
+         ('shoulder1', '어깨 길이'), ('straight1', '긴 생머리')]
+# 뒷머리는 20종 중 종류마다 한 장만 시험에 넣는다(사용자가 고르기 전 임시 — 나머지는 비공개 저장소 parts/에 있음)
+
+def piece(path):
+    im = Image.open(path).convert('RGBA').crop(CROP); bb = im.getbbox(); return im.crop(bb), bb[0], bb[1]
+items = [('base', piece(R + '/eyes/face_8.png'))]
+items += [('f%d' % i, piece(R + '/parts2/front_%s.png' % k)) for i, (k, _) in enumerate(FRONTS)]
+items += [('b%d' % i, piece(R + '/parts/back_%s.png' % k)) for i, (k, _) in enumerate(BACKS) if k]
+# 선반 쌓기: 높이순으로 한 줄씩(가로 2048 이내)
+items.sort(key=lambda t: -t[1][0].height)
+W = 2048; x = y = rowh = 0; place = {}
+for key, (im, ox, oy) in items:
+    if x + im.width > W: x = 0; y += rowh + 2; rowh = 0
+    place[key] = (x, y, im.width, im.height, ox, oy); x += im.width + 2; rowh = max(rowh, im.height)
+H = y + rowh
+sheet = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+for key, (im, ox, oy) in items: sheet.paste(im, place[key][:2])
+buf = io.BytesIO(); sheet.save(buf, 'WEBP', quality=90, method=6); data = buf.getvalue()
+name = hashlib.sha1(data).hexdigest()[:12] + '.webp'
+open(os.path.join(PUB, name), 'wb').write(data)
+A = json.load(open(TABLE, encoding='utf-8'))
+A['custom'] = {'src': name, 'w': W, 'h': H, 'scale': SCALE, 'crop': list(CROP[:2]), 'canvas': [1024, 1024], 'map': place,
+               'labels': {'hf': [t for _, t in FRONTS], 'hb': [t for _, t in BACKS]}, 'note': '12-05 여성 맞춤 초상 시험판(승인 전)'}
+open(TABLE, 'w', encoding='utf-8', newline='\n').write(json.dumps(A, ensure_ascii=False, indent=1) + '\n')
+print('모음판', name, W, 'x', H, '·', len(data) // 1024, 'KB · 층', len(place))
