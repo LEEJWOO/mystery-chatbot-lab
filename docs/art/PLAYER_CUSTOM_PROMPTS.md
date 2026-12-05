@@ -29,6 +29,32 @@
 - 지켜 줄 것: **인페인트로만**(img2img·다시 생성·자르기 금지), **그림 전체를 그대로 저장**.
 - 이 태그들은 생성 시험 전 시작값이다. 이상하게 나오면 그림을 보여 주면 고친다.
 
+## 앞머리 다시 뽑기 — 태그 세트 12종 (12-05 사용자: ㄱ 안, 태그 여러 개로 자세히)
+사정: 처음 앞머리 6종은 눈 없는 얼굴 위에서 그려 앞머리가 눈을 31~60% 덮었고(swept2만 7%), 디자인도 아쉬움 → **기준 얼굴(눈 있는 얼굴) 위에서** 새로 뽑는다. 태그는 한 가지보다 여러 개로 자세히 적는 편이 품질이 낫다(사용자 확인).
+- **어디에**: 기준 얼굴 그림 위에서(정해지기 전이면 임시로 고른 얼굴 하나에 통일 — 바꾸면 눈 위치가 달라질 수 있음).
+- **칠할 자리**: 머리 둘레 전체(정수리 위 빈 공간, 얼굴 옆, 귀 위·옆) + **이마에서 눈썹 바로 아래까지**. **눈은 칠하지 않는다** — 눈을 칠하면 AI가 눈을 다시 그려, 그 눈이 앞머리 부품에 섞여 다른 눈 부품을 덮는다. 앞머리 끝은 눈 위에서 멈추는 셈(게임에서 눈이 보여야 하므로 오히려 맞음).
+- **프롬프트**: 작가·퀄리티 블록 + 바탕 프롬프트에서 `bald, -2::hair::`를 뺀 것 + 얼굴 태그(기준 얼굴을 만들 때 쓴 눈 태그 그대로 — 얼굴이 바뀌지 않게) + 머리 공통 + 아래 세트 태그.
+- **저장**: `C:\Work\Troemerei\troemerei-private\player\custom\female\front2\` (만들어 둠) — 이름은 `F01_1.png`, `F01_2.png`처럼 세트 번호 + 장 번호. 마음에 드는 세트만 골라도 된다.
+- 길이는 모두 **턱선~어깨 위**(뒷머리 부품을 뒤에 덧붙이는 구조라 앞머리는 짧은 머리 한 벌).
+
+| 번호 | 느낌 | 세트 태그(시작값) |
+|---|---|---|
+| F01 | 일자 단발 | `short hair, bob cut, blunt bangs, blunt ends, straight hair, sidelocks` |
+| F02 | 짧은 일자 앞머리 단발(이마 조금 보임) | `short hair, bob cut, short bangs, blunt bangs, straight hair, sidelocks` |
+| F03 | 가르마 단발(커튼 앞머리) | `short hair, bob cut, parted bangs, curtained hair, straight hair, sidelocks` |
+| F04 | 옆으로 넘긴 숏컷 | `short hair, swept bangs, asymmetrical bangs, sidelocks, hair intakes` |
+| F05 | 한쪽 눈을 가리는 비대칭 숏컷 | `short hair, asymmetrical bangs, long bangs, hair over one eye, sidelocks` |
+| F06 | 눈 사이로 흐르는 가벼운 앞머리(어깨 위 길이) | `medium hair, hair between eyes, wispy bangs, straight hair, sidelocks` |
+| F07 | 결이 살아 있는 가벼운 숏컷 | `short hair, choppy bangs, messy hair, sidelocks, hair intakes` |
+| F08 | 웨이브 단발 | `short hair, bob cut, wavy hair, swept bangs, sidelocks` |
+| F09 | 히메컷(긴 옆머리) | `medium hair, hime cut, blunt bangs, straight hair, sidelocks` |
+| F10 | 엇갈린 앞머리 + 바보털 | `short hair, crossed bangs, ahoge, sidelocks, hair intakes` |
+| F11 | 이마를 드러낸 넘긴 머리 | `short hair, swept bangs, forehead, parted hair, sidelocks` |
+| F12 | 뒤가 짧은 비대칭 단발(인버티드 밥) | `short hair, inverted bob, asymmetrical bangs, sidelocks, straight hair` |
+
+- F05(한쪽 눈 가림)은 일부러 눈을 덮는 디자인이라 위 「눈은 칠하지 않는다」와 맞지 않는다 — 이것만은 눈 한쪽까지 칠해야 하고, 그 눈은 앞머리에 덮여 보이지 않으니 괜찮다. 마음에 들지 않으면 빼도 된다.
+- 이 태그들은 생성 시험 전 시작값이다. 이상하게 나오면 그림을 보여 주면 고친다.
+
 ## 다음에 만들 것 — 얼굴·눈 (사용자, 12-05 요청서)
 바탕 `base.png`는 눈·눈썹·코·입이 모두 없는 얼굴이다(입은 바탕에 넣기로 했으나 생성된 바탕엔 없음). 그래서 얼굴을 한 번에 그린 뒤 나눈다.
 - 눈썹은 눈 부품에 함께 넣는다(눈+눈썹 한 묶음). 눈썹은 머리와 같은 색을 입히려고 **흰 눈썹**, 눈동자는 **회색 눈**으로 그린다. 흰자는 흰색, 속눈썹·윤곽선은 검게 — 밝기로 흰자·눈동자·선을 나눈다.
