@@ -1,6 +1,6 @@
 //@조각 11_trial_act — 본체 안 — 재판 처리(trialRight/Wrong·쟁점 카드·castVote·trReel·sendRebut) (원래 component.jsx 774~823줄. build.mjs가 src/ui/*.jsx를 이름순으로 이어 붙이고 이 첫 줄은 뺀다)
   // ---------- 재판 ----------
-  const resetTv = { idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', voted: false, g: {}, votes: null, vn: 0, rl: 0 };
+  const resetTv = { idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', voted: false, g: {}, votes: null, vn: 0, rl: 0, objc: 0 };
   const trKey = st => st && st.trial ? st.trial.i + ':' + st.trial.phase : '';
   const trAt = key => key && trKey(stRef.current) === key; // 타이머가 돌 때 아직 그 재판·그 단계인가
   const trNextIf = key => setState(v => trKey(v) === key ? TroemereiNPC.trialStep(TN_WORLD, v, 'NEXT') : v);
@@ -11,10 +11,11 @@
     let last = -1; TR.phases.forEach((p, i) => { if (p.issue === ph.issue) last = i; }); const k = (TR.issues || []).findIndex(x => x.id === ph.issue);
     return last === at && k >= 0 ? { k, text: TR.issues[k].a } : null; }
   function flyGo(fl) { if (fl) setTimeout(() => setTv(v => ({ ...v, fly: v.fly === fl ? null : v.fly })), 1500); return fl; }
-  function trialRight(label, wait) {
+  function trialRight(label, wait, cut) {   // cut: 맞힌 뒤 플레이어 「반론!」 컷인(12-06 — 논스톱에서 탄환으로 틈을 찔렀을 때)
     const key = trKey(state); if (!key || trLock.current === key) return; trLock.current = key; // 연출 대기 중 중복 입력 잠금
     const fl = flyFor(state, state.trial.phase); setTv(v => ({ ...v, drawer: false, fx: label || 'ok' }));
-    setTimeout(() => { if (!trAt(key)) return; trNextIf(key); setTv(v => ({ ...v, ...resetTv, fx: '', fly: flyGo(fl) })); }, wait || 1100);
+    if (cut) setTimeout(() => { if (trAt(key)) setTv(v => ({ ...v, fx: '', objc: 1 })); }, wait || 1100);
+    setTimeout(() => { if (!trAt(key)) return; trNextIf(key); setTv(v => ({ ...v, ...resetTv, fx: '', fly: flyGo(fl) })); }, (wait || 1100) + (cut ? 1150 : 0));
   }
   function trialNext() { const key = trKey(state); if (!key || trLock.current === key) return; trLock.current = key; const fl = flyFor(state, state.trial.phase); trNextIf(key); setTv(v => ({ ...v, ...resetTv, fly: flyGo(fl) })); }
   // 투표: 나 → 다른 참가자들이 한 명씩. 각자 자기 판단(ph.beliefs, 없으면 정답)대로 찍되, 나를 깊이 믿는 사람(신뢰 ph.follow단계 이상)은 내 표를 따른다.
