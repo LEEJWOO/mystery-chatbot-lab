@@ -750,6 +750,7 @@ test('1장 조 편성(12-03): 1일 저녁 장면에서 정한 다섯 조가 1일
 const fs = require('node:fs'), util = require('node:util'), { Worker } = require('node:worker_threads');
 const ONLY = process.env.TEST_ONLY, SKIP = process.env.TEST_SKIP;
 const picked = tests.filter(([n]) => (!ONLY || new RegExp(ONLY).test(n)) && !(SKIP && new RegExp(SKIP).test(n)));
+if (!picked.length) { fs.writeSync(1, '고른 테스트가 0개 — TEST_ONLY·TEST_SKIP 이름을 확인하세요\n'); process.exit(1); }   // 오타로 0/0 통과가 되지 않게(12-05 GPT 검토)
 const LIMIT = Math.max(1, Number(process.env.TEST_TIMEOUT) || 60) * 1000;
 const out = s => fs.writeSync(1, s);
 // 감시 스레드: sh[0] = 지금 테스트 번호(1부터, 0 = 쉬는 중, -1 = 끝), sh[1] = 바뀔 때마다 1씩 늘어남
@@ -777,7 +778,7 @@ const failed = [];
 picked.forEach(([name, fn], i) => {
   out(`▶ ${name}`); open = true; mark(i + 1);
   const t0 = Date.now(); let err = null;
-  try { fn(); } catch (e) { err = e; }
+  try { fn(); } catch (e) { err = e instanceof Error ? e : new Error('던진 값: ' + String(e)); }   // throw null·0·''도 실패로(12-05 GPT 검토)
   mark(0);
   const ms = process.env.TEST_MS ? ` (${Date.now() - t0}ms)` : '';
   const head = open ? ' …' : `  └ ${name} …`; open = false;
