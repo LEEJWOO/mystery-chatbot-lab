@@ -10,7 +10,7 @@
 - 머리색: 8단계 명암(가장 어두운 윤곽선 ~ 가장 밝은 빛)을 밝기 순서 그대로 NPC 머리 색 곡선(recolor.py와 같은 곡선)의 같은 자리로 옮긴다.
   1판처럼 층마다 화소 순위로 옮기면 같은 분홍이 앞머리·뒷머리에서 다른 색이 되므로, 2판은 8색 표를 하나 만들어 모든 층에 똑같이 쓴다.
   윤곽선(가장 어두운 색)은 NPC처럼 거의 검게. 분홍은 원본 그대로. 얼굴(피부·눈)·의상은 바꾸지 않는다.
-- 의상은 1벌(OUTFIT)뿐 → 초상 의상 6종 모두 이것으로 대신(임시). 눈동자 색은 아직 적용하지 않는다(새 얼굴의 눈·입이 같은 색을 써서 위치로 가려야 함 — 다음 납품에서 눈 표시색을 받거나 범위를 정한 뒤).
+- 의상: OUTFIT(O01) + 납품된 낱벌(outfits/O02 후드티 — 12-06 08b2209). 아직 없는 의상은 O01로 대신(임시). 눈동자 색은 아직 적용하지 않는다(새 얼굴의 눈·입이 같은 색을 써서 위치로 가려야 함 — 다음 납품에서 눈 표시색을 받거나 범위를 정한 뒤).
 - 초상 부품 → 도트 모양 대응(12-06 사용자 문2 ㄱ, 임시): 아래 FMAP·BMAP.
 """
 import hashlib, io, json, os, sys
@@ -68,7 +68,13 @@ rows, keys = [], {}
 def add(k, A): keys[k] = len(rows); rows.append(A.astype(np.uint8))
 
 HEAD, OUT = load('HEAD'), load('OUTFIT')
-add('head', HEAD); add('outfit', OUT)
+add('head', HEAD); add('outfit', OUT)   # 'outfit' = O01(셔츠+슬랙스), 아직 없는 의상의 대신
+# 의상 낱벌(12-06~): 납품 폴더 outfits/<번호>/OUTFIT_<번호>-432x54.png → 줄 'o<체크인 의상 칸>'. 초상 의상 순서 O01·O02·O03·O05·O06·O07.
+OF = ['O01', 'O02', 'O03', 'O05', 'O06', 'O07']
+for i, o in enumerate(OF[1:], 1):
+    p = os.path.join(D, 'outfits', o, 'OUTFIT_%s-432x54.png' % o)
+    if os.path.exists(p):
+        im = Image.open(p).convert('RGBA'); assert im.size == (432, 54), (p, im.size); add('o%d' % i, np.array(im))
 H = {'fb': load('F_bob'), 'fs': load('F_swept'), 'rs': load('B_short_rear'), 'ss': load('B_short_sides'), 'rl': load('B_long_rear'), 'sl': load('B_long_sides')}
 pal = hair_palette(list(H.values())); assert len(pal) == 8, ('머리 색이 8개가 아님', len(pal))
 tables = {}
@@ -81,7 +87,7 @@ name = hashlib.sha1(data).hexdigest()[:12] + '.webp'; open(os.path.join(PUB, nam
 A = json.load(open(TABLE, encoding='utf-8'))
 A['customPx'] = {'v': 2, 'src': name, 'w': 432, 'h': sheet.shape[0], 'cw': 36, 'ch': 54, 'rows': keys,
                  'dirs': {'down': 0, 'left': 3, 'right': 6, 'up': 9}, 'seq': [0, 1, 2, 1], 'idle': 1, 'fmap': FMAP, 'bmap': BMAP,
-                 'note': '12-06 Codex 보행 도트 2판(비공개 gpt/female-player-walk 6d10ae4) — 앞머리 bob/swept·뒷머리 short/long(뒤·옆 두 층), 의상 1벌·눈동자 색 미적용, 초상 대응은 임시'}
+                 'note': '12-06 Codex 보행 도트 2판(비공개 gpt/female-player-walk 6d10ae4·08b2209) — 앞머리 bob/swept·뒷머리 short/long(뒤·옆 두 층), 의상 O01·O02(나머지는 O01로 대신), 눈동자 색 미적용, 초상 대응은 임시'}
 open(TABLE, 'w', encoding='utf-8', newline='\n').write(json.dumps(A, ensure_ascii=False, indent=1) + '\n')
 print('보행 도트 2판 모음판', name, sheet.shape, len(data) // 1024, 'KB · 줄', len(rows))
 print('머리 8단계(분홍 원본):', ['#%02x%02x%02x' % tuple(x) for x in pal])

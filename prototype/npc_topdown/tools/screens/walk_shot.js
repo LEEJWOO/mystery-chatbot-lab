@@ -4,16 +4,18 @@
 // 조합 = 체크인 앞머리·뒷머리 칸 번호(customPx.fmap·bmap 임시 대응: 앞머리 0 = F01 → bob, 2 = F05 → swept / 뒷머리 0 = 짧게 → short, 4 = B05 → long)
 const pp = require('puppeteer-core'), path = require('path'), fs = require('fs');
 const W = ms => new Promise(r => setTimeout(r, ms));
-const COMBOS = [['bob-short', 0, 0], ['bob-long', 0, 4], ['swept-short', 2, 0], ['swept-long', 2, 4]];
+// 네 번째 값 = 체크인 「옷」 칸(0 = O01 셔츠, 1 = O02 후드티). OUTFITS 환경 변수로 고름(예: OUTFITS=0,1)
+const OFS = (process.env.OUTFITS || '0').split(',').map(Number);
+const COMBOS = OFS.flatMap(o => [['bob-short', 0, 0], ['bob-long', 0, 4], ['swept-short', 2, 0], ['swept-long', 2, 4]].map(([n, f, b]) => [n + (o ? '-o' + o : ''), f, b, o]));
 (async () => {
   const out = process.argv[3]; fs.mkdirSync(out, { recursive: true });
   const b = await pp.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] }); const errs = [];
-  for (const [nm, f, bk] of COMBOS) {
+  for (const [nm, f, bk, of] of COMBOS) {
     const p = await b.newPage(); await p.setViewport({ width: 420, height: 860, deviceScaleFactor: 2 }); p.on('pageerror', e => errs.push(nm + ': ' + e.message));
     const click = t => p.evaluate(t => { const x = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t && !b.disabled) || [...document.querySelectorAll('button')].find(b => b.textContent.trim().includes(t) && !b.disabled); if (x) { x.click(); return true; } return false; }, t);
     const row = (label, i) => p.evaluate((label, i) => { const r = [...document.querySelectorAll('.ck-row')].find(r => r.querySelector('label') && r.querySelector('label').textContent.includes(label)); if (!r) return -1; const bs = r.querySelectorAll('button'); if (bs[i]) bs[i].click(); return bs.length; }, label, i);
     await p.goto('file://' + path.resolve(process.argv[2])); await W(1500);
-    await row('성별', 1); await W(200); await row('앞머리', f); await row('뒷머리', bk);
+    await row('성별', 1); await W(200); await row('앞머리', f); await row('뒷머리', bk); await row('옷', of);
     for (let c = 0; c < 6; c++) { await row('머리색', c); await W(500); const sd = await p.$('.ck-stage'); if (sd) await sd.screenshot({ path: `${out}/ck_${nm}_c${c}.png` }); }
     await row('머리색', 1); await W(200);
     for (let i = 0; i < 3; i++) { await click('다음'); await W(250); }
