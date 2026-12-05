@@ -33,7 +33,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
     await p.evaluate(n => { const g = document.querySelectorAll('.tr-grid.h'); g[g.length - 1].querySelectorAll('button')[n].click(); }, idx); await W(900);
     if (nm === 'me') { for (let k = 0; k < 12; k++) { const who = await p.evaluate(() => !!document.querySelector('.tr-actor.me')); if (who) break; await p.mouse.click(210, 700); await W(500); } }
     await W(800); const st = await p.$('.tr-stage'); if (st) await st.screenshot({ path: out + `/trial_${nm}.png` });
-    console.log(nm, '단계', idx + 1, '주인공 보임', await p.evaluate(() => !!document.querySelector('.tr-actor.me')));
+    console.log(nm, '단계', idx + 1, '주인공 보임', await p.evaluate(() => !!document.querySelector('.tr-actor.me')), '이름칸', await p.evaluate(() => (document.querySelector('.tr-name b') || {}).textContent));
     await click('중단'); await W(300);
   }
   console.log('오류', errs.length ? errs.slice(0, 3) : '없음'); await b.close();

@@ -119,6 +119,20 @@ function trCustomImg(L, scale, style) {   // 240×280 초상 좌표에 맞춘 �
   return <div style={{ position: 'absolute', width: 240, height: 280, overflow: 'hidden', transform: `scale(${scale})`, transformOrigin: '0 0', ...style }}>   {/* style.height로 아래를 더 보이게 할 수 있음(체크인) */}
     <div style={{ position: 'absolute', left: -P.x * P.s, top: -P.y * P.s }}>{trCustomParts(L, P.s)}</div></div>;
 }
+// 반론 컷인(맞춤 초상, 12-06): 예전 파츠 컷인과 같은 틀(409×238, 사선 칸)에 맞춤 초상의 얼굴·윗몸을 넣는다.
+// 바탕색은 반론 자세(성향 감정↔이성 × 대담↔신중)에 따라 주황·노랑·초록·파랑(12-06 사용자 안). 두 축 모두 첫 단계(10) 미만이면 기본(어두운 붉은 빛).
+const TR_OBJ_COL = { ob: '#e8742a', oc: '#e2b838', rb: '#3fa66a', rc: '#3a78c8', n: '#8a3a44' };   // o/r = 감정/이성, b/c = 대담/신중
+function trObjStance(st) {
+  const P = (st && st.player && st.player.pers) || {}, t = ((TN_WORLD.pers || {}).tiers || [10])[0], e = P.e || 0, b = P.b || 0;
+  if (Math.abs(e) < t && Math.abs(b) < t) return 'n';
+  return (e >= 0 ? 'o' : 'r') + (b >= 0 ? 'b' : 'c');   // 성향 값은 왼쪽(감정·대담)이 +
+}
+function trCustomCutin(L, stance, style) {
+  const c = TR_OBJ_COL[stance] || TR_OBJ_COL.n, k = 0.4;
+  return <div style={{ position: 'absolute', width: 409, height: 238, ...style }}>
+    <div style={{ position: 'absolute', inset: 0, clipPath: 'polygon(402px 31px,405px 31px,405px 186px,36px 186px)', background: `repeating-linear-gradient(100deg, transparent 0 14px, rgba(255,255,255,.08) 14px 16px), linear-gradient(100deg, #06050a 22%, ${c} 78%)` }}>
+      <div style={{ position: 'absolute', left: 250 - 512 * k, top: 110 - 230 * k }}>{trCustomParts(L, k)}</div></div></div>;
+}
 function trCustomActor(L) {   // 재판 무대: NPC와 같은 배율·바닥선
   const C = TR_A.custom, u = TR_U * TR_CUSTOM_DISP.s, [CW, CH] = C.canvas || [1024, 1024];
   return <div style={{ position: 'absolute', left: (TR_W - CW * u) / 2, top: TR_FLOOR + TR_CUSTOM_DISP.y * u - CH * u, width: CW * u, height: CH * u }}>{trCustomParts(L, u)}</div>;
