@@ -267,13 +267,28 @@
 0.7::artist:tokiame ::, 1.3::artist:kimhiro ::, 0.7::ssambatea ::, 0.2::yoneyama mai ::, 0.3::artist:deaver ::, 0.7::artist:k-suwabe ::, 0.3::artist:try (lsc) ::, 0.4::artist:re0n ::, 0.5::artist:nanahara fuyuki ::, 0.7::artist:null (nyanpyoun) ::, 0.9::artist:nakayama miyuki ::, year 2026, year 2025, -3::artist collaboration ::, 2::redrawn ::, -1::blender (medium) ::, 1.5::black outline, thick outline ::, depth of field, -3::simple illustration, rough sketch, production art , minimalism, aliasing, official art, official style, variant set, text ::, 1.8::highres, absurdres, high detail, masterpiece, amazing quality, novel illustration, best illustration ::, no humans, still life, object focus, single object, centered, simple background, plain light gray background, soft studio lighting, detailed, open sketchbook, pencil drawing of rocky seashore, graphite sketch, spiral binding, pencil,
 
 ==================================================================
-증거 12 밧줄 사다리 (`ladder`) — 게임에 있음
+증거 12 밧줄 사다리 (`ladder`) — 게임에 있음 — 12-05 1차 태그 교체(옛 태그는 밧줄 더미 + 사다리로 나옴)
 ==================================================================
-- 생김새: 둘둘 말린 밧줄 사다리. 나무 발판, 굵은 삼끈, 끝이 해짐.
-- 들어가야 할 것: 걷어 올려 말아 둔 모습.
-- 들어가면 안 되는 것: 사람·손, 끊어진 칼자국처럼 단정하는 표현.
+- 생김새: 나무 발판(판자)과 굵은 삼끈 두 줄로 된 밧줄 사다리를 통째로 둥글게 만 모습 — 옆에서 보면 바퀴처럼 말리고 발판이 둘레에 겹겹이 보임. 끝이 해진 것은 2차 인페인트로.
+- 들어가야 할 것: 걷어 올려 말아 둔 모습. 밧줄 두 줄이 같은 방향으로 말리고 발판이 그 사이를 가로지를 것(1차 그림 고르는 기준 — 밧줄 더미 위에 곧은 사다리가 따로 서 있으면 다시 뽑기).
+- 들어가면 안 되는 것: 사람·손, 끊어진 칼자국처럼 단정하는 표현, 밧줄만 감은 더미(밧줄 드럼).
 
-0.7::artist:tokiame ::, 1.3::artist:kimhiro ::, 0.7::ssambatea ::, 0.2::yoneyama mai ::, 0.3::artist:deaver ::, 0.7::artist:k-suwabe ::, 0.3::artist:try (lsc) ::, 0.4::artist:re0n ::, 0.5::artist:nanahara fuyuki ::, 0.7::artist:null (nyanpyoun) ::, 0.9::artist:nakayama miyuki ::, year 2026, year 2025, -3::artist collaboration ::, 2::redrawn ::, -1::blender (medium) ::, 1.5::black outline, thick outline ::, depth of field, -3::simple illustration, rough sketch, production art , minimalism, aliasing, official art, official style, variant set, text ::, 1.8::highres, absurdres, high detail, masterpiece, amazing quality, novel illustration, best illustration ::, no humans, still life, object focus, single object, centered, simple background, plain light gray background, soft studio lighting, detailed, rope ladder, coiled rope ladder, wooden rungs, thick hemp rope, frayed,
+0.7::artist:tokiame ::, 1.3::artist:kimhiro ::, 0.7::ssambatea ::, 0.2::yoneyama mai ::, 0.3::artist:deaver ::, 0.7::artist:k-suwabe ::, 0.3::artist:try (lsc) ::, 0.4::artist:re0n ::, 0.5::artist:nanahara fuyuki ::, 0.7::artist:null (nyanpyoun) ::, 0.9::artist:nakayama miyuki ::, year 2026, year 2025, -3::artist collaboration ::, 2::redrawn ::, -1::blender (medium) ::, 1.5::black outline, thick outline ::, depth of field, -3::simple illustration, rough sketch, production art , minimalism, aliasing, official art, official style, variant set, text ::, 1.8::highres, absurdres, high detail, masterpiece, amazing quality, novel illustration, best illustration ::, no humans, still life, object focus, single object, centered, simple background, plain light gray background, soft studio lighting, detailed, 1.2::a single tightly rolled-up rope ladder with flat wooden rungs::, three-quarter side view, spiral visible at the near end, overlapping rungs visible around the outside,
+
+- 2차 인페인트 1 (1차 그림을 고른 뒤 사용자 수동): 바깥 한 바퀴에서 뭉개진 발판 한두 개와 양끝 연결부
+```
+flat wooden ladder rung spanning between the two rope sides, wood grain
+```
+
+- 2차 인페인트 2 (1차 그림을 고른 뒤 사용자 수동): 이미 말려 있는 밧줄 두 줄의 표면만
+```
+thick twisted hemp fibers, coarse tan fiber texture
+```
+
+- 2차 인페인트 3 (1차 그림을 고른 뒤 사용자 수동): 말린 끝에서 살짝 드러난 밧줄 끝 한 곳(밧줄 중간은 마스크에서 빼서 끊어진 흔적처럼 보이지 않게)
+```
+slightly frayed rope tip, a few loose hemp fibers
+```
 
 ==================================================================
 증거 13 비탈 입구의 왕복 자국 (장면형) (`slope_prints`) — 게임에 있음(장면형 — 단색 배경 대신 근접 장면)
