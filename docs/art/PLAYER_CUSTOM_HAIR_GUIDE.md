@@ -59,6 +59,29 @@
 
 **저장·이름**: 그림 전체 1024×1024 그대로(자르지 않음, img2img 금지). 폴더는 Claude가 먼저 만든다. 받은 파일은 Claude가 세트별 이름으로 정리하고 원래 이름·시드는 `이름표.txt`에 남긴다.
 
+## 3-1. 옷 차분 (12-05 첫 안 — 시작값)
+- **바탕**: 대머리 기준 얼굴 `eyes\face_8.png`(머리가 없어야 옷 어깨·목둘레가 머리에 가리지 않음). 저장 폴더 `C:\Work\Troemerei\troemerei-private\player\custom\female\outfit\`(만들어 둠), 이름 `O01_1.png`처럼.
+- **인페인트 범위**: 쇄골 위 목둘레부터 그림 아래 끝까지 몸통 전체 + 소매가 닿는 팔. 속옷이 하나도 남지 않게. **칠하지 않는다**: 얼굴·귀·목 위쪽·손(소매 끝 아래).
+- **색**: 옷 색은 그려진 그대로 쓴다(11-29 결정). 머리처럼 흰색에서 칠하면 살과 구분이 어려우므로, **살과 비슷한 색(크림·베이지·연분홍)은 피한다** — 떼어 내기가 깨끗해진다.
+- **나중에 도트를 GPT가 만든다**(사용자 12-05): 무늬·글자·작은 장식이 적고, 색 덩어리가 분명한 옷이 도트로 옮기기 쉽다.
+- 공통 덧붙임: `-2::text, logo, print, jewelry, necklace, bag, hat, gloves::`, 자세는 바탕 그대로(`arms at sides`).
+
+| 번호 | 느낌 | 태그(시작값) |
+|---|---|---|
+| O01 | 셔츠 + 슬랙스(단정) | `white collared shirt, short sleeves, tucked in shirt, black slacks, belt` |
+| O02 | 후드티 + 청바지(편안) | `grey hoodie, hood down, long sleeves, blue jeans` |
+| O03 | 니트 + 플레어 스커트 | `navy sweater, ribbed sweater, long sleeves, dark green flared skirt, knee-length skirt` |
+| O04 | 원피스 | `dark blue dress, collared dress, short sleeves, knee-length dress, buttons` |
+| O05 | 블라우스 + 플리츠 스커트 | `white blouse, long sleeves, black pleated skirt` |
+| O06 | 카디건 + 반바지 | `dark grey cardigan, open cardigan, white t-shirt, denim shorts` |
+| O07 | 트레이닝복 | `grey track jacket, partially unzipped, white t-shirt, black track pants` |
+- 바룬(빨간 트랙 재킷)·서하(검은 트렌치코트)·카림(조리복)처럼 NPC 대표 옷과 겹치는 색·종류는 피했다.
+
+## 3-2. 떼어 내기가 깨끗하지 않은 근본 원인과 다른 방법 (12-05)
+- 시험 JSX 2판에서도 관자놀이 흰 조각·귀 둘레 얼룩·머리 가장자리 밝은 테두리가 남음. 눈 덮개 둘레 살을 지우는 것은 **원래 눈이 비쳐 나와 더 나빠짐**(결과21), 앞머리 가장자리 밝은 칸 지우기도 효과 작음(결과20).
+- 근본 원인: **흰 머리를 밝은 살 위에 그려서** 머리와 살의 경계(반투명 칸)를 정확히 가를 수 없다. 앞머리를 그릴 때 그 밑의 이마·관자놀이·귀 살도 조금씩 다시 그려져, face_8 살과 맞붙는 곳에 티가 난다.
+- 제안(미시험): **크로마키 바탕** — face_8의 살을 순수한 초록(또는 파랑)으로 바꾼 그림을 Claude가 만들고, 그 위에서 머리를 인페인트한다. 흰 머리와 초록은 대비가 커서 경계 투명도를 정확히 구할 수 있고, 머리가 살에 드리운 그림자(어두운 초록)도 깨끗이 빠진다. 눈은 「눈을 지운 바탕」을 따로 만들어 눈 덮개 밑에서 원래 눈이 비치지 않게.
+
 ## 4. 떼어 내는 법 (Claude — 도구 `prototype/npc_topdown/tools/avatar_custom/`)
 - **앞머리**: `make_fronts3.py` — 앞머리 = 기준 얼굴(face_8) ↔ 그림의 차이(`extract_hair.layer`). 눈 특별 처리 없음(눈을 안 칠했으면 필요 없음).
   - 머리로 둘러싸인 안쪽은 채우고, 경계는 채도로 투명도.
