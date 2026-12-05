@@ -2002,7 +2002,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   stRef.current = state;
   if (!state || !state.trial) trLock.current = '';
   // ---------- 재판 ----------
-  const resetTv = { idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', voted: false, g: {}, votes: null, vn: 0, rl: 0 };
+  const resetTv = { idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', voted: false, g: {}, votes: null, vn: 0, rl: 0, objc: 0 };
   const trKey = st => st && st.trial ? st.trial.i + ':' + st.trial.phase : '';
   const trAt = key => key && trKey(stRef.current) === key; // 타이머가 돌 때 아직 그 재판·그 단계인가
   const trNextIf = key => setState(v => trKey(v) === key ? trNPC.trialStep(TN_WORLD, v, 'NEXT') : v);
@@ -2013,10 +2013,11 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
     let last = -1; TR.phases.forEach((p, i) => { if (p.issue === ph.issue) last = i; }); const k = (TR.issues || []).findIndex(x => x.id === ph.issue);
     return last === at && k >= 0 ? { k, text: TR.issues[k].a } : null; }
   function flyGo(fl) { if (fl) setTimeout(() => setTv(v => ({ ...v, fly: v.fly === fl ? null : v.fly })), 1500); return fl; }
-  function trialRight(label, wait) {
+  function trialRight(label, wait, cut) {   // cut: 맞힌 뒤 플레이어 「반론!」 컷인(12-06 — 논스톱에서 탄환으로 틈을 찔렀을 때)
     const key = trKey(state); if (!key || trLock.current === key) return; trLock.current = key; // 연출 대기 중 중복 입력 잠금
     const fl = flyFor(state, state.trial.phase); setTv(v => ({ ...v, drawer: false, fx: label || 'ok' }));
-    setTimeout(() => { if (!trAt(key)) return; trNextIf(key); setTv(v => ({ ...v, ...resetTv, fx: '', fly: flyGo(fl) })); }, wait || 1100);
+    if (cut) setTimeout(() => { if (trAt(key)) setTv(v => ({ ...v, fx: '', objc: 1 })); }, wait || 1100);
+    setTimeout(() => { if (!trAt(key)) return; trNextIf(key); setTv(v => ({ ...v, ...resetTv, fx: '', fly: flyGo(fl) })); }, (wait || 1100) + (cut ? 1150 : 0));
   }
   function trialNext() { const key = trKey(state); if (!key || trLock.current === key) return; trLock.current = key; const fl = flyFor(state, state.trial.phase); trNextIf(key); setTv(v => ({ ...v, ...resetTv, fly: flyGo(fl) })); }
   // 투표: 나 → 다른 참가자들이 한 명씩. 각자 자기 판단(ph.beliefs, 없으면 정답)대로 찍되, 나를 깊이 믿는 사람(신뢰 ph.follow단계 이상)은 내 표를 따른다.
@@ -2160,7 +2161,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
       const ok = hit(sel, l, x);
       setG({ shot: { kind: 'fire', x0: q.x, y0: q.y, x1: p.x, y1: p.y, t: sel.t, ok } });
       setTimeout(() => {
-        if (ok) { setG({ broke: l + '.' + x }); if (sel.k === 'ev') setTv(v => ({ ...v, ev: sel.id })); if (onOk) onOk(sel); else trialRight('모순!', 1500); }
+        if (ok) { setG({ broke: l + '.' + x }); if (sel.k === 'ev') setTv(v => ({ ...v, ev: sel.id })); if (onOk) onOk(sel); else trialRight('모순!', 1500, true); }
         else { setG(o => ({ shot: { ...o.shot, back: true }, hint: '' })); trialWrong();
           setTimeout(() => setG(o => ({ shot: null, miss: { step: 0, who: ph.lines[l].who, n: o.nmiss || 0, mono: trMono(stRef.current || state, ph) }, nmiss: (o.nmiss || 0) + 1 })), 560); }
       }, 300);
@@ -2411,7 +2412,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
       const k = issues.findIndex(x => x.id === ph.issue);
       body = <div className="tr-trans" onClick={trialNext}><div className="tr-trans-n">{ph.text}</div><div className="tr-trans-q">{(issues[k] || {}).q}</div><div className="tr-mut">눌러서 계속</div></div>;
     } else if (ns) body = trNonstop(ph, evid, rb2Talk ? sel => { const key = trKey(state); if (!key || trLock.current === key) return; trLock.current = key; setTv(v => ({ ...v, fx: '모순!' }));
-      setTimeout(() => { setState(v => trKey(v) === key ? trNPC.trialStep(TN_WORLD, v, 'SUB') : v); trLock.current = ''; setTv(v => ({ ...v, fx: '', g: { rb: 2, ei: Math.max(0, evid.findIndex(x => sel && x.id === sel.id)) }, ev: sel && sel.k === 'ev' ? sel.id : '' })); }, 1400); } : null);
+      setTimeout(() => { setState(v => trKey(v) === key ? trNPC.trialStep(TN_WORLD, v, 'SUB') : v); trLock.current = ''; setTv(v => ({ ...v, fx: '', g: { rb: 1, rs: 999, ei: Math.max(0, evid.findIndex(x => sel && x.id === sel.id)) }, ev: sel && sel.k === 'ev' ? sel.id : '' })); }, 1400); } : null);   // 12-06: 연설의 틈을 찌르면 「반론!」 컷인(rb 1) → 1.15초 뒤 입력(rb 2, 10_main 타이머)
     else if (rb) body = trRebut(ph, evid, rbStep);
     else if (ph.type === 'speak') body = <div className="tr-tcard tr-speak"><b>{ph.title || '내 차례'}</b><div className="tr-mut">{ph.question || ''}</div>
       {boot.tres === 'retry' && boot.rmode ? <div className="tr-mut" style={{ color: '#e9a07a' }}>응답에 판정이 오지 않았습니다. 같은 내용을 다시 보내 주세요.</div> : null}
@@ -2486,7 +2487,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
           {!mini && speakerId === 'me' && avCustom(state.player.look) ? <div className="tr-actor me"><div className="tr-actor-in">{trCustomActor(state.player.look)}</div></div> : null}
           {!mini && speakerId === 'me' && state.player.look && TR_A.parts && !avCustom(state.player.look) ? <div className="tr-actor me"><div className="tr-actor-in">{trAvatarImg(state.player.look, 1.25, { left: 42, top: 135, WebkitMaskImage: 'linear-gradient(#000 78%, transparent 97%)', maskImage: 'linear-gradient(#000 78%, transparent 97%)' })}</div></div> : null}
           {!mini && speakerId === 'host' ? <div className={'tr-actor host' + (T.phase === 0 && tv.idx === 0 ? ' enter' : '')}><div className="tr-hspot" /><div className="tr-hspot-floor" />{trHostSil()}</div> : null}
-          {split ? <div className="tr-objc" style={{ '--oc': TR_OBJ_COL[trObjStance(state)] }}><div className="tr-objc-dim" /><div className="tr-objc-cut">{avCustom(state.player.look) ? trCustomCutin(state.player.look, trObjStance(state), { left: 0, top: 0 }) : state.player.look && TR_A.parts ? trCutinImg(state.player.look, { left: 0, top: 0 }) : <div className="tr-objc-band"><div className="tr-objc-face">{trMeSil()}</div></div>}</div><b className="tr-objc-word">반론!</b><span className="tr-objc-name">{state.player.look ? state.player.look.name : '나'}</span></div> : null}
+          {split || tv.objc ? <div className="tr-objc" style={{ '--oc': TR_OBJ_COL[trObjStance(state)] }}><div className="tr-objc-dim" /><div className="tr-objc-cut">{avCustom(state.player.look) ? trCustomCutin(state.player.look, trObjStance(state), { left: 0, top: 0 }) : state.player.look && TR_A.parts ? trCutinImg(state.player.look, { left: 0, top: 0 }) : <div className="tr-objc-band"><div className="tr-objc-face">{trMeSil()}</div></div>}</div><b className="tr-objc-word">반론!</b><span className="tr-objc-name">{state.player.look ? state.player.look.name : '나'}</span></div> : null}
           {stageFx === 'flash' ? <div className="tr-flash" /> : null}
           {cur && cur.news ? <div key={'news-' + cur.news.kind} className="tr-newswrap">{trNews(cur.news)}</div> : null}
           {cur && cur.cam ? <div key={cur.cam.pip ? 'pip' : 'cam' + T.phase} className={'tr-camwrap' + (cur.cam.pip ? ' pip' : '')}>{trLocateCam(cur.cam.pip ? { ...cur.cam, w: 140, h: 100, still: 1 } : { ...cur.cam, w: 344, h: 230 })}</div> : null}
