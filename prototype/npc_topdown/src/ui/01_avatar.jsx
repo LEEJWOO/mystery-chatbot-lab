@@ -49,6 +49,8 @@ function trTintDefs(L) {
   return <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true"><defs>
     {f('trt-h' + L.hc, lt ? [avShade(hc, .35), avShade(hc, .6), avShade(hc, .82), hc, avMix(hc, '#ffffff', .6)] : [avShade(hc, .25), avShade(hc, .5), avShade(hc, .78), hc, avMix(hc, '#ffffff', .4)])}
     {f('trt-b' + L.hc, [avShade(hc, .2), avShade(hc, .4), avShade(hc, .6), avShade(hc, .8), hc])}
+    {/* 맞춤 초상 머리(12-05): 맨 아래를 거의 검정으로 — 윤곽선이 NPC처럼 검게 남는다(옛 파츠용 trt-h는 그대로) */}
+    {f('trt-hk' + L.hc, ['#0f0d0f', avShade(hc, .45), avShade(hc, .72), hc, avMix(hc, '#ffffff', lt ? .6 : .45)])}
     {f('trt-e' + L.ec, [avShade(ec, .2), avShade(ec, .5), ec, avMix(ec, '#ffffff', .25), avMix(ec, '#ffffff', .6)])}</defs></svg>;
 }
 const AV_SKIN = [[1, 'brightness(1.04)'], [1, 'brightness(.95) saturate(1.06)'], [2, ''], [2, 'brightness(.86)'], [3, '']];
@@ -82,7 +84,7 @@ function trAccPortrait(L, E) {
   return null;
 }
 // ---------- 맞춤 초상(12-05 시험판, 여성만 — TR_A.custom: tools/avatar_custom/pack_custom.py) ----------
-// 원본 1024 캔버스(여성 NPC와 같음)의 층: 뒷머리 → 바탕(몸·얼굴) → 옷(임시 벡터) → 앞머리. 머리는 회색조 층에 trt-h 그라데이션 맵.
+// 원본 1024 캔버스(여성 NPC와 같음)의 층: 뒷머리 → 바탕(몸·얼굴) → 눈 모양 덮개 → 옷(임시 벡터) → 앞머리. 머리는 회색조 층에 trt-hk 그라데이션 맵(윤곽선 검게).
 // 재판 무대에서는 NPC와 같은 방식(캔버스 × TR_U × s, 바닥선 + y)으로 세운다 — s·y는 여성 NPC 눈 사이·눈 높이에 맞춘 값(12-05).
 const TR_CUSTOM_DISP = { s: 1.04, y: 180 };
 const avCustom = L => !!(TR_A.custom && L && L.g === 1);
@@ -90,8 +92,9 @@ function trCustomParts(L, k) {   // k = 캔버스 1px의 화면 크기. 돌려�
   const C = TR_A.custom, url = trUrl(C.src), [cx, cy] = C.crop || [0, 0];
   const lay = (key, tint) => { const m = C.map[key]; if (!m) return null;
     return <div key={key} style={{ position: 'absolute', left: (m[4] + cx) * k, top: (m[5] + cy) * k, width: m[2] * k, height: m[3] * k, backgroundImage: `url(${url})`, backgroundSize: `${C.w * k}px ${C.h * k}px`, backgroundPosition: `${-m[0] * k}px ${-m[1] * k}px`, filter: tint || undefined }} />; };
-  const hf = Math.min(L.hf | 0, C.labels.hf.length - 1), hb = Math.min(L.hb | 0, C.labels.hb.length - 1), tint = 'url(#trt-h' + L.hc + ')';
-  return { back: hb > 0 ? lay('b' + hb, tint) : null, base: lay('base'), front: lay('f' + hf, tint) };
+  const hf = Math.min(L.hf | 0, C.labels.hf.length - 1), hb = Math.min(L.hb | 0, C.labels.hb.length - 1), tint = 'url(#trt-hk' + L.hc + ')';
+  const ne = (C.labels.eye || []).length, ey = ne ? Math.min(L.eye | 0, ne - 1) : 0;
+  return { back: hb > 0 ? lay('b' + hb, tint) : null, base: lay('base'), eye: ey > 0 ? lay('e' + ey) : null, front: lay('f' + hf, tint) };
 }
 // 옷(임시 벡터, 240×280 초상 좌표)을 캔버스 좌표에 얹기: 초상 1px = 캔버스 1/scale px, 원점은 crop
 const trCustomOutfit = (L, k) => { const C = TR_A.custom, [cx, cy] = C.crop || [0, 0];
@@ -99,12 +102,12 @@ const trCustomOutfit = (L, k) => { const C = TR_A.custom, [cx, cy] = C.crop || [
 function trCustomImg(L, scale, style) {   // 240×280 초상 좌표에 맞춘 입식 초상(체크인·속보)
   const C = TR_A.custom, s = C.scale, [cx, cy] = C.crop || [0, 0], p = trCustomParts(L, s);
   return <div style={{ position: 'absolute', width: 240, height: 280, overflow: 'hidden', transform: `scale(${scale})`, transformOrigin: '0 0', ...style }}>{trTintDefs(L)}
-    <div style={{ position: 'absolute', left: -cx * s, top: -cy * s }}>{p.back}{p.base}{trCustomOutfit(L, s)}{p.front}</div></div>;
+    <div style={{ position: 'absolute', left: -cx * s, top: -cy * s }}>{p.back}{p.base}{p.eye}{trCustomOutfit(L, s)}{p.front}</div></div>;
 }
 function trCustomActor(L) {   // 재판 무대: NPC와 같은 배율·바닥선
   const C = TR_A.custom, u = TR_U * TR_CUSTOM_DISP.s, [CW, CH] = C.canvas || [1024, 1024], p = trCustomParts(L, u);
   return <div style={{ position: 'absolute', left: (TR_W - CW * u) / 2, top: TR_FLOOR + TR_CUSTOM_DISP.y * u - CH * u, width: CW * u, height: CH * u }}>{trTintDefs(L)}
-    {p.back}{p.base}{trCustomOutfit(L, u)}{p.front}</div>;
+    {p.back}{p.base}{p.eye}{trCustomOutfit(L, u)}{p.front}</div>;
 }
 // 입식 초상: 240×280 좌표의 파츠를 scale 배로. 파츠가 없으면 임시 벡터.
 function trAvatarImg(L, scale, style) {

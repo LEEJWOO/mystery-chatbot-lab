@@ -15,8 +15,10 @@ R = sys.argv[2] if len(sys.argv) > 2 else 'C:/Work/Troemerei/troemerei-private/p
 HERE = os.path.dirname(os.path.abspath(__file__))
 TABLE = os.path.join(HERE, '..', '..', 'src', 'assets.web.json')
 CROP = (272, 0, 752, 560); SCALE = 0.5
-FRONTS = [('F01_2', '일자 단발'), ('F02_4', '짧은 앞머리'), ('F03_3', '가르마'), ('F04_2', '넘긴 숏컷'), ('F05_2', '한쪽 눈 가림'), ('F06_5', '눈 사이'),
-          ('F07_3', '결 숏컷'), ('F08_3', '웨이브'), ('F09_1', '히메컷'), ('F10_2', '바보털'), ('F11_3', '이마'), ('F12_3', '비대칭 단발')]
+# 앞머리 3차(12-05 저녁, 눈·눈썹을 칠하지 않고 face_8 위에서 다시 뽑은 F01~F12 — parts3, make_fronts3.py)
+FRONTS = [('F01', '일자 단발'), ('F02', '짧은 앞머리'), ('F03', '가르마'), ('F04', '넘긴 숏컷'), ('F05', '한쪽 눈 가림'), ('F06', '눈 사이'),
+          ('F07', '결 숏컷'), ('F08', '웨이브'), ('F09', '히메컷'), ('F10', '바보털'), ('F11', '이마'), ('F12', '비대칭 단발')]
+EYES = [(None, '기본'), ('tsuri1', '올라간 눈1'), ('tsuri2', '올라간 눈2'), ('tare1', '처진 눈1'), ('tare2', '처진 눈2')]   # make_eyes.py, 0 = face_8 그대로
 BACKS = [(None, '짧게'), ('pony2', '포니테일'), ('hightwin1', '높은 양갈래'), ('highthintwin1', '가는 양갈래'), ('lowtwin2', '낮은 양갈래'),
          ('shoulder1', '어깨 길이'), ('straight1', '긴 생머리')]
 # 뒷머리는 20종 중 종류마다 한 장만 시험에 넣는다(사용자가 고르기 전 임시 — 나머지는 비공개 저장소 parts/에 있음)
@@ -24,7 +26,8 @@ BACKS = [(None, '짧게'), ('pony2', '포니테일'), ('hightwin1', '높은 양�
 def piece(path):
     im = Image.open(path).convert('RGBA').crop(CROP); bb = im.getbbox(); return im.crop(bb), bb[0], bb[1]
 items = [('base', piece(R + '/eyes/face_8.png'))]
-items += [('f%d' % i, piece(R + '/parts2/front_%s.png' % k)) for i, (k, _) in enumerate(FRONTS)]
+items += [('f%d' % i, piece(R + '/parts3/front_%s.png' % k)) for i, (k, _) in enumerate(FRONTS)]
+items += [('e%d' % i, piece(R + '/parts3/eye_%s.png' % k)) for i, (k, _) in enumerate(EYES) if k]
 items += [('b%d' % i, piece(R + '/parts/back_%s.png' % k)) for i, (k, _) in enumerate(BACKS) if k]
 # 선반 쌓기: 높이순으로 한 줄씩(가로 2048 이내)
 items.sort(key=lambda t: -t[1][0].height)
@@ -40,6 +43,6 @@ name = hashlib.sha1(data).hexdigest()[:12] + '.webp'
 open(os.path.join(PUB, name), 'wb').write(data)
 A = json.load(open(TABLE, encoding='utf-8'))
 A['custom'] = {'src': name, 'w': W, 'h': H, 'scale': SCALE, 'crop': list(CROP[:2]), 'canvas': [1024, 1024], 'map': place,
-               'labels': {'hf': [t for _, t in FRONTS], 'hb': [t for _, t in BACKS]}, 'note': '12-05 여성 맞춤 초상 시험판(승인 전)'}
+               'labels': {'hf': [t for _, t in FRONTS], 'hb': [t for _, t in BACKS], 'eye': [t for _, t in EYES]}, 'note': '12-05 여성 맞춤 초상 시험판(승인 전)'}
 open(TABLE, 'w', encoding='utf-8', newline='\n').write(json.dumps(A, ensure_ascii=False, indent=1) + '\n')
 print('모음판', name, W, 'x', H, '·', len(data) // 1024, 'KB · 층', len(place))
