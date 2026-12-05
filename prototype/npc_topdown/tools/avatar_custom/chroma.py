@@ -25,10 +25,10 @@ def save(x, p): Image.fromarray((np.clip(x, 0, 1) * 255).round().astype(np.uint8
 def lum(a): return 0.299 * a[:, :, 0] + 0.587 * a[:, :, 1] + 0.114 * a[:, :, 2]
 
 
-def features(R):
-    """face_8의 눈·눈썹·코·입(살 없음) — eyes()가 만든 parts4 부품을 합친 것."""
+def features(R, brow=True):
+    """face_8의 눈·(눈썹)·코·입(살 없음) — eyes()가 만든 parts4 부품을 합친 것."""
     P = load(R + '/parts4/eye_face_8.png')
-    for n in ('brow_face_8', 'face_nm'):
+    for n in (('brow_face_8',) if brow else ()) + ('face_nm',):
         Q = load(R + '/parts4/' + n + '.png'); P = over(Q, P)
     return P
 
@@ -37,12 +37,14 @@ def feat_mask(R): return ndi.binary_dilation(features(R)[:, :, 3] > 0.02, iterat
 
 
 def make_base(R):
-    """살·귀·목·바탕 = 밝은 초록, 윤곽선 = 어두운 초록, 눈·눈썹·코·입은 face_8 그대로(앞머리가 눈을 덮어 버리지 않게)."""
+    """살·귀·목·바탕 = 밝은 초록, 윤곽선 = 어두운 초록, 눈·코·입은 face_8 그대로(눈썹 없음)(앞머리가 눈을 덮어 버리지 않게)."""
     B = load(R + '/base.png')
     # 윤곽선 정도: 어두울수록 1(살 0.8 이상 → 0, 0.25 이하 → 1)
     ln = np.clip((0.8 - lum(B)) / 0.55, 0, 1) * B[:, :, 3]
     out = GREEN * (1 - ln[..., None]) + LINE * ln[..., None]
-    G = over(features(R), np.dstack([out, np.ones(B.shape[:2])]))
+    # (12-05 2판) 눈썹은 넣지 않는다 — 1판(green_base_v1.png)에서 앞머리 밑으로 눈썹이 비쳐 머리 부품에 검은 호가 남았다.
+    #  눈썹은 따로 부품(brow_*)으로 앞머리 밑에 깐다.
+    G = over(features(R, brow=False), np.dstack([out, np.ones(B.shape[:2])]))
     save(G, R + '/green_base.png')
     print('green_base.png', G.shape)
 
@@ -59,16 +61,24 @@ def key(H, min_px=60, base=None, feat=None):
     bk = rgb[idx[0], idx[1]]                                             # 그 바탕 색
     a = np.clip(1 - g / gk, 0, 1)
     a[pure & (g > 0.6 * gk)] = 0
-    if base is not None:
-        # 칸 하나가 아니라 둘레 7칸 평균으로 비교 — 눈 위에 걸친 흰 머리 칸이 우연히 흰자 색과 같아 구멍 나지 않게
-        same = ndi.uniform_filter(np.abs(rgb - base[:, :, :3]).max(2), 7) < 0.05
-        a[feat & same] = 0
     # 부품 색: H = a·F + (1-a)·바탕 → F (무채색이라 R·B 채널로 충분, 초록 번짐도 같이 사라짐)
     F = (rgb - (1 - a[..., None]) * bk) / np.maximum(a[..., None], 1e-3)
     y = np.clip(0.5 * (F[:, :, 0] + F[:, :, 2]), 0, 1)
+    if base is not None:
+        # 눈·눈썹·코·입 자리: NovelAI는 칠하지 않은 곳도 살짝 다시 그려서(실측 평균 차이 0.11) 「바탕과 같다」로는 못 가른다.
+        #  그래서 그 자리에서는 「밖의 머리에서 이어져 들어온 밝은 머리 칸」(+그 가장자리 2칸의 선)만 머리로 남긴다
+        #  — 눈 위로 내려온 앞머리는 남고, 다시 그려진 눈 선은 빠진다.
+        db = np.abs(ndi.gaussian_filter(rgb, (2, 2, 0)) - ndi.gaussian_filter(base[:, :, :3], (2, 2, 0))).max(2)
+        hairy = (~feat & (a > 0.5)) | (feat & (y > 0.6) & (a > 0.5) & (db > 0.12))
+        keep = ndi.binary_propagation(~feat & (a > 0.5), mask=hairy)
+        keep = keep | (ndi.binary_dilation(keep, iterations=2) & feat)
+        a[feat & ~keep] = 0
     lab, n = ndi.label(a > 0.05)
     if n:
-        s = ndi.sum(np.ones_like(a), lab, range(1, n + 1)); a[np.isin(lab, 1 + np.nonzero(s < min_px)[0])] = 0
+        idxs = range(1, n + 1)
+        s = ndi.sum(np.ones_like(a), lab, idxs); m = ndi.mean(y, lab, idxs)
+        # 작은 조각, 그리고 어두운 선뿐인 조각(머리 밖 이마에 그려진 눈썹·주름 선 등)은 버린다 — 머리 조각은 밝다
+        a[np.isin(lab, 1 + np.nonzero((s < min_px) | ((m < 0.35) & (s < 3000)))[0])] = 0
     y = np.where(a > 1e-3, y, 0)
     return np.dstack([y, y, y, a])
 
