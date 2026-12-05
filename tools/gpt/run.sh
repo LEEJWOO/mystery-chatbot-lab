@@ -4,7 +4,7 @@
 # 쓰는 법:  tools/gpt/run.sh <지시문 파일> [이름표]
 #   환경 변수(모두 선택):
 #     GPT_MODEL    모델(기본 gpt-6.2-astra — ~/.codex/config.toml 기본값과 같음)
-#     GPT_EFFORT   생각 깊이 low|medium|high (기본 medium)
+#     GPT_EFFORT   생각 깊이 low|medium|high (기본 high — 12-05 사용자 지정)
 #     GPT_SANDBOX  read-only(기본) | workspace-write(파일을 고치게 할 때만 — 반드시 GPT_WORKTREE=1과 함께)
 #     GPT_WORKTREE 1이면 Codex가 새 git 작업 트리에서 일함(Claude 작업 파일과 겹치지 않게)
 #     GPT_TIMEOUT  초(기본 900)
@@ -15,7 +15,7 @@ PROMPT_FILE="${1:?지시문 파일 경로가 필요합니다}"
 TAG="${2:-task}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 MODEL="${GPT_MODEL:-gpt-6.2-astra}"
-EFFORT="${GPT_EFFORT:-medium}"
+EFFORT="${GPT_EFFORT:-high}"
 SANDBOX="${GPT_SANDBOX:-read-only}"
 LIMIT="${GPT_TIMEOUT:-900}"
 

@@ -203,7 +203,7 @@ open sketchbook, pencil drawing of rocky seashore, graphite sketch, spiral bindi
 ```
 12. **밧줄 사다리** (`ladder`)
 ```
-rope ladder, coiled rope ladder, wooden rungs, thick hemp rope, frayed
+1.2::a single tightly rolled-up rope ladder with flat wooden rungs::, three-quarter side view, spiral visible at the near end, overlapping rungs visible around the outside
 ```
 13. **비탈 입구의 왕복 자국 (장면형)** (`slope_prints`)
 ```
