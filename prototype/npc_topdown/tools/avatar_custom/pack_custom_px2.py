@@ -28,7 +28,10 @@ FMAP = ['b', 'b', 's', 'b', 'b', 's', 'b', 'b', 's', 'b']
 # 초상 뒷머리(체크인 0 = 짧게(없음), 1~8 = B01·B03·B04·B05·B06·B07·B08·B09) → 's' 짧은 / 'l' 긴 / 'p' 포니테일. 어깨 아래로 내려오면 긴. 임시(12-06).
 #  'p' 포니테일(12-06 Codex 66b75d9, 납품 폴더 hair/ponytail/): 사용자 「초상과 정확히 같지 않아도 일반적인 포니테일이면 된다, 바뀔 수 있다」 — B01 대응은 교체 가능한 제안.
 #  옆(sides)은 짧은 것과 같은 그림, 새 부분은 뒤(rear)의 묶음·꼬리. 납품 폴더에 없으면 B01은 짧은 머리로.
-BMAP = ['s', 'p', 'l', 's', 'l', 's', 's', 'l', 'l']
+#  't' 양갈래(12-06 Codex 53dc723, hair/twintails/) → B03, 'w' 낮은 양갈래(12-06 Codex 24a6762, hair/low_twintails/) → B04. 모두 교체 가능한 제안.
+BMAP = ['s', 'p', 't', 'w', 'l', 's', 's', 'l', 'l']
+# 뒷머리 키 → (납품 폴더 hair/<폴더>/<접두>_rear·_sides, 그 폴더가 없을 때 대신 쓸 키)
+EXTRA_BACK = {'p': ('ponytail', 'B_ponytail', 's'), 't': ('twintails', 'B_twintails', 'l'), 'w': ('low_twintails', 'B_low_twintails', 's')}
 
 
 def load(n):
@@ -78,9 +81,10 @@ for i, o in enumerate(OF[1:], 1):
     if os.path.exists(p):
         im = Image.open(p).convert('RGBA'); assert im.size == (432, 54), (p, im.size); add('o%d' % i, np.array(im))
 H = {'fb': load('F_bob'), 'fs': load('F_swept'), 'rs': load('B_short_rear'), 'ss': load('B_short_sides'), 'rl': load('B_long_rear'), 'sl': load('B_long_sides')}
-if os.path.exists(os.path.join(D, 'hair', 'ponytail', 'B_ponytail_rear-432x54.png')):   # 포니테일(뒤·옆 함께)
-    H['rp'], H['sp'] = load('hair/ponytail/B_ponytail_rear'), load('hair/ponytail/B_ponytail_sides')
-else: BMAP = [b if b != 'p' else 's' for b in BMAP]
+for k, (fd, pre, fb) in EXTRA_BACK.items():   # 추가 뒷머리(뒤·옆 함께). 폴더가 없으면 그 칸은 대신 쓸 키로
+    if os.path.exists(os.path.join(D, 'hair', fd, pre + '_rear-432x54.png')):
+        H['r' + k], H['s' + k] = load('hair/%s/%s_rear' % (fd, pre)), load('hair/%s/%s_sides' % (fd, pre))
+    else: BMAP = [b if b != k else fb for b in BMAP]
 pal = hair_palette(list(H.values())); assert len(pal) == 8, ('머리 색이 8개가 아님', len(pal))
 tables = {}
 for ci, c in enumerate(HAIR):
@@ -92,7 +96,7 @@ name = hashlib.sha1(data).hexdigest()[:12] + '.webp'; open(os.path.join(PUB, nam
 A = json.load(open(TABLE, encoding='utf-8'))
 A['customPx'] = {'v': 2, 'src': name, 'w': 432, 'h': sheet.shape[0], 'cw': 36, 'ch': 54, 'rows': keys,
                  'dirs': {'down': 0, 'left': 3, 'right': 6, 'up': 9}, 'seq': [0, 1, 2, 1], 'idle': 1, 'fmap': FMAP, 'bmap': BMAP,
-                 'note': '12-06 Codex 보행 도트 2판(비공개 gpt/female-player-walk 6d10ae4·08b2209·fb9c8e2·b316e4f·3453f72·2f15897·66b75d9) — 앞머리 bob/swept·뒷머리 short/long/ponytail(뒤·옆 두 층), 의상 6종 O01·O02·O03·O05·O06·O07, 눈동자 색 미적용, 초상 대응은 임시'}
+                 'note': '12-06 Codex 보행 도트 2판(비공개 gpt/female-player-walk 6d10ae4·08b2209·fb9c8e2·b316e4f·3453f72·2f15897·66b75d9·53dc723·24a6762) — 앞머리 bob/swept·뒷머리 short/long/ponytail/twintails/low_twintails(뒤·옆 두 층), 의상 6종 O01·O02·O03·O05·O06·O07, 눈동자 색 미적용, 초상 대응은 임시'}
 open(TABLE, 'w', encoding='utf-8', newline='\n').write(json.dumps(A, ensure_ascii=False, indent=1) + '\n')
 print('보행 도트 2판 모음판', name, sheet.shape, len(data) // 1024, 'KB · 줄', len(rows))
 print('머리 8단계(분홍 원본):', ['#%02x%02x%02x' % tuple(x) for x in pal])
