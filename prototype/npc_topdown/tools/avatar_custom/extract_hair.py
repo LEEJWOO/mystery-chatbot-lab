@@ -8,6 +8,7 @@ B = np.array(Image.open(R + '/base.png')).astype(float) / 255
 def pm(a): return a[:, :, :3] * a[:, :, 3:4]
 def sat(a): mx, mn = a[:, :, :3].max(2), a[:, :, :3].min(2); return np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-3), 0)
 SB = sat(B)
+SKIN_SEED = None   # (선택) 얼굴 살 씨앗 자리(불리언 배열) — 주면 그 자리와 이어진 살색만 뺀다
 def layer(H):
     d = np.abs(pm(H) - pm(B)).max(2) + np.abs(H[:, :, 3] - B[:, :, 3])
     ch = d > 0.035
@@ -24,6 +25,11 @@ def layer(H):
     # (12-05) 살색 칸은 머리가 아니다: 머리로 둘러싸인 관자놀이 살이 「안쪽 채우기」로 들어가던 문제.
     #  흰 머리(그림자는 보라·파란 기)는 R>G>B·채도>0.05인 경우가 없고, 살은 전부 그렇다(bob1 시험: 머리 0%, 살 100%).
     skin = (H[:, :, 0] > H[:, :, 1]) & (H[:, :, 1] > H[:, :, 2]) & (sh > 0.05) & ((H[:, :, 0] - H[:, :, 2]) > 12 / 255) & ~onbg
+    # (12-05 2차) 얼굴 살과 이어진 살색 칸만 뺀다 — 머리에 둘러싸인 따뜻한 흰색 하이라이트가 살색으로 잘못 걸려 구멍이 나던 문제
+    if SKIN_SEED is not None:
+        lab_s, n_s = ndi.label(skin)
+        keep = np.unique(lab_s[SKIN_SEED]); keep = keep[keep > 0]
+        skin = np.isin(lab_s, keep)
     a = np.where(skin, np.minimum(a, r), a)
     L = pm(H) - (1 - a[:, :, None]) * pm(B)
     rgb = np.where(a[:, :, None] > 1e-3, np.clip(L / np.maximum(a[:, :, None], 1e-3), 0, 1), 0)
