@@ -10,7 +10,7 @@
 - 머리색: 8단계 명암(가장 어두운 윤곽선 ~ 가장 밝은 빛)을 밝기 순서 그대로 NPC 머리 색 곡선(recolor.py와 같은 곡선)의 같은 자리로 옮긴다.
   1판처럼 층마다 화소 순위로 옮기면 같은 분홍이 앞머리·뒷머리에서 다른 색이 되므로, 2판은 8색 표를 하나 만들어 모든 층에 똑같이 쓴다.
   윤곽선(가장 어두운 색)은 NPC처럼 거의 검게. 분홍은 원본 그대로. 얼굴(피부·눈)·의상은 바꾸지 않는다.
-- 의상: OUTFIT(O01) + 납품된 낱벌(outfits/O02 후드티 — 12-06 08b2209). 아직 없는 의상은 O01로 대신(임시). 눈동자 색은 아직 적용하지 않는다(새 얼굴의 눈·입이 같은 색을 써서 위치로 가려야 함 — 다음 납품에서 눈 표시색을 받거나 범위를 정한 뒤).
+- 의상: OUTFIT(O01) + 납품된 낱벌(outfits/O02 후드티 08b2209·O03 니트+플레어 스커트 fb9c8e2·O05 블라우스+플리츠 스커트 b316e4f — 12-06, 머리색 변환 안 함). 아직 없는 의상은 O01로 대신(임시). 눈동자 색은 아직 적용하지 않는다(새 얼굴의 눈·입이 같은 색을 써서 위치로 가려야 함 — 다음 납품에서 눈 표시색을 받거나 범위를 정한 뒤).
 - 초상 부품 → 도트 모양 대응(12-06 사용자 문2 ㄱ, 임시): 아래 FMAP·BMAP.
 """
 import hashlib, io, json, os, sys
@@ -87,7 +87,7 @@ name = hashlib.sha1(data).hexdigest()[:12] + '.webp'; open(os.path.join(PUB, nam
 A = json.load(open(TABLE, encoding='utf-8'))
 A['customPx'] = {'v': 2, 'src': name, 'w': 432, 'h': sheet.shape[0], 'cw': 36, 'ch': 54, 'rows': keys,
                  'dirs': {'down': 0, 'left': 3, 'right': 6, 'up': 9}, 'seq': [0, 1, 2, 1], 'idle': 1, 'fmap': FMAP, 'bmap': BMAP,
-                 'note': '12-06 Codex 보행 도트 2판(비공개 gpt/female-player-walk 6d10ae4·08b2209) — 앞머리 bob/swept·뒷머리 short/long(뒤·옆 두 층), 의상 O01·O02(나머지는 O01로 대신), 눈동자 색 미적용, 초상 대응은 임시'}
+                 'note': '12-06 Codex 보행 도트 2판(비공개 gpt/female-player-walk 6d10ae4·08b2209·fb9c8e2·b316e4f) — 앞머리 bob/swept·뒷머리 short/long(뒤·옆 두 층), 의상 O01·O02·O03·O05(나머지는 O01로 대신), 눈동자 색 미적용, 초상 대응은 임시'}
 open(TABLE, 'w', encoding='utf-8', newline='\n').write(json.dumps(A, ensure_ascii=False, indent=1) + '\n')
 print('보행 도트 2판 모음판', name, sheet.shape, len(data) // 1024, 'KB · 줄', len(rows))
 print('머리 8단계(분홍 원본):', ['#%02x%02x%02x' % tuple(x) for x in pal])
