@@ -9,14 +9,17 @@ const W = ms => new Promise(r => setTimeout(r, ms));
   await p.goto('file://' + path.resolve(process.argv[2])); await W(1500);
   console.log('성별 칸', await row('성별', 1)); await W(400);
   console.log('앞머리 개수', await row('앞머리', 0), '뒷머리 개수', await row('뒷머리', 0));
-  const shots = [[0, 0, 1, 0], [1, 2, 3, 1], [2, 6, 7, 3], [3, 1, 0, 2], [4, 5, 0, 4], [4, 0, 2, 1]];
+  const shots = [[0, 0, 0, 0], [3, 2, 2, 1], [5, 4, 1, 2], [7, 7, 4, 0], [8, 5, 5, 1], [9, 8, 3, 2]];
   for (const [f, bk, c, e] of shots) { await row('앞머리', f); await row('뒷머리', bk); await row('머리색', c); await row('눈', e); await W(900);
     const el = await p.$('.ck-frame'); if (el) await el.screenshot({ path: out + `/ck_f${f}_b${bk}_c${c}_e${e}.png` }); }
   await row('앞머리', 0); await row('뒷머리', 5); await row('머리색', 1); await W(300);
   for (let i = 0; i < 3; i++) { await click('다음'); await W(250); }
   const r = await p.evaluate(() => { const e = document.querySelector('.ck-sigpad'); if (!e) return null; const q = e.getBoundingClientRect(); return [q.left, q.top]; });
   if (r) { await p.mouse.move(r[0] + 10, r[1] + 30); await p.mouse.down(); for (let i = 0; i < 10; i++) await p.mouse.move(r[0] + 10 + i * 8, r[1] + 20 + i % 3 * 8); await p.mouse.up(); }
-  await click('체크인'); await W(3500);
+  { const el = await p.$('.tr-ck'); if (el) await el.screenshot({ path: out + '/ck_last.png' }); }
+  await click('체크인'); await W(1600);
+  { const el = await p.$('.tr-ck'); if (el) await el.screenshot({ path: out + '/ck_fx.png' }); }
+  await W(2200);
   await click('≡'); await W(250); await click('설정'); await W(250);
   await p.evaluate(() => { const l = [...document.querySelectorAll('label')].find(l => l.textContent.includes('디버그 (숨은')); l.querySelector('input').click(); }); await W(250);
   // K1 단계 바로가기: 주인공이 말하는 첫 대사 단계를 찾는다(세계 데이터)
