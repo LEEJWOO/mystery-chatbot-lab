@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TABLES = [os.path.join(HERE, '..', 'src', 'assets.web.json')]
 NAME = re.compile(r'(?:[a-z0-9_]+/)*([0-9a-f]{12}\.webp)$')
 TOP = {'sd': 'sd', 'bg': 'bg', 'items': 'items', 'sprites': 'sprites', 'sprites_meta': 'sprites', 'avatar': 'avatar', 'parts': 'avatar',
-       'map': 'maps', 'mapCh1': 'maps', 'overlaysCh1': 'maps'}
+       'map': 'maps', 'mapCh1': 'maps', 'overlaysCh1': 'maps', 'custom': 'avatar', 'customPx': 'avatar'}
 
 def folder(path):
     if path[0] == 'chars' and len(path) > 1: return 'chars/' + path[1]

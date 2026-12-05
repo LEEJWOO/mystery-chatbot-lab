@@ -22,7 +22,7 @@
       const ok = hit(sel, l, x);
       setG({ shot: { kind: 'fire', x0: q.x, y0: q.y, x1: p.x, y1: p.y, t: sel.t, ok } });
       setTimeout(() => {
-        if (ok) { setG({ broke: l + '.' + x }); if (sel.k === 'ev') setTv(v => ({ ...v, ev: sel.id })); if (onOk) onOk(sel); else trialRight('모순!', 1500); }
+        if (ok) { setG({ broke: l + '.' + x }); if (sel.k === 'ev') setTv(v => ({ ...v, ev: sel.id })); if (onOk) onOk(sel); else trialRight('모순!', 1500, true); }
         else { setG(o => ({ shot: { ...o.shot, back: true }, hint: '' })); trialWrong();
           setTimeout(() => setG(o => ({ shot: null, miss: { step: 0, who: ph.lines[l].who, n: o.nmiss || 0, mono: trMono(stRef.current || state, ph) }, nmiss: (o.nmiss || 0) + 1 })), 560); }
       }, 300);

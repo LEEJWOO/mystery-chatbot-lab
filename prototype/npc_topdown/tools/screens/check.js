@@ -113,7 +113,7 @@ const results = []; const ok = (name, pass, note = '') => { results.push({ name,
       await p.evaluate(t => { const x = [...document.querySelectorAll('.tr-ns-mag .tr-blade')].find(b => b.textContent.includes(t)); if (x) x.click(); }, ev); await W(150);
       await p.evaluate(li => { const d = document.querySelectorAll('.tr-ns-dots i'); if (d[li]) d[li].click(); }, a.at[0]);
       let segs = 0; for (let k = 0; k < 40 && segs <= a.at[1]; k++) { await W(200); segs = await p.evaluate(() => document.querySelectorAll('.tr-nseg').length); }
-      await p.evaluate(si => { const s = document.querySelectorAll('.tr-nseg'); if (s[si]) s[si].click(); }, a.at[1]); await W(2300);
+      await p.evaluate(si => { const s = document.querySelectorAll('.tr-nseg'); if (s[si]) s[si].click(); }, a.at[1]); await W(3600);   // 모순 1.4~1.5초 + 「반론!」 컷인 1.15초 뒤 다음 단계·입력창(12-06)
       if (ph.type === 'nonstop') { const nx = await phase(); pass = nx === n + 1; note += ' · 정답 명중 → ' + nx + '단계'; }
       else { const box = !!(await p.$('.tr-rbin textarea')); pass = box; note += ' · 정답 명중 → 입력창 ' + (box ? '열림' : '안 열림'); }
     } else if (pass && ph.type === 'choice' && !ph.free) {
