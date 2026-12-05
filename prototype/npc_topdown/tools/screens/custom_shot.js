@@ -10,7 +10,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
   console.log('성별 칸', await row('성별', 1)); await W(400);
   console.log('앞머리 개수', await row('앞머리', 0), '뒷머리 개수', await row('뒷머리', 0));
   const shots = [[0, 0, 0, 0], [3, 2, 2, 1], [5, 4, 1, 2], [7, 7, 4, 0], [8, 5, 5, 1], [9, 8, 3, 2]];
-  for (const [f, bk, c, e] of shots) { await row('앞머리', f); await row('뒷머리', bk); await row('머리색', c); await row('눈', e); await W(900);
+  for (const [f, bk, c, e] of shots) { await row('앞머리', f); await row('뒷머리', bk); await row('머리색', c); await row('눈', e); await row('눈동자', (f + bk) % 7); await W(900);
     const el = await p.$('.ck-frame'); if (el) await el.screenshot({ path: out + `/ck_f${f}_b${bk}_c${c}_e${e}.png` });
     for (let t = 0; t < 3; t++) { const sd = await p.$('.ck-stage'); if (sd) await sd.screenshot({ path: out + `/px_f${f}_b${bk}_c${c}_${t}.png` }); await W(330); } }
   await row('앞머리', 0); await row('뒷머리', 5); await row('머리색', 1); await W(300);

@@ -39,7 +39,8 @@ function trCustomPx(L, col, style) {
   const pick = (pre, n, suf) => { for (const k of [pre + n + suf, ...Object.keys(X.rows).filter(k => k.startsWith(pre) && k.endsWith(suf))]) if (k in X.rows) return k; return null; };
   const hc = avIx(L.hc, 6), kb = L.hb > 0 ? pick('b', L.hb | 0, '_' + hc) : null, kf = pick('f', L.hf | 0, '_' + hc), ko = pick('o', L.of | 0, '');
   const url = trUrl(X.src), lay = (k, h) => k == null ? null : <div key={k} style={{ position: 'absolute', left: 0, top: 0, width: X.cw, height: h || X.ch, backgroundImage: `url(${url})`, backgroundSize: `${X.w}px ${X.h}px`, backgroundPosition: `${-f * X.cw}px ${-X.rows[k] * X.ch}px`, imageRendering: 'pixelated' }} />;
-  const body = lay('body', ko ? X.neck[f] : 0), cloth = lay(ko), back = lay(kb), front = lay(kf);   // 의상을 입으면 몸은 목 아래를 잘라 낸다
+  const kbody = ('body_e' + avIx(L.ec, 7)) in X.rows ? 'body_e' + avIx(L.ec, 7) : 'body';   // 눈동자 색마다 칠해 둔 몸 줄(회색은 body)
+  const body = lay(kbody, ko ? X.neck[f] : 0), cloth = lay(ko), back = lay(kb), front = lay(kf);   // 의상을 입으면 몸은 목 아래를 잘라 낸다
   return <div style={{ position: 'absolute', width: X.cw, height: X.ch, ...style }}>{dir === 'up' ? <>{body}{cloth}{back}{front}</> : <>{back}{body}{cloth}{front}</>}</div>;
 }
 function trAvatarPx(L, col, style) {

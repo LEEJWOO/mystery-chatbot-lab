@@ -7,6 +7,7 @@
 - 머리(앞·뒤)는 분홍 원본을 초상과 같은 방법(recolor.py, NPC 머리 색 곡선)으로 6색으로 바꿔 줄마다 담는다. 몸·의상은 그대로.
 - 의상을 입으면 몸의 목 아래(docs/anchors.json neckRows, 칸마다 y=26/27부터)는 숨긴다 — 화면에서 몸 층 높이를 그 줄까지로 자른다.
 - 위(뒷모습) 방향만 겹치는 순서가 몸 → 의상 → 뒷머리 → 앞머리(뒷머리가 셔츠에 가려지지 않게, 납품 README 4절).
+- 눈동자는 눈동자 색마다 몸 줄(body_e번호)을 따로 만든다(회색은 body 그대로).
 - 아직 납품되지 않은 부품(앞머리 9·뒷머리 7·의상 5)은 화면이 있는 것으로 대신 그린다(1단계 확인용).
 """
 import hashlib, io, json, os, re, sys
@@ -33,7 +34,17 @@ rows = []; keys = {}
 def add(key, A):
     keys[key] = len(rows); rows.append((np.clip(A, 0, 1) * 255).round().astype(np.uint8))
 
-add('body', small(D + '/몸.png'))
+BODY = small(D + '/몸.png'); add('body', BODY)
+# 눈동자 색(12-06): 몸 시트의 눈동자는 순수한 회색 2단계(#727272 어두움·#b0b0b0 밝음)뿐이고 눈 자리에만 있다 → 그 두 색만 바꾼 몸 줄을 눈동자 색마다 만든다.
+#  색은 초상과 같은 7가지(pack_custom2.py EC, 순서 = 눈동자 번호). 회색은 그대로.
+EC = ['#6b4630', '#2a2230', '#4a78c8', '#3f9a6a', None, '#b04a4a', '#d0a040']
+px = (BODY[:, :, :3] * 255).round().astype(int)
+dark_i = (px == [0x72, 0x72, 0x72]).all(2) & (BODY[:, :, 3] > 0); lite_i = (px == [0xb0, 0xb0, 0xb0]).all(2) & (BODY[:, :, 3] > 0)
+for ci, hx in enumerate(EC):
+    if hx is None: continue
+    c = np.array([int(hx[i:i + 2], 16) for i in (1, 3, 5)]) / 255
+    X = BODY.copy(); X[:, :, :3][dark_i] = c * 0.62; X[:, :, :3][lite_i] = np.clip(c * 0.75 + 0.25, 0, 1)
+    add('body_e%d' % ci, X)
 for i, o in enumerate(OF):
     if os.path.exists(D + '/의상_%s.png' % o): add('o%d' % i, small(D + '/의상_%s.png' % o))
 for i, f in enumerate(FR):
