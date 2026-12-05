@@ -12,6 +12,10 @@ GPT의 엔진 회귀 검토·문서화 완료. 1장 테스트 재작성은 동�
 - Codex 담당(끝): 비공개 저장소 `LEEJWOO/troemerei-private` 브랜치 `gpt/female-player-walk`, 커밋 `6d10ae454bea0bf33fd31c26429497a31b02042c`(+ 문서 `5ab3910`), 폴더 `player/custom/female/walk_modular/`(HEAD·OUTFIT 공용, 앞머리 bob/swept, 뒷머리 short/long × REAR·SIDES, assembly.json·assemble.py·CLAUDE_HANDOFF.txt·validation.json). 로컬 산출물 `C:/Users/user/Documents/Codex/2026-12-06/new-chat-3/outputs/independent-hair-walk/`.
 - Claude 담당(12-06 인수): 공개 저장소 `troemerei/avatar-test` 브랜치에서 패킹(그림 브랜치 배포본)·체크인 미리보기·지도 주인공 연결·머리색·화면 검증·시험 JSX 전달. main 병합은 사용자 실기 승인 뒤. 진행 상황은 공통 docs/STATUS.md 0-1(복제하지 않음).
 - 경계: Codex는 같은 코드 파일(prototype/npc_topdown/src·tools)을 동시에 고치지 않는다. 에셋을 고칠 일이 생기면 비공개 저장소 같은 폴더에 새 커밋 → Claude가 다시 패킹.
+- 12-06 진행(받은 커밋 → Claude 연결): 의상 O02 08b2209·O03 fb9c8e2·O05 b316e4f·O06 3453f72·O07 2f15897(체크인 옷 칸 1~5), 뒷머리 포니테일 66b75d9(→B01)·양갈래 53dc723(→B03)·낮은 양갈래 24a6762(→B04). 비공개 main에 3c5e2d9로 병합(이후 커밋은 다시 병합 필요). 시험판 최신은 공통 STATUS ★.
+- **앞머리 5종 확정(12-06 사용자)**: 도트 A 갈라지는 = 초상 F06, B 옆으로 흐르는 = F04, D 한쪽 눈 가림 = F05, E 가르마+바보털 = F10, F 웨이브 = F08. C 일자·히메·G 이마 노출 제외.
+- **지금 Codex 담당**: 앞머리 D·E·F를 공통 얼굴·앞뒤 독립 구조로 네 방향 걷는 도트(36×54 × 12칸, E 바보털이 칸 안에서 잘리지 않게)로 제작·검수 → 비공개 gpt/female-player-walk에 커밋 → 전달. **Claude는 그 전에 정면 후보 PNG(front-candidates)를 잘라 패킹하지 않는다.** 납품되면 Claude가 패킹하고 체크인 앞머리를 5종으로 줄인다(사용자: 납품 뒤 한꺼번에).
+- 뒷머리 6종은 미확정(제안: 짧게·B05 긴 생머리·B01 포니테일·B03 양갈래·B04 낮은 양갈래·B07 둥근 묶음).
 
 ### 설치 당시 기록 (PR #45는 b477d9b에서 병합 완료)
 | ID | 받은 시각(KST) | 사용자 지시 원문 | 상태 |
