@@ -30,4 +30,4 @@
 - 바룬 과거: 재판 K1 바룬 고백 단계(28단계, `tools/ch1_trial.py`의 `'mark': 'barun_confess'`)를 지난 뒤, 또는 재판이 끝난 뒤(`k1_done`) → `#바룬과거`.
 - 저스틴 2개: 1장 해금 없음(STATUS 6절).
 - 코드: `src/engine.js` `markers()`·`unlockOk()`(조건 after·rel·flag·notFlag·trialAfterMark, when 목록 = 또는), `tools/build_ch1_map.py` `w.unlocks`·`MEI_REAL`·`w.markers`. 시험 「비밀 해금 표식(12-06)」.
-- 남은 것: 등록본에 비밀 로어북 13·15를 다시 넣고 UUMMAI 실기로 켜지는지 확인(`build_ch1.py`가 지금 비밀 항목을 빼고 만든다 — 넣을지 사용자 확인 뒤).
+- 등록본(12-06 사용자 「넣는다」): `tools/registration/build_ch1.py`가 비밀 13·15를 의존 로어북·제외 키워드와 함께 넣는다. 남은 것: 사용자 UUMMAI 붙여 넣기 → 실기로 켜지는지 확인.

@@ -10,6 +10,7 @@
 
 정본(고칠 곳은 여기 한 곳):
 - 본문 MAIN.txt            ← registration/ch1/MAIN.txt (동업자가 줄여 쓴 등록용 본문, 12-06부터 저장소 정본)
+- 비밀 2항목(메이벨 정체·바룬 과거) ← CAST_v2 ③ 항목 13·15(의존 로어북·제외 키워드 포함, 12-06)
 - 인물 12항목              ← docs/story/CAST_v2.txt ②의 [항목 1~12] 내용 + docs/prompt/MAIN_PROMPT_v3.txt §6의 그 인물 한 줄(맨 앞)
                              — 작가용 「성향 참고」 줄만 넣지 않는다. 키워드는 registration/ch1/keyword_overrides.json이 있으면 그것으로(등록용 조정)
 - 사건 2항목(조사·재판)    ← registration/ch1/case_entries.json
@@ -50,6 +51,23 @@ def cast_entries():
     return out
 
 
+# 비밀 로어북(CAST_v2 ③) 중 등록할 것 — 12-06 사용자 「넣는다」: 해금 표식이 화면에 구현된 메이벨 정체(13)·바룬 과거(15)만.
+#  윤서하 신분(14)·저스틴 2개(16·17)는 1장에서 해금하지 않으므로 넣지 않는다(docs/systems/SECRET_UNLOCK_CH1.md).
+SECRETS = ['비밀 · 메이벨 정체', '비밀 · 바룬 과거']
+
+
+def secret_entries():
+    t = rd('docs/story/CAST_v2.txt'); sec = t[t.index('③ 비밀 로어북'):]; sec = sec[:sec.index('④~⑦')]
+    out = []
+    for m in re.finditer(r'\[항목 \d+\] 이름: ([^\n]+)\n- 키워드: ([^\n]+?) / 검색 범위: [^\n/]+/ 의존 로어북: ([^\n/]+?) / 제외 키워드: ([^\n]+)\n- 내용:\n(.*?)(?=\n\[항목 |\n=+|\Z)', sec, re.S):
+        title = m.group(1).strip()
+        if title not in SECRETS: continue
+        out.append({'group': '비밀', 'title': title, 'keywords': [k.strip() for k in m.group(2).split(',')], 'scope': SCOPE,
+                    'depends': m.group(3).strip(), 'exclude': [k.strip() for k in m.group(4).split(',')], 'body': m.group(5).strip()})
+    assert len(out) == len(SECRETS), ('비밀 항목을 다 못 찾음', [x['title'] for x in out])
+    return out
+
+
 def memory_entries():
     t = rd('prototype/npc_topdown/dist/MEMORY_LOREBOOK_ch1.txt'); out = []
     for m in re.finditer(r'\[항목\] 이름: ([^\n]+)\n- 키워드: ([^\n]+?) / 검색 범위: [^\n]+\n- 내용:\n(.*?)(?=\n\[항목\]|\Z)', t, re.S):
@@ -60,17 +78,19 @@ def memory_entries():
 
 def build():
     case = json.load(open(os.path.join(ROOT, 'registration/ch1/case_entries.json'), encoding='utf-8'))
-    return rd('registration/ch1/MAIN.txt'), cast_entries() + case + memory_entries()
+    return rd('registration/ch1/MAIN.txt'), cast_entries() + secret_entries() + case + memory_entries()
 
 
 h12 = lambda s: hashlib.sha1(s.encode('utf-8')).hexdigest()[:12]
-FIELD_NAME = {'b': '본문', 'k': '키워드', 's': '검색 범위'}
+FIELD_NAME = {'b': '본문', 'k': '키워드', 's': '검색 범위', 'd': '의존·제외'}
 
 
 def fingerprints(main, L):
     """UUMMAI에 붙여 넣는 칸마다 지문(sha1 앞 12자). 내용은 저장하지 않는다 — 내용 정본은 저장소 원본."""
     fp = {MAIN_KEY: {'b': h12(main)}}
-    for x in L: fp[x['title']] = {'b': h12(x['body']), 'k': h12(', '.join(x['keywords'])), 's': h12(x['scope'])}
+    for x in L:
+        fp[x['title']] = {'b': h12(x['body']), 'k': h12(', '.join(x['keywords'])), 's': h12(x['scope'])}
+        if x.get('depends'): fp[x['title']]['d'] = h12(x['depends'] + '|' + ', '.join(x['exclude']))
     return fp
 
 
@@ -96,8 +116,8 @@ def helper_html(main, L, repaste=()):
              ]
     def entry(x, open_=False):
         star = '★ ' if x['title'] in mark else ''
-        return '<details%s><summary>%s%s <small>%d자</small></summary>%s%s%s</details>' % (
-            ' open' if open_ else '', star, e(x['title']), len(x['body']), field('이름', x['title']), field('키워드 (개별 OR)', ', '.join(x['keywords'])), field('본문', x['body']))
+        return '<details%s><summary>%s%s <small>%d자</small></summary>%s%s%s%s</details>' % (
+            ' open' if open_ else '', star, e(x['title']), len(x['body']), field('이름', x['title']), field('키워드 (개별 OR)', ', '.join(x['keywords'])), (field('의존 로어북', x['depends']) + field('제외 키워드', ', '.join(x['exclude']))) if x.get('depends') else '', field('본문', x['body']))
     def main_box(open_=False):
         star = '★ ' if MAIN_KEY in mark else ''
         return '<details%s><summary>%sMAIN.txt <small>%d자</small></summary>%s</details>' % (' open' if open_ else '', star, len(main), field('본문', main))
@@ -110,7 +130,7 @@ def helper_html(main, L, repaste=()):
     else:
         parts.append('<p><b>다시 붙여 넣을 항목 없음</b> — UUMMAI에 붙여 넣은 판과 같다.</p>')
     parts.append('<h2>본문</h2>' + main_box())
-    for g in ['인물', '사건', '기억', '성향']:
+    for g in ['인물', '비밀', '사건', '기억', '성향']:
         es = [x for x in L if x['group'] == g]
         if not es: continue
         parts.append('<h2>%s (%d)</h2>' % (g, len(es)))
