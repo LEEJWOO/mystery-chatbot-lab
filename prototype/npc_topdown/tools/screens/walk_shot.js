@@ -4,10 +4,11 @@
 // 조합 = 체크인 앞머리·뒷머리 칸 번호(customPx.fmap·bmap 임시 대응: 앞머리 0 = F01 → bob, 2 = F05 → swept / 뒷머리 0 = 짧게 → short, 4 = B05 → long)
 const pp = require('puppeteer-core'), path = require('path'), fs = require('fs');
 const W = ms => new Promise(r => setTimeout(r, ms));
-// BACK=<체크인 뒷머리 칸>이면 그 뒷머리 두 조합(뒤·옆 줄 단언), PONY=1이면 포니테일 두 조합(뒷머리 칸 1 = B01 → 포니테일)만. 네 번째 값 = 체크인 「옷」 칸(0 = O01 셔츠, 1 = O02 후드티). OUTFITS 환경 변수로 고름(예: OUTFITS=0,1)
 const CPXJ = require(path.resolve(__dirname, '..', '..', 'src', 'assets.web.json')).customPx, ROWS = CPXJ.rows;
 const OFS = (process.env.OUTFITS || '0').split(',').map(Number);
-const COMBOS = OFS.flatMap(o => (process.env.BACK ? [['bob-b' + process.env.BACK, 0, +process.env.BACK], ['swept-b' + process.env.BACK, 2, +process.env.BACK]] : process.env.PONY ? [['bob-pony', 0, 1], ['swept-pony', 2, 1]] : [['bob-short', 0, 0], ['bob-long', 0, 4], ['swept-short', 2, 0], ['swept-long', 2, 4]]).map(([n, f, b]) => [n + (o ? '-o' + o : ''), f, b, o]));
+// 조합: FRONTS(체크인 앞머리 칸, 기본 0,1 = A 갈라지는·B 옆으로 흐르는 — 12-06 앞머리 5종 F06·F04·F05·F10·F08) × BACKS(체크인 뒷머리 칸, 기본 0,4 = 짧게·긴 생머리) × OUTFITS(옷 칸)
+const FN = ['A', 'B', 'D', 'E', 'F'], FRS = (process.env.FRONTS || '0,1').split(',').map(Number), BKS = (process.env.BACKS || (process.env.BACK ? process.env.BACK : '0,4')).split(',').map(Number);
+const COMBOS = OFS.flatMap(o => FRS.flatMap(f => BKS.map(b => ['f' + FN[f] + '-b' + b + (o ? '-o' + o : ''), f, b, o])));
 (async () => {
   const out = process.argv[3]; fs.mkdirSync(out, { recursive: true });
   let nWalk = 0, nIdle = 0; const b = await pp.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] }); const errs = [];
@@ -27,7 +28,8 @@ const COMBOS = OFS.flatMap(o => (process.env.BACK ? [['bob-b' + process.env.BACK
     { // 단언(12-06 — 옷 선택이 조용히 실패한 일 뒤): 지도 주인공 층들이 쓰는 모음판 줄에 고른 의상 줄(o1·o2…, 0이면 outfit)이 있어야 한다
       const want = of ? 'o' + of : 'outfit', ys = await p.evaluate(() => { const ch = [...document.querySelectorAll('.tr-ch')].find(c => [...c.querySelectorAll('div > div')].filter(e => e.style.width === '36px' && e.style.backgroundImage).length >= 4);
         return ch ? [...ch.querySelectorAll('div > div')].filter(e => e.style.width === '36px' && e.style.backgroundImage).map(e => Math.round(-parseFloat(e.style.backgroundPosition.split(' ')[1]) / 54)) : []; });
-      const okRow = ys.includes(ROWS[want]) && (!nm.includes('pony') || (ys.includes(ROWS.rp_1) && ys.includes(ROWS.sp_1))) && (!process.env.BACK || (ys.includes(ROWS['r' + CPXJ.bmap[+process.env.BACK] + '_1']) && ys.includes(ROWS['s' + CPXJ.bmap[+process.env.BACK] + '_1']))); console.log(nm, '의상 줄', want, okRow ? '✓' : '✗ (쓰는 줄 ' + ys.join(',') + ')'); if (!okRow) errs.push(nm + ': 의상 줄 ' + want + ' 없음'); }
+      const need = [want, 'f' + CPXJ.fmap[f] + '_1', 'r' + CPXJ.bmap[bk] + '_1', 's' + CPXJ.bmap[bk] + '_1', 'head_e0'];   // 의상·앞머리·뒷머리 뒤·옆(머리색 1)·눈동자 갈색(기본 0) 얼굴
+      const okRow = need.every(k => ys.includes(ROWS[k])); console.log(nm, '줄', need.join('·'), okRow ? '✓' : '✗ (쓰는 줄 ' + ys.join(',') + ')'); if (!okRow) errs.push(nm + ': 줄 ' + need.filter(k => !ys.includes(ROWS[k])).join('·') + ' 없음'); }
     const me = () => p.evaluate(() => { // 주인공 = 36×54 층이 4개 이상 겹친 칸(인물 도트는 층 1개)
       const ch = [...document.querySelectorAll('.tr-ch')].find(c => [...c.querySelectorAll('div > div')].filter(e => e.style.width === '36px' && e.style.backgroundImage).length >= 4);
       if (!ch) return null; const q = ch.getBoundingClientRect(); return { x: q.left - 14, y: q.top - 40, width: q.width + 28, height: q.height + 44 }; });
