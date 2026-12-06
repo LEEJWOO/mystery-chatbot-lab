@@ -4,3 +4,4 @@ __pycache__/
 
 # Claude Code 개인 설정(권한 허용 등)
 .claude/settings.local.json
+prototype/npc_topdown/test/perf_log.txt
