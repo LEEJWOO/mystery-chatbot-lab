@@ -42,8 +42,10 @@ function trPersBars(st, onPers) {
 }
 function trRelBars(st, id, onRel) {
   if (!onRel && trRelHidden(st)) return null;
+  // 12-07 사용자: 단계 칸·이름 옆에 실제 값(0~100)도 보인다 — 한 단계 안의 작은 변화(r=t-1 등)를 수첩에서 확인할 수 있게. 진엔딩 숨김(trRelHidden)은 그대로.
   return TR_REL.map(sc => { const lv = TroemereiNPC.relLevel(TN_WORLD, st, id, sc.id); if (!lv) return null;
-    return <div key={sc.id} className="tr-relrow"><span>{sc.name}</span><span className="tr-relpips">{sc.levels.map((_, i) => <i key={i} className={i < lv ? 'on ' + sc.id : ''} />)}</span><em>{sc.levels[lv - 1]}</em>
+    const v = ((((st.player || {}).rel || {})[id] || {})[sc.id]);
+    return <div key={sc.id} className="tr-relrow"><span>{sc.name}</span><span className="tr-relpips">{sc.levels.map((_, i) => <i key={i} className={i < lv ? 'on ' + sc.id : ''} />)}</span><em>{sc.levels[lv - 1]}</em>{typeof v === 'number' ? <b className="tr-relnum">{Math.round(v)}</b> : null}
       {onRel ? <><button onClick={() => onRel(id, sc.id, -10)}>－</button><button onClick={() => onRel(id, sc.id, 10)}>＋</button></> : null}</div>; });
 }
 // 디버그: 대화 화면에서 돈 들이지 않고 확인하는 고정 대사(관계 반영 인사 + 표정·움직임·글자 연출)

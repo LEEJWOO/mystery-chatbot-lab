@@ -1,5 +1,31 @@
 //@조각 10_main — 본체 Troemerei 시작 — 상태·효과(지목 공지·비켜 달라는 말·이동·배율)·입력·AI 인계(send·applyReply)·휴식 skipTo (원래 component.jsx 454~773줄. build.mjs가 src/ui/*.jsx를 이름순으로 이어 붙이고 이 첫 줄은 뺀다)
 // AI 출력: <Troemerei s='상태코드' d='이름:대사|*서술' />  (자유 행동 P에만 t='초', 사건 코드는 e='…', 대화 상대의 마음 변화는 r='t+1')
+// ── 화면 밖 일반 입력(f='1')의 최신 상태 다리(12-07 사용자: 일반 입력도 정식 행동, 옛 s로 되돌아가지 않기) ──
+// UUMMAI 입력창의 글은 화면을 거치지 않아 AI는 마지막으로 채팅에 남은 s만 안다(그 뒤 화면에서 걷거나 대화를 읽은 시간은 채팅에 없다).
+// 그래서 같은 페이지의 카드들이 「지금 가장 최신 상태」를 메모리(window)에 적어 두고, 일반 입력 응답 카드는 그것에서 이어 간다.
+// 브라우저 저장소가 아니라 메모리라 새로고침하면 비워진다 — 그때는 AI가 옮긴 s에서 이어 가고 화면에 그렇게 알린다.
+const TR_LATEST = (typeof window !== 'undefined' && window) ? (window.__TRM_LATEST || (window.__TRM_LATEST = { code: '', clock: -1, rev: -1, done: {} })) : { code: '', clock: -1, rev: -1, done: {} };
+function trLatestPut(st) {
+  if (!st) return; const c = st.clock || 0, rv = st.revision || 0;
+  if (c < TR_LATEST.clock || (c === TR_LATEST.clock && rv < TR_LATEST.rev)) return;
+  try { TR_LATEST.code = TroemereiCodec.pack(TN_WORLD, st); TR_LATEST.clock = c; TR_LATEST.rev = rv; } catch (er) { /* 저장 못 하면 다음 기회에 */ }
+}
+function trHashStr(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+// 일반 입력의 시간 흐름: 「쉬기」(skipTo)와 같은 중단 조건 — 공지 시각, 전지 1분 남음, 누가 곁에 다가옴, 보이는 사건 기록. 위치는 바꾸지 않는다.
+function trFreeAdvance(st, sec) {
+  const start = TroemereiNPC.dispatch(TN_WORLD, st, { type: 'CLEAR_ROUTE' });
+  let end = start.clock + Math.max(0, sec | 0), why = '';
+  const note = trNotices(start.clock, end)[0]; if (note) { end = note.t; why = '공지 · ' + trHM(note.t) + ' ' + note.n.text; }
+  const b0 = TroemereiNPC.battery(TN_WORLD, start);
+  if (b0 && !b0.dead && b0.left <= 60) return { state: start, why: '팔찌 전지가 1분도 남지 않아 시간이 흐르지 않았다' };
+  if (b0 && !b0.dead && start.clock + b0.left - 60 < end) { end = start.clock + b0.left - 60; why = '팔찌 전지가 1분 남아 멈췄다'; }
+  const near = x => x.npcs.filter(n => n.mode !== 'accompany' && n.mode !== 'moving' && Math.abs(n.x - x.player.x) + Math.abs(n.y - x.player.y) <= 1 && trVisible(x, n)).map(n => n.id);
+  const seen0 = new Set(near(start));
+  const r = TroemereiNPC.advanceUntil(TN_WORLD, start, end - start.clock, x => near(x).some(id => !seen0.has(id)) || x.logs.some(l => l.visible && (l.type === 'world' || l.type === 'call') && l.time > start.clock));
+  if (r.stopped) { const who = near(r.state).filter(id => !seen0.has(id)).map(id => trNpc(id).name), lg = r.state.logs.filter(l => l.visible && l.type === 'world' && l.time > start.clock).slice(-1)[0];
+    why = who.length ? trJosa(who.join('·'), '이', '가') + ' 다가와서 멈췄다' : lg ? lg.text : '무슨 일이 생겨 멈췄다'; }
+  return { state: r.state, why };
+}
 function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: pTag = '', l: lTag = '' }) {
   const parsed = useMemo(() => TroemereiTalk.parse(d), [d]), lines = useMemo(() => TroemereiTalk.paginate(parsed), [parsed]);
   const free = !!String(f).trim();
@@ -8,8 +34,20 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
     if (!s) return free ? { base: null, error: '화면 밖 대화의 응답에 상태 코드가 없습니다', ev: null } : { base: TroemereiNPC.createWorld(TN_WORLD), error: '', ev: null };
     try {
       let base = TroemereiCodec.unpack(TN_WORLD, s), ev = null, heard = null;
-      // 화면 밖(UUMMAI 입력창) 대화의 응답: 시간·사건을 바꾸지 않고 마지막 전송 시점에서 이어진다.
-      if (free) return { base: { ...TroemereiNPC.clone(base), pend: null, pk: '', pc: 0 }, error: '', ev: null, heard: null };
+      // 화면 밖(UUMMAI 입력창) 일반 입력의 응답(12-07): 정식 행동이다. 같은 페이지에 더 최신 상태가 있으면 거기서 이어 가고,
+      // 시간은 t(플레이어가 적은 걸린 시간, 최대 4시간) 또는 JSX와 같은 글자 수 규칙으로 흐른다(쉬기와 같은 중단 조건). 위치·사건·관계는 바꾸지 않는다.
+      // 같은 응답 카드가 다시 그려져도 시간이 두 번 흐르지 않게, 응답(s·t·d)마다 결과를 한 번만 계산해 메모리에 둔다.
+      if (free) {
+        const key = trHashStr(s + '|' + t + '|' + d), done = TR_LATEST.done[key];
+        if (done) { try { return { base: TroemereiCodec.unpack(TN_WORLD, done.code), error: '', ev: null, heard: null, freeInfo: done.info }; } catch (er) { /* 다시 계산 */ } }
+        let b0 = base, src = 's';
+        if (TR_LATEST.code && TR_LATEST.clock >= base.clock) { try { b0 = TroemereiCodec.unpack(TN_WORLD, TR_LATEST.code); src = 'latest'; } catch (er) { /* 옛 세계 코드면 s에서 */ } }
+        b0 = { ...TroemereiNPC.clone(b0), pend: null, pk: '', pc: 0 };
+        const explicit = String(t).trim() !== '', sec = explicit ? Math.max(0, Math.min(14400, Math.floor(Number(t) || 0))) : TroemereiNPC.talkSeconds(0, trChars(lines));
+        const adv = trFreeAdvance(b0, sec), info = { src, from: b0.clock, to: adv.state.clock, asked: sec, explicit, why: adv.why };
+        try { TR_LATEST.done[key] = { code: TroemereiCodec.pack(TN_WORLD, adv.state), info }; } catch (er) { /* 다시 그릴 때 다시 계산 */ }
+        return { base: adv.state, error: '', ev: null, heard: null, freeInfo: info };
+      }
       // 사건 코드·증언은 화면이 조건을 검사한 뒤에만 상태에 반영한다(대화 시간 반영 전에 검사).
       if (e) { const r = TroemereiNPC.applyEvent(TN_WORLD, base, e); base = r.state; ev = { code: String(e), accepted: r.accepted, reason: r.reason }; }
       // 마음 변화(r): 대화(T·I)·반론(R) 상대에게만, 척도마다 ±1단계까지
@@ -32,7 +70,9 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   const replySec = b => (b && b.pk === 'P' && String(t).trim() !== '') ? Math.max(0, Math.min(900, Math.floor(Number(t) || 0))) : TroemereiNPC.talkSeconds(b ? b.pc : 0, trChars(lines));
   const pendNpc = boot.base && boot.base.pend;
   const stRef = useRef(null), trLock = useRef('');
-  const [state, setState] = useState(() => !boot.base ? null : boot.rmode ? boot.base : (s && !lines.length) ? TroemereiNPC.applyTalk(TN_WORLD, boot.base, replySec(boot.base)) : boot.base);
+  const [state, setState] = useState(() => !boot.base ? null : (boot.rmode || boot.freeInfo) ? boot.base : (s && !lines.length) ? TroemereiNPC.applyTalk(TN_WORLD, boot.base, replySec(boot.base)) : boot.base);
+  // 이 카드의 상태가 지금 가장 최신이면 메모리 다리에 적는다(더 오래된 카드가 다시 그려져도 덮어쓰지 않음).
+  useEffect(() => { if (state) trLatestPut(state); }, [state]);
   const [talk, setTalk] = useState(() => boot.base && lines.length && !boot.rmode ? { npc: free ? null : pendNpc || null, idx: 0, shown: 0, cut: false, fresh: false } : null);
   // 받은 응답의 대화 시간을 이미 반영했는지(대사가 있으면 다 읽거나 끊을 때 반영).
   const [consumed, setConsumed] = useState(() => !lines.length || free || !!boot.rmode);
@@ -63,7 +103,9 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   const [codeText, setCodeText] = useState('');
   const [toast, setToast] = useState(() => {
     if (!boot.base) return '';
-    if (free) return '화면 밖 대화 · ' + trHM(boot.base.clock) + ' 시점에서 이어집니다';
+    if (free) { const fi = boot.freeInfo; if (!fi) return '화면 밖 대화 · ' + trHM(boot.base.clock) + ' 시점에서 이어집니다';
+      const m = Math.round((fi.to - fi.from) / 60);
+      return '화면 밖 행동 · ' + trHM(fi.from) + ' → ' + trHM(fi.to) + (m ? ' (' + m + '분)' : '') + (fi.why ? ' · ' + fi.why : '') + (fi.src === 's' ? ' · 마지막으로 보낸 시점에서 이어짐(새로고침 등으로 최신 화면 정보 없음)' : ''); }
     if (boot.ev && boot.ev.accepted) return (boot.base.logs.slice(-1)[0] || {}).text || '';
     if (boot.rc && !trRelHidden(boot.base)) return [boot.rc.id ? trNpc(boot.rc.id).name + ' · ' + Object.entries(boot.rc.changed).map(([sc, d2]) => trRelName(sc) + (d2 > 0 ? ' ▲' : ' ▼')).join(' ') : '',
       boot.rc.pers ? '성향 · ' + Object.entries(boot.rc.pers).map(([id, d2]) => { const a = TR_PERS.find(x => x.id === id); return a ? (d2 > 0 ? a.l : a.r) + ' 쪽으로' : ''; }).join(' · ') : ''].filter(Boolean).join(' / ');

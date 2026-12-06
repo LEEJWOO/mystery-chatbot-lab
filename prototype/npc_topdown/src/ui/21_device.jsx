@@ -172,10 +172,14 @@ function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, deb
         <div style={{ maxHeight: 130, overflowY: 'auto' }}>{state.logs.filter(e => debug || e.visible).slice(-20).reverse().map((e, i) => <div className="tr-row" key={i} style={{ fontSize: 12 }}><time>{trHM(e.time)}</time>{e.text}</div>)}</div>
         <label className="tr-mut"><input type="checkbox" checked={debug} onChange={e => setDebug(e.target.checked)} /> 디버그 (숨은 인물·기록 표시)</label>
         {debug ? trDebugBox(state, onDbg, onGal) : null}
+        {/* 장 전환 시험(12-07, 디버그 전용): 지금 상태를 다른 장 컴포넌트(시험용 TrBridge)로 넘긴다 — uummai/ch_switch_test/ 등록 작품에서만 쓴다 */}
+        {debug ? <button style={{ height: 30 }} disabled={busy} onClick={() => { if (typeof sendMessage !== 'function') return;
+          const st = { ...TroemereiNPC.clone(state), pk: 'P', pend: null, pc: 0 };
+          sendMessage('TRMX ch=2 | ' + st.day + '일 ' + trHM(st.clock) + ' ' + trArea(st.player.x, st.player.y) + '\n장 전환 시험: 다른 장 화면으로 넘어간다\ns=' + TroemereiCodec.pack(TN_WORLD, st)); }}>장 전환 시험 · 다른 장 화면으로 보내기</button> : null}
         <div className="tr-mut">상태 코드</div><div className="tr-mono">{TroemereiCodec.pack(TN_WORLD, state)}</div>
         <textarea className="tr-ta" rows={2} value={codeText} onChange={e => setCodeText(e.target.value)} placeholder="복원할 상태 코드" />
         <button style={{ height: 30 }} disabled={busy} onClick={onRestore}>이 코드로 복원</button>
-        {free ? <div className="tr-mut">이 화면: 화면 밖 대화의 응답(시간 변화 없음)</div> : null}
+        {free ? <div className="tr-mut">이 화면: 화면 밖 일반 입력의 응답(같은 페이지의 최신 상태에서 이어짐, 시간 흐름 — 12-07)</div> : null}
         {heard ? <div className="tr-mut">받은 증언 코드: {heard.raw} · {heard.wait ? '대사를 다 들으면 반영' : '인정 ' + (heard.accepted.join(',') || '없음')}{heard.rejected.length ? ' · 거부 ' + heard.rejected.map(r => r[0] + '(' + r[1] + ')').join(', ') : ''}</div> : null}
         {ev ? <div className="tr-mut">받은 사건 코드: {ev.code} · {ev.accepted ? '인정' : '거부(' + (ev.reason || '조건 불일치') + ')'}</div> : null}
         <div className="tr-mut">표식: {TroemereiNPC.markers(TN_WORLD, state).join(' ')}</div>
