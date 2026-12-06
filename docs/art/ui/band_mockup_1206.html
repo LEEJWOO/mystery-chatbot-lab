@@ -1,0 +1,101 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap");
+:root{--ice:#7fe6ff;--ice2:#3fb6e6;--dim:#5d7b8a;--amber:#ffb85a;--bg:#05080b}
+body{margin:0;background:#2a2622;font-family:"Malgun Gothic",system-ui,sans-serif;display:flex;gap:28px;padding:24px;align-items:flex-start}
+.cap{color:#e9dcc2;font-size:13px;margin-bottom:8px;text-align:center}
+/* 팔찌 몸체: 위아래 밴드 + 티타늄 베젤 + 옆 단추 */
+.band{position:relative;width:268px;padding:56px 0}
+.strap{position:absolute;left:34px;right:34px;height:70px;background:linear-gradient(90deg,#16191c,#2a2f34 18%,#1d2125 50%,#2a2f34 82%,#16191c);}
+.strap.top{top:0;border-radius:14px 14px 4px 4px}.strap.bot{bottom:0;border-radius:4px 4px 14px 14px}
+.strap::after{content:"";position:absolute;inset:10px 46% 10px 46%;background:repeating-linear-gradient(#0b0d0f 0 5px,transparent 5px 14px);border-radius:3px;opacity:.8}
+.bezel{position:relative;z-index:1;border-radius:46px;padding:9px;background:conic-gradient(from 210deg,#8d959c,#e3e8ec 12%,#6b7379 28%,#c9cfd4 45%,#59606600 46%,#7e868d 55%,#eef2f4 68%,#6a7278 82%,#8d959c);box-shadow:0 18px 36px #000a,0 2px 0 #fff3 inset,0 -3px 6px #0008 inset}
+.crown{position:absolute;right:-7px;top:120px;width:10px;height:44px;border-radius:4px;background:linear-gradient(90deg,#5e666c,#d9dee2 45%,#6c747a);box-shadow:0 2px 4px #000a;z-index:0}
+.crown.b{top:186px;height:26px}
+.screen{position:relative;height:390px;border-radius:38px;overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,#0d1820,var(--bg) 60%);color:#d8f6ff;box-shadow:0 0 0 2px #000 inset}
+.screen::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,#ffffff05 2px 3px);pointer-events:none;z-index:5}
+.screen::after{content:"";position:absolute;inset:-40% -60% auto auto;width:120%;height:70%;background:linear-gradient(115deg,transparent 40%,#ffffff12 50%,transparent 60%);transform:rotate(8deg);pointer-events:none;z-index:6}
+.num{font-family:"Rajdhani","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:16px 22px 0;font-size:11px;color:var(--dim)}
+.sb b{color:var(--ice);font-weight:600}
+/* 홈: 전지 고리 + 시계 + 예비 칸 */
+.dial{position:relative;width:170px;height:170px;margin:8px auto 0}
+.dial svg{position:absolute;inset:0;filter:drop-shadow(0 0 6px #3fb6e688);animation:breath 3.2s ease-in-out infinite}
+@keyframes breath{50%{filter:drop-shadow(0 0 12px #7fe6ffcc)}}
+.dial .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial .t .hm{font-size:46px;font-weight:600;color:#effcff;line-height:1;text-shadow:0 0 12px #7fe6ff66}
+.dial .t .d{font-size:11px;color:var(--dim);margin-top:4px}
+.dial .t .bt{font-size:12px;color:var(--ice);margin-top:6px}
+.cells{display:flex;gap:4px;justify-content:center;margin:6px 0 10px}
+.cells i{width:16px;height:6px;border-radius:2px;background:#16313b;box-shadow:inset 0 0 0 1px #2a4c58}
+.cells i.on{background:linear-gradient(#a9f0ff,#3fb6e6);box-shadow:0 0 6px #3fb6e6aa}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;padding:0 18px}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#a8c8d4}
+.ic{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#1d3440,#0a141a 70%);box-shadow:inset 0 0 0 1px #2c5664,inset 0 1px 0 #ffffff1a,0 0 10px #3fb6e622}
+.ic svg{width:22px;height:22px;stroke:var(--ice);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #7fe6ff88)}
+.app.hot .ic{box-shadow:inset 0 0 0 1px var(--ice),0 0 14px #7fe6ff66}
+/* 기능 화면 */
+.bar{display:flex;align-items:center;gap:8px;padding:10px 18px 6px}
+.bar .back{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #2c5664;color:var(--ice);font-size:16px}
+.bar b{font-size:14px;letter-spacing:.08em;color:#effcff}
+.card{margin:6px 14px;padding:10px 12px;border-radius:16px;background:linear-gradient(160deg,#0f2029cc,#070d11cc);box-shadow:inset 0 0 0 1px #1f3f4b,inset 0 1px 0 #ffffff12}
+.card h5{margin:0 0 6px;font-size:10px;letter-spacing:.14em;color:var(--dim);font-weight:600}
+.row{display:flex;align-items:center;gap:10px}
+.mini{width:54px;height:54px;flex:none}
+.big{font-size:26px;font-weight:600;color:#effcff;line-height:1}
+.sub{font-size:10px;color:var(--dim)}
+.act{display:flex;gap:6px;margin-top:8px}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 0;border-radius:999px;font-size:11px;color:#dff8ff;background:linear-gradient(#173440,#0b1a21);box-shadow:inset 0 0 0 1px #2f6070,0 0 8px #3fb6e61f}
+.btn svg{width:13px;height:13px;stroke:var(--ice);fill:none;stroke-width:2}
+.btn.warm{color:#2a1a06;background:linear-gradient(#ffd08a,#e8952e);box-shadow:0 0 10px #ffb85a66}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.who span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:#a8c8d4}
+.who i{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2a4855,#0b161c);box-shadow:inset 0 0 0 1px #2c5664;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--ice)}
+.who span.on i{box-shadow:inset 0 0 0 1.5px var(--ice),0 0 10px #7fe6ff88}
+.hint{font-size:9px;color:var(--dim);margin-top:6px}
+.dock{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center}
+.dock span{width:56px;height:4px;border-radius:2px;background:#3f6b78}
+</style>
+<body>
+<div><div class="cap">시안 ① 홈 — 전지 고리 시계</div>
+<div class="band"><div class="strap top"></div><div class="strap bot"></div><div class="crown"></div><div class="crown b"></div>
+<div class="bezel"><div class="screen">
+ <div class="sb"><span>REVERIE · BAND</span><span><b class="num">1</b>일차 · 연회장</span></div>
+ <div class="dial">
+  <svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="76" stroke="#14303a" stroke-width="7" fill="none"/>
+   <circle cx="85" cy="85" r="76" stroke="url(#g)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="40" transform="rotate(-90 85 85)"/>
+   <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#3fb6e6"/><stop offset="1" stop-color="#b9f4ff"/></linearGradient></defs>
+   </svg>
+  <div class="t"><div class="hm num">18:00</div><div class="d">DAY 1 · TUE</div><div class="bt num">전지 11:42 남음</div></div>
+ </div>
+ <div class="cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+ <div class="apps">
+  <div class="app hot"><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>기능</div>
+  <div class="app"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></div>지도</div>
+  <div class="app"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M9 8h6M9 12h6"/></svg></div>수첩</div>
+  <div class="app"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></div>목격</div>
+  <div class="app"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></div>증거</div>
+  <div class="app"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/></svg></div>단서</div>
+  <div class="app"><div class="ic"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></div>휴식</div>
+  <div class="app"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></div>설정</div>
+ </div>
+ <div class="dock"><span></span></div>
+</div></div></div></div>
+
+<div><div class="cap">시안 ② 기능 — 전지·위치 조회</div>
+<div class="band"><div class="strap top"></div><div class="strap bot"></div><div class="crown"></div><div class="crown b"></div>
+<div class="bezel"><div class="screen">
+ <div class="sb"><span class="num">18:00</span><span><b class="num">11:42</b> · 예비 7</span></div>
+ <div class="bar"><div class="back">‹</div><b>기능</b></div>
+ <div class="card"><h5>전지</h5>
+  <div class="row"><svg class="mini" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" stroke="#14303a" stroke-width="5" fill="none"/><circle cx="27" cy="27" r="22" stroke="#7fe6ff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="12" transform="rotate(-90 27 27)" style="filter:drop-shadow(0 0 4px #7fe6ffaa)"/></svg>
+   <div><div class="big num">11:42</div><div class="sub">남음 · 1개 = 12시간</div></div></div>
+  <div class="act"><div class="btn"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4"/></svg>교체 · 1분</div><div class="btn"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/></svg>사진 · −5분</div></div>
+ </div>
+ <div class="card"><h5>위치 조회 · 1회 −3시간</h5>
+  <div class="who"><span><i>스</i>스즈네</span><span><i>메</i>메이벨</span><span class="on"><i>루</i>루오시</span><span><i>서</i>서하</span><span><i>클</i>클라라</span><span><i>오</i>오딜</span><span><i>바</i>바룬</span><span><i>저</i>저스틴</span></div>
+  <div class="act"><div class="btn warm">루오시 위치 조회</div></div>
+ </div>
+ <div class="dock"><span></span></div>
+</div></div></div></div>
+</body></html>
