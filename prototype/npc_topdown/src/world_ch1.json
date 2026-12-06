@@ -10236,9 +10236,25 @@
    "trial": "K1",
    "phase": 16,
    "hold": true
+  },
+  "MEI_REAL": {
+   "kinds": [
+    "T",
+    "R"
+   ],
+   "npcs": [
+    "mei"
+   ],
+   "flag": "mei_real",
+   "log": "메이벨이 본명과 내력을 밝혔다"
   }
  },
- "markers": [],
+ "markers": [
+  {
+   "flag": "mei_real",
+   "token": "#메이정체"
+  }
+ ],
  "items": [
   {
    "id": "band_log",
@@ -12882,6 +12898,7 @@
     {
      "type": "talk",
      "issue": "i4",
+     "mark": "barun_confess",
      "lines": [
       {
        "who": "me",
@@ -14485,5 +14502,33 @@
     "rt": "함께 정한 방식을 따른다"
    }
   ]
- }
+ },
+ "unlocks": [
+  {
+   "token": "#메이해금",
+   "when": {
+    "after": "2일 20:20",
+    "rel": {
+     "npc": "mei",
+     "scale": "trust",
+     "min": 4
+    },
+    "notFlag": "mei_real"
+   }
+  },
+  {
+   "token": "#바룬과거",
+   "when": [
+    {
+     "trialAfterMark": {
+      "code": "K1",
+      "mark": "barun_confess"
+     }
+    },
+    {
+     "flag": "k1_done"
+    }
+   ]
+  }
+ ]
 }

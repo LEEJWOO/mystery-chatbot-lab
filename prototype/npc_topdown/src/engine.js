@@ -734,7 +734,19 @@ const TroemereiNPC = (() => {
     const sl=slotOf(w,s);
     if(sl){const b=(w.branches||[]).find(b=>(!b.flag||s.flags[b.flag])&&(!b.slot||b.slot===sl.day+'일'+sl.name));out.push('#'+sl.day+'일'+sl.name+(b?b.letter:'A'));}
     for(const m of w.markers||[])if(s.flags[m.flag])out.push(m.token);
+    // 비밀 해금 표식(12-06, docs/systems/SECRET_UNLOCK_CH1.md): w.unlocks[].when이 맞으면 표식. when이 목록이면 하나라도 맞으면(또는), 객체면 모두 맞아야(그리고).
+    for(const u of w.unlocks||[])if([].concat(u.when).some(c=>unlockOk(w,s,c)))out.push(u.token);
     return out;
+  }
+  function unlockOk(w,s,c){
+    if(!c)return false;
+    if(c.after&&s.clock<absTime(c.after))return false;
+    if(c.rel&&relLevel(w,s,c.rel.npc,c.rel.scale)<c.rel.min)return false;
+    if(c.flag&&!s.flags[c.flag])return false;
+    if(c.notFlag&&s.flags[c.notFlag])return false;
+    if(c.trialAfterMark){const T=s.trial,tr=T&&(w.trials||[])[T.i];if(!tr||tr.code!==c.trialAfterMark.code)return false;
+      const k=(tr.phases||[]).findIndex(p=>p.mark===c.trialAfterMark.mark);if(k<0||T.phase<=k)return false;}
+    return true;
   }
   // ── 팔찌 전지 ── 남은 양 = 전지 1개 용량 − (지금 − 끼운 시각) − 기능으로 쓴 양. 0이 된 뒤 graceSeconds(1분)가 지나면 착용자 사망.
   function devCfg(w){return w.device||null;}

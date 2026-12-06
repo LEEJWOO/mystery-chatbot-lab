@@ -110,6 +110,17 @@ if __name__ == '__main__':
         w['events'][ph['event']] = {'kinds': ['R'], 'npcs': [ph['npc']], 'trial': 'K1', 'phase': i}
         w['events'][ph['holdEvent']] = {'kinds': ['R'], 'npcs': [ph['npc']], 'trial': 'K1', 'phase': i, 'hold': True}
     w['flagNames'] = sorted(set(w['flagNames'] + ['k1_done']))
+    # 비밀 로어북 해금(12-06 사용자 답, docs/systems/SECRET_UNLOCK_CH1.md): 조건이 맞으면 머리말에 표식 → 「현재 유저 입력만」 비밀 로어북이 켜진다.
+    #  메이벨 정체: 조사 시간(2일 20:20 이후) + 메이벨 신뢰 「신뢰」(4단계) 이상이면 #메이해금. AI가 실제로 밝혀 e='MEI_REAL'을 붙이면 깃발 mei_real → 그 뒤로 #메이정체.
+    #  바룬 과거: 재판 K1에서 바룬 고백 단계(28단계 — ch1_trial.py에 'mark': 'barun_confess')를 지난 뒤, 또는 재판이 끝난 뒤(k1_done) #바룬과거.
+    #  윤서하 신분·저스틴 능력의 한계·저스틴 부상: 1장에서는 해금하지 않는다(서하는 이후 장에서 신뢰 「신뢰」 이상 — 사용자).
+    w['unlocks'] = [
+        {'token': '#메이해금', 'when': {'after': '2일 20:20', 'rel': {'npc': 'mei', 'scale': 'trust', 'min': 4}, 'notFlag': 'mei_real'}},
+        {'token': '#바룬과거', 'when': [{'trialAfterMark': {'code': 'K1', 'mark': 'barun_confess'}}, {'flag': 'k1_done'}]},
+    ]
+    w['events']['MEI_REAL'] = {'kinds': ['T', 'R'], 'npcs': ['mei'], 'flag': 'mei_real', 'log': '메이벨이 본명과 내력을 밝혔다'}
+    w['markers'] = (w.get('markers') or []) + [{'flag': 'mei_real', 'token': '#메이정체'}]
+    w['flagNames'] = sorted(set(w['flagNames'] + ['mei_real']))
     w['items'] = [{'id': 'band_log', 'name': '저스틴의 팔찌 기록', 'at': None, 'desc': '06:00 전지 교체 · 18:00 전지 교체 · 18:40 해제 감지 (그 뒤 기록 없음)'}] + TRI.ITEMS
     # 기본 루트 일정·공지·물건·사건(시간표 v2.1)
     w['notices'] = SCH.NOTICES

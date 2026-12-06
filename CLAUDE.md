@@ -44,7 +44,7 @@ UUMMAI용 추리 데스게임 챗봇(JSX 탐색 화면 + AI 대화 + 재판 미�
 - 작업 단계가 끝날 때마다 PR을 만들어 main에 병합한다(막히면 PR 링크를 알림). 단, **그림을 바꾸는 작업(지도·타일·인물 그림)은 사용자가 브라우저로 시험본을 확인하고 승인한 뒤** 병합한다.
 
 ## 확인
-- `cd prototype/npc_topdown && npm test` (56개)
+- `cd prototype/npc_topdown && npm test` (57개)
 - 화면 점검: STATUS 5절 — `tools/screens/check.js`(48항목, 크롬 경로는 `CHROME_PATH`)
 - 구조만 바꾸는 작업은 바꾸기 전후 `dist/` 결과물을 바이트 비교한다.
 - `dist/` 결과물(JSX·Standalone)은 git에 들어 있다 — 빌드 뒤 함께 커밋. 결과물 JSX는 단계마다 사용자에게 전달.
