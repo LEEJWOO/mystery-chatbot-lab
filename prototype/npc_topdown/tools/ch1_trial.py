@@ -235,7 +235,9 @@ def trial(L):
     ]})
     P.append({'type': 'route', 'issue': 'i4', 'title': '(초안) 오후의 동선', 'guide': '썰물 때, 저스틴이 바위 해안에서 바위벽 밑까지 간 길을 칸으로 그린다', 'who': 'justin',
               'start': list(L['shore_ledge']), 'end': list(L['wall_foot']), 'via': [[L['wall_foot'][0] - 8, L['wall_foot'][1]]], 'slack': 4})
-    P.append({'type': 'talk', 'issue': 'i4', 'lines': [
+    # 'mark': 'barun_confess' — 바룬이 사다리 철거를 고백하는 단계(28단계). 이 단계를 지나면 비밀 로어북 #바룬과거가 켜진다(build_ch1_map.py unlocks).
+    #  대본을 바꿔 단계 순서가 달라져도 이 표시는 고백 단계에 그대로 둔다(단계 번호로 찾지 않기 위함).
+    P.append({'type': 'talk', 'issue': 'i4', 'mark': 'barun_confess', 'lines': [
         {'who': 'me', 'text': '(초안) 갯바위를 건너면 바위벽 밑까지는 갈 수 있어. 그런데 거기서 위로 오르려면…….'},
         {'who': 'odile', 'text': '……아! 밧줄 사다리!', 'face': '놀람'},
         {'who': 'odile', 'text': '어제 배에서 내렸을 때 봤슴다. 선착장 끝에서 바다 건너를 보니까, 바위벽에 사다리가 걸려 있었슴다.', 'face': '놀람'},

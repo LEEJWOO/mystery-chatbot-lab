@@ -545,6 +545,23 @@ test('1장 지도: 모든 방이 이어지고(잠긴 옥상·재판장·지배�
   assert.equal(C.pack(w, C.unpack(w, C.pack(w, s))), C.pack(w, s), '1장 세계 상태 코드 왕복');
 });
 
+test('비밀 해금 표식(12-06): 메이벨 = 조사 시간 + 신뢰 4단계 → #메이해금, 밝힌 뒤 #메이정체 / 바룬 = 고백 단계 뒤 #바룬과거 / 서하·저스틴은 1장에서 없음', () => {
+  const w = require('../src/world_ch1.json'); let s = E.createWorld(w);
+  const has = (st, t) => E.markers(w, st).includes(t);
+  s.player.rel = Object.assign({}, s.player.rel, { mei: { trust: 90, affection: 50 } });
+  s.clock = E.absTime('2일 19:00'); assert.ok(!has(s, '#메이해금'), '조사 시간 전에는 메이벨 해금 표식이 없어야 함');
+  s.clock = E.absTime('2일 21:00'); assert.ok(has(s, '#메이해금'), '조사 시간 + 신뢰 4단계면 #메이해금');
+  s.player.rel.mei.trust = 50; assert.ok(!has(s, '#메이해금'), '신뢰가 4단계 미만이면 표식 없음'); s.player.rel.mei.trust = 90;
+  s.flags.mei_real = true; assert.ok(has(s, '#메이정체') && !has(s, '#메이해금'), '밝힌 뒤에는 #메이정체만'); delete s.flags.mei_real;
+  const K = w.trials.find(t => t.code === 'K1'), mk = K.phases.findIndex(p => p.mark === 'barun_confess');
+  assert.ok(mk > 0, '재판 K1에 바룬 고백 단계 표시(mark)가 있어야 함');
+  let t = E.startTrial(w, E.createWorld(w), 'K1'); t.trial.phase = mk; assert.ok(!has(t, '#바룬과거'), '고백 단계 중에는 아직 없음');
+  t.trial.phase = mk + 1; assert.ok(has(t, '#바룬과거'), '고백 단계를 지나면 #바룬과거');
+  const z = E.createWorld(w); z.flags.k1_done = true; assert.ok(has(z, '#바룬과거'), '재판이 끝난 뒤에도 #바룬과거');
+  for (const tk of ['#서하신분', '#저스틴한계', '#저스틴부상']) assert.ok(![s, t, z].some(st => has(st, tk)), tk + '는 1장에서 붙지 않아야 함');
+  const ev = E.applyEvent(w, Object.assign(E.clone(s), { pk: 'T', pend: 'mei' }), 'MEI_REAL'); assert.ok(ev.accepted && ev.state.flags.mei_real, 'MEI_REAL 사건 코드로 mei_real 깃발');
+});
+
 test('1장 물때·사다리: 갯바위는 썰물 때만, 밧줄 사다리는 걷으면 끊김, 바다는 시야를 막지 않음', () => {
   const w = require('../src/world_ch1.json'), T = w.map.areas.find(a => a.name === '갯바위'), R = w.map.areas.find(a => a.name === '바위 해안');
   const lad = w.map.links.find(l => l.name === '밧줄 사다리'), [tx, ty] = lad.b[1] > lad.a[1] ? lad.b : lad.a, [vx, vy] = lad.b[1] > lad.a[1] ? lad.a : lad.b;
@@ -647,7 +664,7 @@ test('1장 재판(K1) 데이터: 인물·표정(36종+상태)·증거·정답 �
       let s = E.createWorld(w); s.clock = E.absTime('2일 15:50'); s.player.x = ph.start[0]; s.player.y = ph.start[1]; assert.ok(E.dispatch(w, s, { type: 'MOVE_TO', x: ph.end[0], y: ph.end[1] }).player.route.length > 0, at + ' 길이 이어짐'); }
   });
   T.issues.filter(i => i.confirmAt !== undefined).forEach(i => assert.equal(T.phases[i.confirmAt].type, 'crystal'));
-  for (const [k, ev] of Object.entries(w.events)) { const TT = w.trials.find(t => t.code === ev.trial); assert.equal(TT.phases[ev.phase].type, 'rebut', k); }
+  for (const [k, ev] of Object.entries(w.events)) { if (!ev.trial) continue; const TT = w.trials.find(t => t.code === ev.trial); assert.ok(TT, k + ' 재판'); assert.equal(TT.phases[ev.phase].type, 'rebut', k); }   // 재판 밖 사건 코드(MEI_REAL 등, 12-06)는 건너뜀
   const C = w.trials.find(t => t.code === 'J1'); assert.deepEqual(C.then, [{ code: 'K1', defer: true }]); C.phases.find(p => p.type === 'investigate').grant.forEach(g => assert.ok(items.has(g), '조사 지급 ' + g));
 });
 
