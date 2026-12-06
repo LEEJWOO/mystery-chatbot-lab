@@ -7,6 +7,20 @@ const { lab, ALL, A, B, C: CC, D, LM, deep } = require('./lab.cjs');
 const W = lab(ALL.filter(f => f !== 'case'));
 const W1 = require('../src/world_ch1.json');   // 정본 1장 세계(실제 사건·기억 확인용 — 사본은 클라라 등 4명의 일정을 바꿈)
 let pass = 0; const tests = [];
+// 성능 경고(실패 아님): 끝에 모아 보여 주고 test/perf_log.txt(git 제외)에 측정값을 덧붙인다
+const perfWarns = [];
+const perfWarn = msg => {
+  perfWarns.push(msg);
+  try { require('node:fs').appendFileSync(require('node:path').join(__dirname, 'perf_log.txt'), new Date().toISOString() + ' ' + msg + '\n'); } catch (e) { perfWarns.push('(측정값 기록 실패)'); }
+};
+// 12-07 사용자 승인: 성능 측정과 기능 검사를 나눈다. soft(기준)를 넘으면 경고 + 측정값 기록(배터리 전원 등 환경 탓일 수 있음),
+// hard(실제 플레이가 멈출 수준)를 넘으면 언제나 실패. 엄격 벤치마크는 선택: PERF_STRICT=1 이면 soft 초과도 실패.
+const perfCheck = (label, ms, soft, hard) => {
+  assert.ok(ms < hard, label + ' ' + ms + 'ms — ' + hard / 1000 + '초 초과(멈춤 수준)');
+  if (ms < soft) return;
+  if (process.env.PERF_STRICT) assert.fail(label + ' ' + ms + 'ms (PERF_STRICT 기준 ' + soft / 1000 + '초)');
+  perfWarn(label + ' ' + ms + 'ms — 기준 ' + soft / 1000 + '초 초과(배터리 전원이면 흔함, 엄격 측정은 PERF_STRICT=1)');
+};
 const test = (name, fn) => tests.push([name, fn]);
 const pk = s => C.pack(W, s);
 const npcOf = (s, id) => s.npcs.find(n => n.id === id);
@@ -204,7 +218,10 @@ test('빠른 계산: 하루를 건너뛰어도 1.5초 안에 끝남(정본 1장 
   // 전체 실행 안에서는 앞 테스트 영향으로 시간이 들쭉날쭉해 두 번 재서 짧은 쪽(12-02)
   const once = () => { let s = E.createWorld(W1); const t0 = Date.now(); s = goTo(W1, s, s.clock + 86400); return Date.now() - t0; };   // 12-03: 1일 저녁 장면은 자동으로 넘김
   const ms = Math.min(once(), once());
-  assert.ok(ms < 1500, '하루 계산에 ' + ms + 'ms'); console.log('   하루(86,400초) 계산', ms, 'ms');
+  // 12-07 사용자 승인: 성능 측정과 기능 검사를 나눈다. 기본은 1.5초를 넘어도 경고 + 측정값 기록(배터리 전원 등 환경 탓으로 느려질 수 있음).
+  // 엄격 벤치마크는 선택: PERF_STRICT=1 이면 1.5초 초과를 실패로. 10초를 넘으면(실제 플레이가 멈출 수준) 언제나 실패.
+  console.log('   하루(86,400초) 계산', ms, 'ms');
+  perfCheck('하루 계산', ms, 1500, 10000);
 });
 test('사건 코드: 조건이 맞을 때만 인정(대상 인물·대화 종류), 두 번은 기록 안 함', () => {
   let s = E.dispatch(W, E.createWorld(W), { type: 'TALK_REQUEST', npcId: A, kind: 'T', chars: 5 });
@@ -518,8 +535,10 @@ test('1장 모이기: 시신 발견 뒤 20:30까지 전원이 전망 바위에 �
   }
   const ms = Date.now() - t0;
   assert.ok(most >= 5, '실제로 여럿이 모였어야 함(전제): ' + most);
-  assert.ok(ms < 1000, '모이기 80분 계산 ' + ms + 'ms');   // 수정 전 약 50초, 수정 뒤 약 0.1초
-  const t1 = Date.now(); goTo(w, s, 86400 + 30 * 3600); assert.ok(Date.now() - t1 < 4000, '2일 밤~3일 새벽 계산 ' + (Date.now() - t1) + 'ms');   // 수정 전 약 200초
+  // 수정 전 약 50초, 수정 뒤 약 0.1초 — 기준 1초(넘으면 경고), 10초 넘으면 실패(몰림 버그 재발 수준)
+  perfCheck('모이기 80분 계산', ms, 1000, 10000);
+  // 수정 전 약 200초 — 기준 4초(넘으면 경고), 40초 넘으면 실패
+  const t1 = Date.now(); goTo(w, s, 86400 + 30 * 3600); perfCheck('2일 밤~3일 새벽 계산', Date.now() - t1, 4000, 40000);
 });
 test('1장 시작 위치: 플레이어와 인물 모두 걸을 수 있는 칸·방 안에서 시작(지도 줄 수가 바뀌어도)', () => {
   const w = require('../src/world_ch1.json'), s = E.createWorld(w);
@@ -803,6 +822,7 @@ picked.forEach(([name, fn], i) => {
 });
 mark(-1); console.log = log0;
 out(`${pass}/${picked.length} 통과\n`);
+if (perfWarns.length) out('⚠ 성능 경고(실패 아님): ' + perfWarns.join(' / ') + '\n');
 if (failed.length) out('실패: ' + failed.join(' / ') + '\n');
 process.exit(pass === picked.length ? 0 : 1);
 });
