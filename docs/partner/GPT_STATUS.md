@@ -28,6 +28,12 @@
 
 GPT의 엔진 회귀 검토·문서화 완료. 1장 테스트 재작성은 동업자 담당. 별도 GPT 구현 배정 대기. 검증 방법·38개 대응표·미수정 문제는 6절.
 
+### GPT-UI · 2026-12-06 UI 고급화 (Claude ↔ Codex)
+- 사용자 결정: 호텔 화면 = 원목·양피지·황동 질감, 장식 테두리 그림·질감 버튼·직접 그린 아이콘. 팔찌 단말만 진짜 스마트 팔찌(티타늄 베젤·어두운 화면·발광).
+- Codex 답(gpt 서브에이전트 68초): UI 그림 소재 제작 가능(ImageGen 원화 + 직접 SVG 아이콘 + 파이썬 자르기·검증). 납품 규격 예: `hotel-frame-oak@2x.png | 192×192 | 2x | slice 32 | 표시 16px | 중앙 투명 | round`, 버튼 normal·pressed·disabled, 아이콘 SVG(viewBox 24, 선 2, 좌상단 광원). 첫 묶음 제안: 원목 9조각 액자 1·황동 모서리 1·양피지 반복 타일 1·버튼 3상태·메뉴 아이콘 SVG 8.
+- **Codex 담당(요청)**: ① UUMMAI 실기 — `prototype/npc_topdown/uummai/fx_test/`(TrFxTest, 커밋 ddb052c — 외부 글꼴 Google Fonts 3종·뒤 흐림·SVG 잡티·애니메이션·외부 그림 바탕·mask·clip/conic·overlay, README 칸별 정상/이상) ② 호텔 UI 첫 묶음 그림 소재(위 규격, 비공개 원본 → 가공본은 그림 브랜치). 라이선스: 직접 제작 또는 CC0.
+- Claude: 팔찌 단말 시안 `docs/art/ui/band_mockup_1206.html`(CSS·SVG만, 비교 그림 `C:\Work\Troemerei\팔찌단말시안12061144.png`) → 사용자 승인 뒤 게임 적용. 소재가 오면 호텔 화면 적용·화면 검증.
+
 ### GPT-WALK · 2026-12-06 여성 플레이어 네 방향 보행 에셋 (Codex → Claude 인계)
 - Codex 담당(끝): 비공개 저장소 `LEEJWOO/troemerei-private` 브랜치 `gpt/female-player-walk`, 커밋 `6d10ae454bea0bf33fd31c26429497a31b02042c`(+ 문서 `5ab3910`), 폴더 `player/custom/female/walk_modular/`(HEAD·OUTFIT 공용, 앞머리 bob/swept, 뒷머리 short/long × REAR·SIDES, assembly.json·assemble.py·CLAUDE_HANDOFF.txt·validation.json). 로컬 산출물 `C:/Users/user/Documents/Codex/2026-12-06/new-chat-3/outputs/independent-hair-walk/`.
 - Claude 담당(12-06 인수): 공개 저장소 `troemerei/avatar-test` 브랜치에서 패킹(그림 브랜치 배포본)·체크인 미리보기·지도 주인공 연결·머리색·화면 검증·시험 JSX 전달. main 병합은 사용자 실기 승인 뒤. 진행 상황은 공통 docs/STATUS.md 0-1(복제하지 않음).
