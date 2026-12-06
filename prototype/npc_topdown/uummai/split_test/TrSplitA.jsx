@@ -16,13 +16,14 @@ const TS_WHO = 'A';   // 같은 이름 상수를 B도 가진다 — 화면에 �
 
 function TrSplitA({ s = '', d = '' }) {
   const got = tsUnpack(s);
-  const [st, setSt] = useState(got.st);
+  const st = got.st;   // 받은 s로만 그린다(지역 상태로 값을 바꾸지 않음)
   const [sent, setSent] = useState('');
   function send(next, note) {
     const code = tsPack(next);
     const msg = TS_KEY + ' ch=' + next.ch + ' s=' + code + ' | ' + note;
     if (typeof sendMessage !== 'function') { setSent('(전송 함수 없음) 이 문장을 보내 주세요: ' + msg); return; }
-    try { sendMessage(msg); setSt(next); setSent(msg); } catch (e) { setSent('전송 실패: ' + (e && e.message)); }
+    // 12-06 고침: 보낸 뒤 이 상자의 값은 바꾸지 않는다(예전 상자가 스스로 「장 불일치」 경고를 띄우던 문제 — 값은 늘 받은 s로만 그린다)
+    try { sendMessage(msg); setSent(msg); } catch (e) { setSent('전송 실패: ' + (e && e.message)); }
   }
   const box = { fontFamily: 'system-ui, sans-serif', border: '2px solid #4a78c8', borderRadius: 10, padding: 12, background: '#eef3fb', color: '#1d2a40', maxWidth: 360 };
   const btn = { margin: '6px 6px 0 0', padding: '6px 10px', borderRadius: 6, border: '1px solid #4a78c8', background: '#fff', cursor: 'pointer' };
