@@ -86,6 +86,10 @@
           {sent ? <div className="tr-box" style={{ bottom: 5 }}><div className="tr-line" style={{ height: 'auto' }}>전달했습니다. AI 응답의 새 화면에서 이어집니다.</div></div> : null}
           {manual ? <div className="tr-box" style={{ bottom: 5 }}><div className="tr-mut">자동 전송을 쓸 수 없는 환경입니다. 아래 내용을 복사해 채팅 입력창에 보내 주세요.</div>
             <textarea className="tr-ta" readOnly rows={5} value={manual} onFocus={e => e.target.select()} /><button style={{ height: 28 }} onClick={() => setManual('')}>닫기</button></div> : null}
+          {syncOpen && !manual ? <div className="tr-box" style={{ bottom: 5 }}>
+            <div className="tr-mut">{boot.freeInfo && boot.freeInfo.src === 'other' ? '다른 판의 화면 상태만 있어서' : '바로 앞 화면의 최신 상태를 받지 못해'} 마지막으로 채팅에 보낸 시점({trHM(boot.freeInfo ? boot.freeInfo.from : state.clock)})에서 이어졌습니다. 바로 앞 카드의 단말 → 설정 → 「상태 코드 복사」 뒤 여기에 붙이면, 그 최신 상태에서 이번 행동의 시간을 다시 계산합니다.</div>
+            <textarea className="tr-ta" rows={2} value={syncText} onChange={e => setSyncText(e.target.value)} placeholder="바로 앞 카드의 상태 코드" />
+            <div style={{ display: 'flex', gap: 6 }}><button style={{ height: 28, flex: 1 }} disabled={!syncText.trim()} onClick={syncApply}>최신 상태로 맞추기</button><button style={{ height: 28 }} onClick={() => setSyncOpen(false)}>그대로 두기</button></div></div> : null}
         </div></div></div>;
   }
 
@@ -158,7 +162,7 @@
       {gal ? trGallery(gal, setGal, badImg, setBadImg) : null}
       {sheet ? trSheet({ onDev: d => { setState(v => { let x = TroemereiNPC.dispatch(TN_WORLD, v, { type: 'DEVICE', ...d }); if (d.op === 'swap') x = TroemereiNPC.advance(TN_WORLD, x, 60); return x; }); }, onDbg: (fn, msg, close) => { setState(v => { const x = TroemereiNPC.clone(v); fn(x); return x; }); if (msg) setToast(msg); if (close) setSheet(''); }, onGal: () => { setGal({ id: TN_WORLD.npcs[0].id, pose: 'default', face: '기본' }); setSheet(''); }, onLook: () => { setCk(state.player.look || AV_DEFAULT); setSheet(''); }, onRel: (id, sc, d2) => setState(v => { const x = TroemereiNPC.clone(v); TroemereiNPC.relAdd(TN_WORLD, x, id, { [sc]: d2 }); return x; }), onPers: (id, d2) => setState(v => { const x = TroemereiNPC.clone(v); TroemereiNPC.persAdd(TN_WORLD, x, { [id]: d2 }); return x; }), dbgCol, setDbgCol, ev: boot.ev, heard: heardRef.current || (k ? { raw: String(k), accepted: [], rejected: [], wait: true } : null), free, tab: sheet, setTab: setSheet, state, debug, setDebug, busy, rest: { h: restH, setH: setRestH, mi: restM, setMi: setRestM }, onSkip: skipTo, onTrial: code => { setState(TroemereiNPC.startTrial(TN_WORLD, state, code)); setSheet(''); setTv({ reply: false, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: '', voted: false, g: {} }); }, onTrialAt: (code, n) => { let x = TroemereiNPC.startTrial(TN_WORLD, state, code); for (let i = 0; i < n; i++) x = TroemereiNPC.trialStep(TN_WORLD, x, 'NEXT'); setState(x); setSheet(''); setTv({ reply: false, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: '', voted: false, g: {} }); }, onUnstuck: () => { const n = TroemereiNPC.dispatch(TN_WORLD, state, { type: 'UNSTUCK' }); setState(n); setSheet(''); setToast((n.logs[n.logs.length - 1] || {}).text || ''); }, pick, setPick,
         onWait: sec => { act({ type: 'WAIT', seconds: sec }); setSheet(''); }, codeText, setCodeText,
-        onRestore: () => { try { const v = TroemereiCodec.unpack(TN_WORLD, codeText.trim()); setState(TroemereiNPC.applyTalk(TN_WORLD, v, 0)); setSheet(''); setToast('상태 코드를 복원했습니다'); } catch (e) { setToast('복원 실패: ' + e.message); } },
+        onRestore: () => { try { const v = TroemereiNPC.applyTalk(TN_WORLD, TroemereiCodec.unpack(TN_WORLD, codeText.trim()), 0); setState(v); trLatestPut(v, true); setSheet(''); setToast('상태 코드를 복원했습니다'); } catch (e) { setToast('복원 실패: ' + e.message); } },
         onFree: () => { setSheet('free'); setText(''); }, text, setText, send, sent }) : null}
     </div></div>;
 }

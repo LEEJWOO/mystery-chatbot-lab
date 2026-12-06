@@ -3984,17 +3984,52 @@ function trActorStub(id, face, pose) {
   }[pose] || null;
   return /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 360 528", width: TR_W, height: "528", style: { position: "absolute", bottom: 0, left: 0 }, "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M60 528 Q70 300 180 270 Q290 300 300 528 Z", fill: cloth }), /* @__PURE__ */ React.createElement("rect", { x: "166", y: "236", width: "28", height: "40", fill: skin }), /* @__PURE__ */ React.createElement("ellipse", { cx: "180", cy: "190", rx: "62", ry: "72", fill: skin }), /* @__PURE__ */ React.createElement("path", { d: "M112 200 Q104 100 180 104 Q256 100 248 200 Q238 140 180 142 Q122 140 112 200 Z", fill: hair }), E(158), E(202), /* @__PURE__ */ React.createElement("path", { d: mouth, stroke: "#7a2e2e", strokeWidth: "3", fill: face === "\uB180\uB78C" || face === "\uD328\uB2C9" ? "#7a2e2e" : "none" }), face === "\uBD80\uB044\uB7EC\uC6C0" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("ellipse", { cx: "146", cy: "206", rx: "12", ry: "6", fill: "#f08a8a", opacity: ".6" }), /* @__PURE__ */ React.createElement("ellipse", { cx: "214", cy: "206", rx: "12", ry: "6", fill: "#f08a8a", opacity: ".6" })) : null, face === "\uD558\uB77C\uAD6C\uB85C" ? /* @__PURE__ */ React.createElement("rect", { x: "112", y: "118", width: "136", height: "60", fill: "#000", opacity: ".28" }) : null, arms, /* @__PURE__ */ React.createElement("text", { x: "180", y: "512", textAnchor: "middle", fontSize: "15", fill: "#fff", opacity: ".75" }, n.name, " \xB7 ", face, " \xB7 ", TR_POSE_NAME[pose] || pose));
 }
-const TR_LATEST = typeof window !== "undefined" && window ? window.__TRM_LATEST || (window.__TRM_LATEST = { code: "", clock: -1, rev: -1, done: {} }) : { code: "", clock: -1, rev: -1, done: {} };
-function trLatestPut(st) {
-  if (!st) return;
-  const c = st.clock || 0, rv = st.revision || 0;
-  if (c < TR_LATEST.clock || c === TR_LATEST.clock && rv < TR_LATEST.rev) return;
+const TR_LATEST_LOCAL = { code: "", clock: -1, rev: -1, done: {} };
+function trLatestBox() {
+  let host = null, key = "";
+  for (const g of [() => window.top, () => window.parent, () => window]) {
+    try {
+      const w = g();
+      if (w && w.location && typeof w.location.href === "string") {
+        host = w;
+        break;
+      }
+    } catch (er) {
+    }
+  }
+  if (!host) return TR_LATEST_LOCAL;
   try {
-    TR_LATEST.code = trCodec.pack(TN_WORLD, st);
-    TR_LATEST.clock = c;
-    TR_LATEST.rev = rv;
+    key = String(host.location.pathname || "");
+  } catch (er) {
+    key = "";
+  }
+  const all = host.__TRM_LATEST_BY || (host.__TRM_LATEST_BY = {});
+  const box = all[key] || (all[key] = { code: "", clock: -1, rev: -1, done: {} });
+  try {
+    window.__TRM_LATEST = box;
   } catch (er) {
   }
+  return box;
+}
+function trLatestPut(st, force) {
+  if (!st) return;
+  const B = trLatestBox(), c = st.clock || 0, rv = st.revision || 0;
+  if (!force && (c < B.clock || c === B.clock && rv < B.rev)) return;
+  try {
+    B.code = trCodec.pack(TN_WORLD, st);
+    B.clock = c;
+    B.rev = rv;
+  } catch (er) {
+  }
+}
+function trSameRun(a, b) {
+  if (!a || !b) return false;
+  if (JSON.stringify((a.player || {}).look || null) !== JSON.stringify((b.player || {}).look || null)) return false;
+  if (b.clock < a.clock || b.clock - a.clock > 6 * 3600) return false;
+  const fa = a.flags || {}, fb = b.flags || {};
+  if (Object.keys(fa).some((k) => fa[k] && !fb[k])) return false;
+  const mb = new Set(((b.player || {}).mem || []).map((m) => JSON.stringify(m)));
+  return ((a.player || {}).mem || []).every((m) => mb.has(JSON.stringify(m)));
 }
 function trHashStr(str) {
   let h = 2166136261;
@@ -4035,7 +4070,7 @@ function Troemerei({ s = "", t = "", d = "", e = "", k = "", f = "", r = "", p: 
     try {
       let base = trCodec.unpack(TN_WORLD, s), ev = null, heard = null;
       if (free) {
-        const key = trHashStr(s + "|" + t + "|" + d), done = TR_LATEST.done[key];
+        const TL = trLatestBox(), key = trHashStr(s + "|" + t + "|" + d), done = TL.done[key];
         if (done) {
           try {
             return { base: trCodec.unpack(TN_WORLD, done.code), error: "", ev: null, heard: null, freeInfo: done.info };
@@ -4043,10 +4078,13 @@ function Troemerei({ s = "", t = "", d = "", e = "", k = "", f = "", r = "", p: 
           }
         }
         let b0 = base, src = "s";
-        if (TR_LATEST.code && TR_LATEST.clock >= base.clock) {
+        if (TL.code && TL.clock >= base.clock) {
           try {
-            b0 = trCodec.unpack(TN_WORLD, TR_LATEST.code);
-            src = "latest";
+            const lat = trCodec.unpack(TN_WORLD, TL.code);
+            if (trSameRun(base, lat)) {
+              b0 = lat;
+              src = "latest";
+            } else src = "other";
           } catch (er) {
           }
         }
@@ -4054,7 +4092,7 @@ function Troemerei({ s = "", t = "", d = "", e = "", k = "", f = "", r = "", p: 
         const explicit = String(t).trim() !== "", sec = explicit ? Math.max(0, Math.min(14400, Math.floor(Number(t) || 0))) : trNPC.talkSeconds(0, trChars(lines));
         const adv = trFreeAdvance(b0, sec), info = { src, from: b0.clock, to: adv.state.clock, asked: sec, explicit, why: adv.why };
         try {
-          TR_LATEST.done[key] = { code: trCodec.pack(TN_WORLD, adv.state), info };
+          TL.done[key] = { code: trCodec.pack(TN_WORLD, adv.state), info };
         } catch (er) {
         }
         return { base: adv.state, error: "", ev: null, heard: null, freeInfo: info };
@@ -4153,6 +4191,21 @@ function Troemerei({ s = "", t = "", d = "", e = "", k = "", f = "", r = "", p: 
   const [text, setText] = useState("");
   const [pres, setPres] = useState("");
   const [codeText, setCodeText] = useState("");
+  const [syncOpen, setSyncOpen] = useState(() => !!(boot.freeInfo && boot.freeInfo.src !== "latest"));
+  const [syncText, setSyncText] = useState("");
+  function syncApply() {
+    try {
+      const v = trCodec.unpack(TN_WORLD, syncText.trim()), fi = boot.freeInfo || { asked: 0 };
+      const adv = trFreeAdvance({ ...trNPC.clone(v), pend: null, pk: "", pc: 0 }, fi.asked);
+      setState(adv.state);
+      trLatestPut(adv.state, true);
+      setSyncOpen(false);
+      setSyncText("");
+      setToast("\uCD5C\uC2E0 \uC0C1\uD0DC\uB85C \uB9DE\uCDC4\uC2B5\uB2C8\uB2E4 \xB7 " + trHM(v.clock) + " \u2192 " + trHM(adv.state.clock) + (adv.why ? " \xB7 " + adv.why : ""));
+    } catch (er) {
+      setToast("\uC0C1\uD0DC \uCF54\uB4DC\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + (er && er.message));
+    }
+  }
   const [toast, setToast] = useState(() => {
     if (!boot.base) return "";
     if (free) {
@@ -4304,8 +4357,9 @@ function Troemerei({ s = "", t = "", d = "", e = "", k = "", f = "", r = "", p: 
   }, [state, sent, talk]);
   if (!state) return /* @__PURE__ */ React.createElement("div", { className: "tr-out", ref: outRef, style: { height: TR_H * scale } }, /* @__PURE__ */ React.createElement("style", null, TN_CSS), /* @__PURE__ */ React.createElement("div", { className: "tr-card", style: { transform: `scale(${scale})` } }, /* @__PURE__ */ React.createElement("div", { className: "tr-err" }, /* @__PURE__ */ React.createElement("b", null, "\uC0C1\uD0DC \uCF54\uB4DC\uB97C \uC77D\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"), /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, boot.error), /* @__PURE__ */ React.createElement("div", null, "\uC9C1\uC804 \uC778\uACC4 \uBA54\uC2DC\uC9C0\uC758 ", /* @__PURE__ */ React.createElement("b", null, "s="), " \uB4A4 \uAC12\uC744 \uBD99\uC5EC\uB123\uC73C\uBA74 \uC774\uC5B4\uC11C \uC9C4\uD589\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."), /* @__PURE__ */ React.createElement("textarea", { className: "tr-ta", rows: 4, value: codeText, onChange: (e2) => setCodeText(e2.target.value) }), /* @__PURE__ */ React.createElement("button", { style: { height: 34 }, onClick: () => {
     try {
-      const v = trCodec.unpack(TN_WORLD, codeText.trim());
-      setState(trNPC.applyTalk(TN_WORLD, v, 0));
+      const v = trNPC.applyTalk(TN_WORLD, trCodec.unpack(TN_WORLD, codeText.trim()), 0);
+      setState(v);
+      trLatestPut(v, true);
     } catch (e2) {
       setToast(e2.message);
     }
@@ -5357,7 +5411,7 @@ function Troemerei({ s = "", t = "", d = "", e = "", k = "", f = "", r = "", p: 
       setTalk((v) => ({ ...v, local: trTalk.paginate(r2.lines), idx: 0, shown: 0, fresh: false, done: false }));
       setText("");
       if (r2.skipped.length) setToast("\uC9C1\uC811 \uC7AC\uC0DD \xB7 \uB300\uC0AC(d)\uB9CC \uB744\uC6C0 \u2014 " + r2.skipped.join("\xB7") + " \uC18D\uC131\uC740 \uC801\uC6A9 \uC548 \uD568");
-    } }, "\uC7AC\uC0DD") : /* @__PURE__ */ React.createElement("button", { className: "tr-send", disabled: !text.trim() && !pres, onClick: () => send(talk.cut ? "I" : "T") }, "\uBCF4\uB0B4\uAE30"))) : null, sent ? /* @__PURE__ */ React.createElement("div", { className: "tr-box", style: { bottom: 5 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-line", style: { height: "auto" } }, "\uC804\uB2EC\uD588\uC2B5\uB2C8\uB2E4. AI \uC751\uB2F5\uC758 \uC0C8 \uD654\uBA74\uC5D0\uC11C \uC774\uC5B4\uC9D1\uB2C8\uB2E4.")) : null, manual ? /* @__PURE__ */ React.createElement("div", { className: "tr-box", style: { bottom: 5 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC790\uB3D9 \uC804\uC1A1\uC744 \uC4F8 \uC218 \uC5C6\uB294 \uD658\uACBD\uC785\uB2C8\uB2E4. \uC544\uB798 \uB0B4\uC6A9\uC744 \uBCF5\uC0AC\uD574 \uCC44\uD305 \uC785\uB825\uCC3D\uC5D0 \uBCF4\uB0B4 \uC8FC\uC138\uC694."), /* @__PURE__ */ React.createElement("textarea", { className: "tr-ta", readOnly: true, rows: 5, value: manual, onFocus: (e2) => e2.target.select() }), /* @__PURE__ */ React.createElement("button", { style: { height: 28 }, onClick: () => setManual("") }, "\uB2EB\uAE30")) : null)));
+    } }, "\uC7AC\uC0DD") : /* @__PURE__ */ React.createElement("button", { className: "tr-send", disabled: !text.trim() && !pres, onClick: () => send(talk.cut ? "I" : "T") }, "\uBCF4\uB0B4\uAE30"))) : null, sent ? /* @__PURE__ */ React.createElement("div", { className: "tr-box", style: { bottom: 5 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-line", style: { height: "auto" } }, "\uC804\uB2EC\uD588\uC2B5\uB2C8\uB2E4. AI \uC751\uB2F5\uC758 \uC0C8 \uD654\uBA74\uC5D0\uC11C \uC774\uC5B4\uC9D1\uB2C8\uB2E4.")) : null, manual ? /* @__PURE__ */ React.createElement("div", { className: "tr-box", style: { bottom: 5 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC790\uB3D9 \uC804\uC1A1\uC744 \uC4F8 \uC218 \uC5C6\uB294 \uD658\uACBD\uC785\uB2C8\uB2E4. \uC544\uB798 \uB0B4\uC6A9\uC744 \uBCF5\uC0AC\uD574 \uCC44\uD305 \uC785\uB825\uCC3D\uC5D0 \uBCF4\uB0B4 \uC8FC\uC138\uC694."), /* @__PURE__ */ React.createElement("textarea", { className: "tr-ta", readOnly: true, rows: 5, value: manual, onFocus: (e2) => e2.target.select() }), /* @__PURE__ */ React.createElement("button", { style: { height: 28 }, onClick: () => setManual("") }, "\uB2EB\uAE30")) : null, syncOpen && !manual ? /* @__PURE__ */ React.createElement("div", { className: "tr-box", style: { bottom: 5 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, boot.freeInfo && boot.freeInfo.src === "other" ? "\uB2E4\uB978 \uD310\uC758 \uD654\uBA74 \uC0C1\uD0DC\uB9CC \uC788\uC5B4\uC11C" : "\uBC14\uB85C \uC55E \uD654\uBA74\uC758 \uCD5C\uC2E0 \uC0C1\uD0DC\uB97C \uBC1B\uC9C0 \uBABB\uD574", " \uB9C8\uC9C0\uB9C9\uC73C\uB85C \uCC44\uD305\uC5D0 \uBCF4\uB0B8 \uC2DC\uC810(", trHM(boot.freeInfo ? boot.freeInfo.from : state.clock), ")\uC5D0\uC11C \uC774\uC5B4\uC84C\uC2B5\uB2C8\uB2E4. \uBC14\uB85C \uC55E \uCE74\uB4DC\uC758 \uB2E8\uB9D0 \u2192 \uC124\uC815 \u2192 \u300C\uC0C1\uD0DC \uCF54\uB4DC \uBCF5\uC0AC\u300D \uB4A4 \uC5EC\uAE30\uC5D0 \uBD99\uC774\uBA74, \uADF8 \uCD5C\uC2E0 \uC0C1\uD0DC\uC5D0\uC11C \uC774\uBC88 \uD589\uB3D9\uC758 \uC2DC\uAC04\uC744 \uB2E4\uC2DC \uACC4\uC0B0\uD569\uB2C8\uB2E4."), /* @__PURE__ */ React.createElement("textarea", { className: "tr-ta", rows: 2, value: syncText, onChange: (e2) => setSyncText(e2.target.value), placeholder: "\uBC14\uB85C \uC55E \uCE74\uB4DC\uC758 \uC0C1\uD0DC \uCF54\uB4DC" }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 6 } }, /* @__PURE__ */ React.createElement("button", { style: { height: 28, flex: 1 }, disabled: !syncText.trim(), onClick: syncApply }, "\uCD5C\uC2E0 \uC0C1\uD0DC\uB85C \uB9DE\uCD94\uAE30"), /* @__PURE__ */ React.createElement("button", { style: { height: 28 }, onClick: () => setSyncOpen(false) }, "\uADF8\uB300\uB85C \uB450\uAE30"))) : null)));
   }
   if (ckShow) return trCheckin();
   const investigating = trNPC.inInvestigation(TN_WORLD, state);
@@ -5483,8 +5537,9 @@ function Troemerei({ s = "", t = "", d = "", e = "", k = "", f = "", r = "", p: 
     setCodeText,
     onRestore: () => {
       try {
-        const v = trCodec.unpack(TN_WORLD, codeText.trim());
-        setState(trNPC.applyTalk(TN_WORLD, v, 0));
+        const v = trNPC.applyTalk(TN_WORLD, trCodec.unpack(TN_WORLD, codeText.trim()), 0);
+        setState(v);
+        trLatestPut(v, true);
         setSheet("");
         setToast("\uC0C1\uD0DC \uCF54\uB4DC\uB97C \uBCF5\uC6D0\uD588\uC2B5\uB2C8\uB2E4");
       } catch (e2) {
@@ -5712,7 +5767,27 @@ function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, deb
     if (typeof sendMessage !== "function") return;
     const st = { ...trNPC.clone(state), pk: "P", pend: null, pc: 0 };
     sendMessage("TRMX ch=2 | " + st.day + "\uC77C " + trHM(st.clock) + " " + trArea(st.player.x, st.player.y) + "\n\uC7A5 \uC804\uD658 \uC2DC\uD5D8: \uB2E4\uB978 \uC7A5 \uD654\uBA74\uC73C\uB85C \uB118\uC5B4\uAC04\uB2E4\ns=" + trCodec.pack(TN_WORLD, st));
-  } }, "\uC7A5 \uC804\uD658 \uC2DC\uD5D8 \xB7 \uB2E4\uB978 \uC7A5 \uD654\uBA74\uC73C\uB85C \uBCF4\uB0B4\uAE30") : null, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC0C1\uD0DC \uCF54\uB4DC"), /* @__PURE__ */ React.createElement("div", { className: "tr-mono" }, trCodec.pack(TN_WORLD, state)), /* @__PURE__ */ React.createElement("textarea", { className: "tr-ta", rows: 2, value: codeText, onChange: (e) => setCodeText(e.target.value), placeholder: "\uBCF5\uC6D0\uD560 \uC0C1\uD0DC \uCF54\uB4DC" }), /* @__PURE__ */ React.createElement("button", { style: { height: 30 }, disabled: busy, onClick: onRestore }, "\uC774 \uCF54\uB4DC\uB85C \uBCF5\uC6D0"), free ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC774 \uD654\uBA74: \uD654\uBA74 \uBC16 \uC77C\uBC18 \uC785\uB825\uC758 \uC751\uB2F5(\uAC19\uC740 \uD398\uC774\uC9C0\uC758 \uCD5C\uC2E0 \uC0C1\uD0DC\uC5D0\uC11C \uC774\uC5B4\uC9D0, \uC2DC\uAC04 \uD750\uB984 \u2014 12-07)") : null, heard ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uBC1B\uC740 \uC99D\uC5B8 \uCF54\uB4DC: ", heard.raw, " \xB7 ", heard.wait ? "\uB300\uC0AC\uB97C \uB2E4 \uB4E4\uC73C\uBA74 \uBC18\uC601" : "\uC778\uC815 " + (heard.accepted.join(",") || "\uC5C6\uC74C"), heard.rejected.length ? " \xB7 \uAC70\uBD80 " + heard.rejected.map((r) => r[0] + "(" + r[1] + ")").join(", ") : "") : null, ev ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uBC1B\uC740 \uC0AC\uAC74 \uCF54\uB4DC: ", ev.code, " \xB7 ", ev.accepted ? "\uC778\uC815" : "\uAC70\uBD80(" + (ev.reason || "\uC870\uAC74 \uBD88\uC77C\uCE58") + ")") : null, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uD45C\uC2DD: ", trNPC.markers(TN_WORLD, state).join(" ")), debug ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, TN_WORLD.title) : null) : null, tab === "free" ? /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 6, paddingTop: 4 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC778\uBB3C\uC774 \uC544\uB2CC \uC0C1\uB300\uB85C \uD558\uB294 \uD589\uB3D9\uC774\uB098, \uC9C0\uAE08\uAE4C\uC9C0\uC758 \uCD94\uB9AC\uB97C \uC801\uB294\uB2E4."), /* @__PURE__ */ React.createElement("textarea", { className: "tr-ta", rows: 4, value: text, onChange: (e) => setText(e.target.value.slice(0, 500)), placeholder: "\uD589\uB3D9\uC774\uB098 \uCD94\uB9AC" }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4 } }, /* @__PURE__ */ React.createElement("button", { style: { flex: 1, height: 34 }, disabled: !text.trim() || !!sent, onClick: () => send("P") }, "\uD589\uB3D9 \uC804\uB2EC"), /* @__PURE__ */ React.createElement("button", { style: { flex: 1, height: 34 }, disabled: !text.trim() || !!sent, onClick: () => send("A") }, "\uCD94\uB9AC \uC81C\uC2DC")), sent ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC804\uB2EC\uD588\uC2B5\uB2C8\uB2E4. \uC0C8 \uD654\uBA74\uC5D0\uC11C \uC774\uC5B4\uC9D1\uB2C8\uB2E4.") : null) : null));
+  } }, "\uC7A5 \uC804\uD658 \uC2DC\uD5D8 \xB7 \uB2E4\uB978 \uC7A5 \uD654\uBA74\uC73C\uB85C \uBCF4\uB0B4\uAE30") : null, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC0C1\uD0DC \uCF54\uB4DC"), /* @__PURE__ */ React.createElement("div", { className: "tr-mono" }, trCodec.pack(TN_WORLD, state)), /* @__PURE__ */ React.createElement("button", { style: { height: 28 }, onClick: (ev2) => {
+    const b = ev2.currentTarget, code = trCodec.pack(TN_WORLD, state);
+    const pick2 = () => {
+      const m = b.previousSibling;
+      if (m && typeof window !== "undefined" && window.getSelection) {
+        const r2 = document.createRange();
+        r2.selectNodeContents(m);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r2);
+      }
+      b.textContent = "\uC120\uD0DD\uB428 \xB7 \uC9C1\uC811 \uBCF5\uC0AC(Ctrl+C)";
+    };
+    try {
+      navigator.clipboard.writeText(code).then(() => {
+        b.textContent = "\uBCF5\uC0AC\uB428";
+      }, pick2);
+    } catch (er) {
+      pick2();
+    }
+  } }, "\uC0C1\uD0DC \uCF54\uB4DC \uBCF5\uC0AC"), /* @__PURE__ */ React.createElement("textarea", { className: "tr-ta", rows: 2, value: codeText, onChange: (e) => setCodeText(e.target.value), placeholder: "\uBCF5\uC6D0\uD560 \uC0C1\uD0DC \uCF54\uB4DC" }), /* @__PURE__ */ React.createElement("button", { style: { height: 30 }, disabled: busy, onClick: onRestore }, "\uC774 \uCF54\uB4DC\uB85C \uBCF5\uC6D0"), free ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC774 \uD654\uBA74: \uD654\uBA74 \uBC16 \uC77C\uBC18 \uC785\uB825\uC758 \uC751\uB2F5(\uAC19\uC740 \uD398\uC774\uC9C0\uC758 \uCD5C\uC2E0 \uC0C1\uD0DC\uC5D0\uC11C \uC774\uC5B4\uC9D0, \uC2DC\uAC04 \uD750\uB984 \u2014 12-07)") : null, heard ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uBC1B\uC740 \uC99D\uC5B8 \uCF54\uB4DC: ", heard.raw, " \xB7 ", heard.wait ? "\uB300\uC0AC\uB97C \uB2E4 \uB4E4\uC73C\uBA74 \uBC18\uC601" : "\uC778\uC815 " + (heard.accepted.join(",") || "\uC5C6\uC74C"), heard.rejected.length ? " \xB7 \uAC70\uBD80 " + heard.rejected.map((r) => r[0] + "(" + r[1] + ")").join(", ") : "") : null, ev ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uBC1B\uC740 \uC0AC\uAC74 \uCF54\uB4DC: ", ev.code, " \xB7 ", ev.accepted ? "\uC778\uC815" : "\uAC70\uBD80(" + (ev.reason || "\uC870\uAC74 \uBD88\uC77C\uCE58") + ")") : null, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uD45C\uC2DD: ", trNPC.markers(TN_WORLD, state).join(" ")), debug ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, TN_WORLD.title) : null) : null, tab === "free" ? /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 6, paddingTop: 4 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC778\uBB3C\uC774 \uC544\uB2CC \uC0C1\uB300\uB85C \uD558\uB294 \uD589\uB3D9\uC774\uB098, \uC9C0\uAE08\uAE4C\uC9C0\uC758 \uCD94\uB9AC\uB97C \uC801\uB294\uB2E4."), /* @__PURE__ */ React.createElement("textarea", { className: "tr-ta", rows: 4, value: text, onChange: (e) => setText(e.target.value.slice(0, 500)), placeholder: "\uD589\uB3D9\uC774\uB098 \uCD94\uB9AC" }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 4 } }, /* @__PURE__ */ React.createElement("button", { style: { flex: 1, height: 34 }, disabled: !text.trim() || !!sent, onClick: () => send("P") }, "\uD589\uB3D9 \uC804\uB2EC"), /* @__PURE__ */ React.createElement("button", { style: { flex: 1, height: 34 }, disabled: !text.trim() || !!sent, onClick: () => send("A") }, "\uCD94\uB9AC \uC81C\uC2DC")), sent ? /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC804\uB2EC\uD588\uC2B5\uB2C8\uB2E4. \uC0C8 \uD654\uBA74\uC5D0\uC11C \uC774\uC5B4\uC9D1\uB2C8\uB2E4.") : null) : null));
 }
 function trRest({ state, busy, onSkip, h, setH, mi, setMi }) {
   const now = state.clock, D = 86400, sl = trNPC.slotOf(TN_WORLD, state), slots = TN_WORLD.slots || [];
@@ -5736,7 +5811,7 @@ function trRest({ state, busy, onSkip, h, setH, mi, setMi }) {
     return (m >= 60 ? Math.floor(m / 60) + "\uC2DC\uAC04 " : "") + m % 60 + "\uBD84 \uB4A4";
   };
   const notes = pick ? trNotices(now, pick) : [];
-  return /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 6, paddingTop: 4 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC9C0\uAE08 ", label(now), sl ? " \xB7 " + sl.name : "", " \xB7 \uC26C\uB294 \uB3D9\uC548\uC5D0\uB3C4 \uB2E4\uB978 \uC0AC\uB78C\uB4E4\uC740 \uC6C0\uC9C1\uC778\uB2E4. \uB204\uAC00 \uB098\uD0C0\uB098\uAC70\uB098 \uACF5\uC9C0\uAC00 \uC788\uC73C\uBA74 \uBA48\uCD98\uB2E4."), nextSlot ? /* @__PURE__ */ React.createElement("button", { className: "tr-big", disabled: busy, onClick: () => onSkip(nextSlot.t) }, "\uB2E4\uC74C \uC2DC\uAC04\uB300\uAE4C\uC9C0 \uC26C\uAE30", /* @__PURE__ */ React.createElement("small", null, nextSlot.name, " ", label(nextSlot.t), " \xB7 ", dur(nextSlot.t))) : null, /* @__PURE__ */ React.createElement("button", { className: "tr-big", disabled: busy, onClick: () => onSkip(morning) }, "\uC790\uACE0 \uC544\uCE68\uC73C\uB85C", /* @__PURE__ */ React.createElement("small", null, label(morning), " \xB7 ", dur(morning))), /* @__PURE__ */ React.createElement("div", { className: "tr-mut", style: { marginTop: 4 } }, "\uC2DC\uAC01 \uC9C0\uC815"), /* @__PURE__ */ React.createElement("div", { className: "tr-grid h" }, Array.from({ length: 24 }, (_, i) => /* @__PURE__ */ React.createElement("button", { key: i, className: h === i ? "on" : "", onClick: () => setH(i) }, String(i).padStart(2, "0")))), /* @__PURE__ */ React.createElement("div", { className: "tr-grid m" }, [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => /* @__PURE__ */ React.createElement("button", { key: m, className: mi === m ? "on" : "", onClick: () => setMi(m) }, ":", String(m).padStart(2, "0")))), pick ? /* @__PURE__ */ React.createElement("div", { className: "tr-prev" }, /* @__PURE__ */ React.createElement("b", null, label(pick)), " \xB7 ", dur(pick), notes.length ? notes.map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "tr-mut" }, trHM(x.t), " \uACF5\uC9C0 \xB7 ", x.n.text, x.n.place ? " (" + x.n.place + ")" : "", " \u2014 \uC9C0\uB098\uAC10(\uBA48\uCD94\uC9C0 \uC54A\uC74C)")) : /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uADF8 \uC0AC\uC774 \uACF5\uC9C0 \uC5C6\uC74C")) : null, /* @__PURE__ */ React.createElement("button", { className: "tr-big", disabled: busy || !pick, onClick: () => onSkip(pick, true), style: pick && Math.floor(pick / D) > Math.floor(now / D) ? { borderColor: "#d07070" } : null }, !pick ? "\uC2DC\uAC01\uC744 \uACE0\uB974\uC138\uC694" : Math.floor(pick / D) > Math.floor(now / D) ? "\uC774\uBBF8 \uC9C0\uB09C \uC2DC\uAC01 \u2192 \uB0B4\uC77C " + trHM(pick) + "\uAE4C\uC9C0 \uAC74\uB108\uB6F0\uAE30" : trHM(pick) + "\uAE4C\uC9C0 \uAC74\uB108\uB6F0\uAE30"));
+  return /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 6, paddingTop: 4 } }, /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uC9C0\uAE08 ", label(now), sl ? " \xB7 " + sl.name : "", " \xB7 \uC26C\uB294 \uB3D9\uC548\uC5D0\uB3C4 \uB2E4\uB978 \uC0AC\uB78C\uB4E4\uC740 \uC6C0\uC9C1\uC778\uB2E4. \uB204\uAC00 \uB098\uD0C0\uB098\uAC70\uB098 \uACF5\uC9C0\uAC00 \uC788\uC73C\uBA74 \uBA48\uCD98\uB2E4."), nextSlot ? /* @__PURE__ */ React.createElement("button", { className: "tr-big", disabled: busy, onClick: () => onSkip(nextSlot.t) }, "\uB2E4\uC74C \uC2DC\uAC04\uB300\uAE4C\uC9C0 \uC26C\uAE30", /* @__PURE__ */ React.createElement("small", null, nextSlot.name, " ", label(nextSlot.t), " \xB7 ", dur(nextSlot.t))) : null, /* @__PURE__ */ React.createElement("button", { className: "tr-big", disabled: busy, onClick: () => onSkip(morning) }, "\uC790\uACE0 \uC544\uCE68\uC73C\uB85C", /* @__PURE__ */ React.createElement("small", null, label(morning), " \xB7 ", dur(morning))), /* @__PURE__ */ React.createElement("div", { className: "tr-mut", style: { marginTop: 4 } }, "\uC2DC\uAC01 \uC9C0\uC815"), /* @__PURE__ */ React.createElement("div", { className: "tr-grid h" }, Array.from({ length: 24 }, (_, i) => /* @__PURE__ */ React.createElement("button", { key: i, className: h === i ? "on" : "", onClick: () => setH(i) }, String(i).padStart(2, "0")))), /* @__PURE__ */ React.createElement("div", { className: "tr-grid m" }, [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => /* @__PURE__ */ React.createElement("button", { key: m, className: mi === m ? "on" : "", onClick: () => setMi(m) }, ":", String(m).padStart(2, "0")))), pick ? /* @__PURE__ */ React.createElement("div", { className: "tr-prev" }, /* @__PURE__ */ React.createElement("b", null, label(pick)), " \xB7 ", dur(pick), notes.length ? notes.map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "tr-mut" }, trHM(x.t), " \uACF5\uC9C0 \xB7 ", x.n.text, x.n.place ? " (" + x.n.place + ")" : "", " \u2014 \uACF5\uC9C0\uC5D0\uC11C\uB294 \uBA48\uCD94\uC9C0 \uC54A\uC9C0\uB9CC, \uADF8 \uC2DC\uAC01\uC5D0 \uC18C\uC9D1 \uAC19\uC740 \uC0AC\uAC74\uC774 \uC77C\uC5B4\uB098\uBA74 \uAC70\uAE30\uC11C \uBA48\uCDA4")) : /* @__PURE__ */ React.createElement("div", { className: "tr-mut" }, "\uADF8 \uC0AC\uC774 \uACF5\uC9C0 \uC5C6\uC74C")) : null, /* @__PURE__ */ React.createElement("button", { className: "tr-big", disabled: busy || !pick, onClick: () => onSkip(pick, true), style: pick && Math.floor(pick / D) > Math.floor(now / D) ? { borderColor: "#d07070" } : null }, !pick ? "\uC2DC\uAC01\uC744 \uACE0\uB974\uC138\uC694" : Math.floor(pick / D) > Math.floor(now / D) ? "\uC774\uBBF8 \uC9C0\uB09C \uC2DC\uAC01 \u2192 \uB0B4\uC77C " + trHM(pick) + "\uAE4C\uC9C0 \uAC74\uB108\uB6F0\uAE30" : trHM(pick) + "\uAE4C\uC9C0 \uAC74\uB108\uB6F0\uAE30"));
 }
 function trNoteOpen(st, id, u) {
   u = u || {};

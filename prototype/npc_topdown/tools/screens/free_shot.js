@@ -27,9 +27,17 @@ const W = ms => new Promise(r => setTimeout(r, ms));
   ok('② 30분을 요청해도 18:30(공지·연회장 소집)에서 멈추고 이유를 알림', a.clock <= 18.5 * 3600 && /· [^·]+$/.test(ta.replace(/ \(\d+분\)/, '')), hm(a.clock) + ' · ' + ta);
   await p.evaluate(tg => window.__mountTag(tg), tag('1800', '*메이벨과 이야기를 나누며 연회장 쪽으로 걸음을 옮긴다.')); await W(1000);
   const a2 = await L(); ok('③ 같은 응답을 다시 띄워도 시간이 또 흐르지 않음', a2.clock === a.clock, hm(a.clock) + ' / ' + hm(a2.clock));
+  const keep = await L();
   await p.evaluate(() => { window.__TRM_LATEST.code = ''; window.__TRM_LATEST.clock = -1; window.__TRM_LATEST.rev = -1; });
   await p.evaluate(tg => window.__mountTag(tg), tag('600', '*로비를 천천히 둘러본다.')); await W(1000);
   const tb = await toast(); ok('④ 메모리 다리가 비면 s0에서 이어지고 그렇게 알림', tb.includes(hm(s0.clock) + ' →') && tb.includes('마지막으로 보낸 시점'), tb);
+  // ④-2 「최신 상태로 맞추기」: 앞 카드의 최신 코드를 붙이면 그 상태에서 이번 행동 시간(600초)을 다시 계산
+  const boxOn = await p.evaluate(() => [...document.querySelectorAll('button')].some(b => b.textContent.includes('최신 상태로 맞추기')));
+  ok('④-2 최신 상태를 못 받으면 「최신 상태로 맞추기」 상자가 뜸', boxOn);
+  await p.evaluate(c => { const ta = [...document.querySelectorAll('textarea')].find(x => (x.placeholder || '').includes('바로 앞 카드')); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(ta, c); ta.dispatchEvent(new Event('input', { bubbles: true })); }, keep.code);
+  await W(200); await click('최신 상태로 맞추기'); await W(600);
+  const sy = await L(), st = await p.evaluate(() => document.body.innerText.split('\n').find(l => l.includes('최신 상태로 맞췄습니다')) || '');
+  ok('④-3 맞추면 최신 상태(' + hm(keep.clock) + ')에서 다시 계산', st.includes(hm(keep.clock) + ' →') && sy.clock >= keep.clock, st);
   await p.evaluate(tg => window.__mountTag(tg), tag('', '*창밖을 잠시 바라본다.')); await W(1000);
   const tc = await toast(); const m = /(\d\d):(\d\d) → (\d\d):(\d\d)/.exec(tc); const dsec = m ? ((+m[3] * 60 + +m[4]) - (+m[1] * 60 + +m[2])) * 60 : -1;
   ok('⑤ t가 없으면 글자 수 규칙(10분 이하)', m && dsec >= 0 && dsec <= 600, tc);

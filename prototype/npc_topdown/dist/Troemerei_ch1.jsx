@@ -1700,12 +1700,35 @@ function trActorStub(id, face, pose) {
 // ── 화면 밖 일반 입력(f='1')의 최신 상태 다리(12-07 사용자: 일반 입력도 정식 행동, 옛 s로 되돌아가지 않기) ──
 // UUMMAI 입력창의 글은 화면을 거치지 않아 AI는 마지막으로 채팅에 남은 s만 안다(그 뒤 화면에서 걷거나 대화를 읽은 시간은 채팅에 없다).
 // 그래서 같은 페이지의 카드들이 「지금 가장 최신 상태」를 메모리(window)에 적어 두고, 일반 입력 응답 카드는 그것에서 이어 간다.
-// 브라우저 저장소가 아니라 메모리라 새로고침하면 비워진다 — 그때는 AI가 옮긴 s에서 이어 가고 화면에 그렇게 알린다.
-const TR_LATEST = (typeof window !== 'undefined' && window) ? (window.__TRM_LATEST || (window.__TRM_LATEST = { code: '', clock: -1, rev: -1, done: {} })) : { code: '', clock: -1, rev: -1, done: {} };
-function trLatestPut(st) {
-  if (!st) return; const c = st.clock || 0, rv = st.revision || 0;
-  if (c < TR_LATEST.clock || (c === TR_LATEST.clock && rv < TR_LATEST.rev)) return;
-  try { TR_LATEST.code = trCodec.pack(TN_WORLD, st); TR_LATEST.clock = c; TR_LATEST.rev = rv; } catch (er) { /* 저장 못 하면 다음 기회에 */ }
+// 브라우저 저장소가 아니라 메모리라 새로고침하면 비워진다 — 그때는 AI가 옮긴 s에서 이어 가고, 카드에 「최신 상태로 맞추기」 상자를 띄운다.
+// (12-07 Codex 검토) UUMMAI는 카드마다 about:srcdoc iframe — 같은 출처면 맨 바깥 창(top)을 함께 쓰므로 top → parent → 자기 창 순서로 시도한다.
+//  범위: 맨 바깥 창 주소(대화방 경로)마다 따로 둔다 → 다른 대화방과 섞이지 않음. 같은 대화방 안에서도 「같은 판」일 때만 쓴다(trSameRun).
+const TR_LATEST_LOCAL = { code: '', clock: -1, rev: -1, done: {} };
+function trLatestBox() {
+  let host = null, key = '';
+  for (const g of [() => window.top, () => window.parent, () => window]) { try { const w = g(); if (w && w.location && typeof w.location.href === 'string') { host = w; break; } } catch (er) { /* 다른 출처면 다음 */ } }
+  if (!host) return TR_LATEST_LOCAL;
+  try { key = String(host.location.pathname || ''); } catch (er) { key = ''; }
+  const all = host.__TRM_LATEST_BY || (host.__TRM_LATEST_BY = {});
+  const box = all[key] || (all[key] = { code: '', clock: -1, rev: -1, done: {} });
+  try { window.__TRM_LATEST = box; } catch (er) { /* 시험·점검용 별칭 */ }
+  return box;
+}
+// force: 사용자가 일부러 복원·맞추기를 했을 때 — 더 오래된 상태라도 그것을 최신으로(의도한 되돌리기를 존중)
+function trLatestPut(st, force) {
+  if (!st) return; const B = trLatestBox(), c = st.clock || 0, rv = st.revision || 0;
+  if (!force && (c < B.clock || (c === B.clock && rv < B.rev))) return;
+  try { B.code = trCodec.pack(TN_WORLD, st); B.clock = c; B.rev = rv; } catch (er) { /* 저장 못 하면 다음 기회에 */ }
+}
+// 같은 판인지: 체크인 외형·이름이 같고, AI가 옮긴 옛 상태(a)의 사건 깃발·기억이 최신 상태(b)에 모두 들어 있고, b가 a보다 늦되 6시간 이내.
+//  (상태 코드에 판 고유값이 없어서 쓰는 계통 확인 — 같은 대화방에서 새로 시작한 판이나 다른 판의 상태를 집어 오지 않기 위함)
+function trSameRun(a, b) {
+  if (!a || !b) return false;
+  if (JSON.stringify((a.player || {}).look || null) !== JSON.stringify((b.player || {}).look || null)) return false;
+  if (b.clock < a.clock || b.clock - a.clock > 6 * 3600) return false;
+  const fa = a.flags || {}, fb = b.flags || {}; if (Object.keys(fa).some(k => fa[k] && !fb[k])) return false;
+  const mb = new Set(((b.player || {}).mem || []).map(m => JSON.stringify(m)));
+  return ((a.player || {}).mem || []).every(m => mb.has(JSON.stringify(m)));
 }
 function trHashStr(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
 // 일반 입력의 시간 흐름: 「쉬기」(skipTo)와 같은 중단 조건 — 공지 시각, 전지 1분 남음, 누가 곁에 다가옴, 보이는 사건 기록. 위치는 바꾸지 않는다.
@@ -1735,14 +1758,15 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
       // 시간은 t(플레이어가 적은 걸린 시간, 최대 4시간) 또는 JSX와 같은 글자 수 규칙으로 흐른다(쉬기와 같은 중단 조건). 위치·사건·관계는 바꾸지 않는다.
       // 같은 응답 카드가 다시 그려져도 시간이 두 번 흐르지 않게, 응답(s·t·d)마다 결과를 한 번만 계산해 메모리에 둔다.
       if (free) {
-        const key = trHashStr(s + '|' + t + '|' + d), done = TR_LATEST.done[key];
+        // 같은 응답인지: s·t·d가 모두 같으면 같은 응답 카드가 다시 그려진 것으로 본다(AI가 다른 턴에서 s·t·d를 글자 하나까지 똑같이 낼 일은 드묾 — 그 경우엔 시간이 한 번만 흐른다).
+        const TL = trLatestBox(), key = trHashStr(s + '|' + t + '|' + d), done = TL.done[key];
         if (done) { try { return { base: trCodec.unpack(TN_WORLD, done.code), error: '', ev: null, heard: null, freeInfo: done.info }; } catch (er) { /* 다시 계산 */ } }
         let b0 = base, src = 's';
-        if (TR_LATEST.code && TR_LATEST.clock >= base.clock) { try { b0 = trCodec.unpack(TN_WORLD, TR_LATEST.code); src = 'latest'; } catch (er) { /* 옛 세계 코드면 s에서 */ } }
+        if (TL.code && TL.clock >= base.clock) { try { const lat = trCodec.unpack(TN_WORLD, TL.code); if (trSameRun(base, lat)) { b0 = lat; src = 'latest'; } else src = 'other'; } catch (er) { /* 옛 세계 코드면 s에서 */ } }
         b0 = { ...trNPC.clone(b0), pend: null, pk: '', pc: 0 };
         const explicit = String(t).trim() !== '', sec = explicit ? Math.max(0, Math.min(14400, Math.floor(Number(t) || 0))) : trNPC.talkSeconds(0, trChars(lines));
         const adv = trFreeAdvance(b0, sec), info = { src, from: b0.clock, to: adv.state.clock, asked: sec, explicit, why: adv.why };
-        try { TR_LATEST.done[key] = { code: trCodec.pack(TN_WORLD, adv.state), info }; } catch (er) { /* 다시 그릴 때 다시 계산 */ }
+        try { TL.done[key] = { code: trCodec.pack(TN_WORLD, adv.state), info }; } catch (er) { /* 다시 그릴 때 다시 계산 */ }
         return { base: adv.state, error: '', ev: null, heard: null, freeInfo: info };
       }
       // 사건 코드·증언은 화면이 조건을 검사한 뒤에만 상태에 반영한다(대화 시간 반영 전에 검사).
@@ -1798,6 +1822,17 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   const [text, setText] = useState('');
   const [pres, setPres] = useState(''); // 대화 중 제시할 증거(소지품 id)
   const [codeText, setCodeText] = useState('');
+  // 일반 입력 카드가 최신 상태를 못 받았을 때(새로고침·격리된 화면·다른 판) 「최신 상태로 맞추기」 상자 — 앞 카드의 상태 코드를 붙이면 그 상태에서 이번 응답의 시간을 다시 계산한다.
+  const [syncOpen, setSyncOpen] = useState(() => !!(boot.freeInfo && boot.freeInfo.src !== 'latest'));
+  const [syncText, setSyncText] = useState('');
+  function syncApply() {
+    try {
+      const v = trCodec.unpack(TN_WORLD, syncText.trim()), fi = boot.freeInfo || { asked: 0 };
+      const adv = trFreeAdvance({ ...trNPC.clone(v), pend: null, pk: '', pc: 0 }, fi.asked);
+      setState(adv.state); trLatestPut(adv.state, true); setSyncOpen(false); setSyncText('');
+      setToast('최신 상태로 맞췄습니다 · ' + trHM(v.clock) + ' → ' + trHM(adv.state.clock) + (adv.why ? ' · ' + adv.why : ''));
+    } catch (er) { setToast('상태 코드를 읽지 못했습니다: ' + (er && er.message)); }
+  }
   const [toast, setToast] = useState(() => {
     if (!boot.base) return '';
     if (free) { const fi = boot.freeInfo; if (!fi) return '화면 밖 대화 · ' + trHM(boot.base.clock) + ' 시점에서 이어집니다';
@@ -1895,7 +1930,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
     <div className="tr-err"><b>상태 코드를 읽을 수 없습니다</b><div className="tr-mut">{boot.error}</div>
       <div>직전 인계 메시지의 <b>s=</b> 뒤 값을 붙여넣으면 이어서 진행할 수 있습니다.</div>
       <textarea className="tr-ta" rows={4} value={codeText} onChange={e => setCodeText(e.target.value)} />
-      <button style={{ height: 34 }} onClick={() => { try { const v = trCodec.unpack(TN_WORLD, codeText.trim()); setState(trNPC.applyTalk(TN_WORLD, v, 0)); } catch (e) { setToast(e.message); } }}>이 코드로 복원</button>
+      <button style={{ height: 34 }} onClick={() => { try { const v = trNPC.applyTalk(TN_WORLD, trCodec.unpack(TN_WORLD, codeText.trim()), 0); setState(v); trLatestPut(v, true); } catch (e) { setToast(e.message); } }}>이 코드로 복원</button>
       <button style={{ height: 34 }} onClick={() => setState(trNPC.createWorld(TN_WORLD))}>처음부터 시작</button>
       {toast ? <div className="tr-mut">{toast}</div> : null}</div></div></div>;
 
@@ -2658,6 +2693,10 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
           {sent ? <div className="tr-box" style={{ bottom: 5 }}><div className="tr-line" style={{ height: 'auto' }}>전달했습니다. AI 응답의 새 화면에서 이어집니다.</div></div> : null}
           {manual ? <div className="tr-box" style={{ bottom: 5 }}><div className="tr-mut">자동 전송을 쓸 수 없는 환경입니다. 아래 내용을 복사해 채팅 입력창에 보내 주세요.</div>
             <textarea className="tr-ta" readOnly rows={5} value={manual} onFocus={e => e.target.select()} /><button style={{ height: 28 }} onClick={() => setManual('')}>닫기</button></div> : null}
+          {syncOpen && !manual ? <div className="tr-box" style={{ bottom: 5 }}>
+            <div className="tr-mut">{boot.freeInfo && boot.freeInfo.src === 'other' ? '다른 판의 화면 상태만 있어서' : '바로 앞 화면의 최신 상태를 받지 못해'} 마지막으로 채팅에 보낸 시점({trHM(boot.freeInfo ? boot.freeInfo.from : state.clock)})에서 이어졌습니다. 바로 앞 카드의 단말 → 설정 → 「상태 코드 복사」 뒤 여기에 붙이면, 그 최신 상태에서 이번 행동의 시간을 다시 계산합니다.</div>
+            <textarea className="tr-ta" rows={2} value={syncText} onChange={e => setSyncText(e.target.value)} placeholder="바로 앞 카드의 상태 코드" />
+            <div style={{ display: 'flex', gap: 6 }}><button style={{ height: 28, flex: 1 }} disabled={!syncText.trim()} onClick={syncApply}>최신 상태로 맞추기</button><button style={{ height: 28 }} onClick={() => setSyncOpen(false)}>그대로 두기</button></div></div> : null}
         </div></div></div>;
   }
 
@@ -2730,7 +2769,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
       {gal ? trGallery(gal, setGal, badImg, setBadImg) : null}
       {sheet ? trSheet({ onDev: d => { setState(v => { let x = trNPC.dispatch(TN_WORLD, v, { type: 'DEVICE', ...d }); if (d.op === 'swap') x = trNPC.advance(TN_WORLD, x, 60); return x; }); }, onDbg: (fn, msg, close) => { setState(v => { const x = trNPC.clone(v); fn(x); return x; }); if (msg) setToast(msg); if (close) setSheet(''); }, onGal: () => { setGal({ id: TN_WORLD.npcs[0].id, pose: 'default', face: '기본' }); setSheet(''); }, onLook: () => { setCk(state.player.look || AV_DEFAULT); setSheet(''); }, onRel: (id, sc, d2) => setState(v => { const x = trNPC.clone(v); trNPC.relAdd(TN_WORLD, x, id, { [sc]: d2 }); return x; }), onPers: (id, d2) => setState(v => { const x = trNPC.clone(v); trNPC.persAdd(TN_WORLD, x, { [id]: d2 }); return x; }), dbgCol, setDbgCol, ev: boot.ev, heard: heardRef.current || (k ? { raw: String(k), accepted: [], rejected: [], wait: true } : null), free, tab: sheet, setTab: setSheet, state, debug, setDebug, busy, rest: { h: restH, setH: setRestH, mi: restM, setMi: setRestM }, onSkip: skipTo, onTrial: code => { setState(trNPC.startTrial(TN_WORLD, state, code)); setSheet(''); setTv({ reply: false, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: '', voted: false, g: {} }); }, onTrialAt: (code, n) => { let x = trNPC.startTrial(TN_WORLD, state, code); for (let i = 0; i < n; i++) x = trNPC.trialStep(TN_WORLD, x, 'NEXT'); setState(x); setSheet(''); setTv({ reply: false, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: '', voted: false, g: {} }); }, onUnstuck: () => { const n = trNPC.dispatch(TN_WORLD, state, { type: 'UNSTUCK' }); setState(n); setSheet(''); setToast((n.logs[n.logs.length - 1] || {}).text || ''); }, pick, setPick,
         onWait: sec => { act({ type: 'WAIT', seconds: sec }); setSheet(''); }, codeText, setCodeText,
-        onRestore: () => { try { const v = trCodec.unpack(TN_WORLD, codeText.trim()); setState(trNPC.applyTalk(TN_WORLD, v, 0)); setSheet(''); setToast('상태 코드를 복원했습니다'); } catch (e) { setToast('복원 실패: ' + e.message); } },
+        onRestore: () => { try { const v = trNPC.applyTalk(TN_WORLD, trCodec.unpack(TN_WORLD, codeText.trim()), 0); setState(v); trLatestPut(v, true); setSheet(''); setToast('상태 코드를 복원했습니다'); } catch (e) { setToast('복원 실패: ' + e.message); } },
         onFree: () => { setSheet('free'); setText(''); }, text, setText, send, sent }) : null}
     </div></div>;
 }
@@ -2978,6 +3017,10 @@ function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, deb
           const st = { ...trNPC.clone(state), pk: 'P', pend: null, pc: 0 };
           sendMessage('TRMX ch=2 | ' + st.day + '일 ' + trHM(st.clock) + ' ' + trArea(st.player.x, st.player.y) + '\n장 전환 시험: 다른 장 화면으로 넘어간다\ns=' + trCodec.pack(TN_WORLD, st)); }}>장 전환 시험 · 다른 장 화면으로 보내기</button> : null}
         <div className="tr-mut">상태 코드</div><div className="tr-mono">{trCodec.pack(TN_WORLD, state)}</div>
+        {/* 12-07: 일반 입력 카드의 「최신 상태로 맞추기」에 붙일 수 있게 복사(클립보드가 막히면 글자를 선택해 둔다) */}
+        <button style={{ height: 28 }} onClick={ev => { const b = ev.currentTarget, code = trCodec.pack(TN_WORLD, state);
+          const pick = () => { const m = b.previousSibling; if (m && typeof window !== 'undefined' && window.getSelection) { const r2 = document.createRange(); r2.selectNodeContents(m); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r2); } b.textContent = '선택됨 · 직접 복사(Ctrl+C)'; };
+          try { navigator.clipboard.writeText(code).then(() => { b.textContent = '복사됨'; }, pick); } catch (er) { pick(); } }}>상태 코드 복사</button>
         <textarea className="tr-ta" rows={2} value={codeText} onChange={e => setCodeText(e.target.value)} placeholder="복원할 상태 코드" />
         <button style={{ height: 30 }} disabled={busy} onClick={onRestore}>이 코드로 복원</button>
         {free ? <div className="tr-mut">이 화면: 화면 밖 일반 입력의 응답(같은 페이지의 최신 상태에서 이어짐, 시간 흐름 — 12-07)</div> : null}
@@ -3008,7 +3051,7 @@ function trRest({ state, busy, onSkip, h, setH, mi, setMi }) {
     <div className="tr-mut" style={{ marginTop: 4 }}>시각 지정</div>
     <div className="tr-grid h">{Array.from({ length: 24 }, (_, i) => <button key={i} className={h === i ? 'on' : ''} onClick={() => setH(i)}>{String(i).padStart(2, '0')}</button>)}</div>
     <div className="tr-grid m">{[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map(m => <button key={m} className={mi === m ? 'on' : ''} onClick={() => setMi(m)}>:{String(m).padStart(2, '0')}</button>)}</div>
-    {pick ? <div className="tr-prev"><b>{label(pick)}</b> · {dur(pick)}{notes.length ? notes.map((x, i) => <div key={i} className="tr-mut">{trHM(x.t)} 공지 · {x.n.text}{x.n.place ? ' (' + x.n.place + ')' : ''} — 지나감(멈추지 않음)</div>) : <div className="tr-mut">그 사이 공지 없음</div>}</div> : null}
+    {pick ? <div className="tr-prev"><b>{label(pick)}</b> · {dur(pick)}{notes.length ? notes.map((x, i) => <div key={i} className="tr-mut">{trHM(x.t)} 공지 · {x.n.text}{x.n.place ? ' (' + x.n.place + ')' : ''} — 공지에서는 멈추지 않지만, 그 시각에 소집 같은 사건이 일어나면 거기서 멈춤</div>) : <div className="tr-mut">그 사이 공지 없음</div>}</div> : null}
     <button className="tr-big" disabled={busy || !pick} onClick={() => onSkip(pick, true)} style={pick && Math.floor(pick / D) > Math.floor(now / D) ? { borderColor: '#d07070' } : null}>{!pick ? '시각을 고르세요' : Math.floor(pick / D) > Math.floor(now / D) ? '이미 지난 시각 → 내일 ' + trHM(pick) + '까지 건너뛰기' : trHM(pick) + '까지 건너뛰기'}</button>
   </div>;
 }

@@ -177,6 +177,10 @@ function trSheet({ onDev, onDbg, onGal, ev, heard, free, tab, setTab, state, deb
           const st = { ...TroemereiNPC.clone(state), pk: 'P', pend: null, pc: 0 };
           sendMessage('TRMX ch=2 | ' + st.day + '일 ' + trHM(st.clock) + ' ' + trArea(st.player.x, st.player.y) + '\n장 전환 시험: 다른 장 화면으로 넘어간다\ns=' + TroemereiCodec.pack(TN_WORLD, st)); }}>장 전환 시험 · 다른 장 화면으로 보내기</button> : null}
         <div className="tr-mut">상태 코드</div><div className="tr-mono">{TroemereiCodec.pack(TN_WORLD, state)}</div>
+        {/* 12-07: 일반 입력 카드의 「최신 상태로 맞추기」에 붙일 수 있게 복사(클립보드가 막히면 글자를 선택해 둔다) */}
+        <button style={{ height: 28 }} onClick={ev => { const b = ev.currentTarget, code = TroemereiCodec.pack(TN_WORLD, state);
+          const pick = () => { const m = b.previousSibling; if (m && typeof window !== 'undefined' && window.getSelection) { const r2 = document.createRange(); r2.selectNodeContents(m); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r2); } b.textContent = '선택됨 · 직접 복사(Ctrl+C)'; };
+          try { navigator.clipboard.writeText(code).then(() => { b.textContent = '복사됨'; }, pick); } catch (er) { pick(); } }}>상태 코드 복사</button>
         <textarea className="tr-ta" rows={2} value={codeText} onChange={e => setCodeText(e.target.value)} placeholder="복원할 상태 코드" />
         <button style={{ height: 30 }} disabled={busy} onClick={onRestore}>이 코드로 복원</button>
         {free ? <div className="tr-mut">이 화면: 화면 밖 일반 입력의 응답(같은 페이지의 최신 상태에서 이어짐, 시간 흐름 — 12-07)</div> : null}
@@ -207,7 +211,7 @@ function trRest({ state, busy, onSkip, h, setH, mi, setMi }) {
     <div className="tr-mut" style={{ marginTop: 4 }}>시각 지정</div>
     <div className="tr-grid h">{Array.from({ length: 24 }, (_, i) => <button key={i} className={h === i ? 'on' : ''} onClick={() => setH(i)}>{String(i).padStart(2, '0')}</button>)}</div>
     <div className="tr-grid m">{[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map(m => <button key={m} className={mi === m ? 'on' : ''} onClick={() => setMi(m)}>:{String(m).padStart(2, '0')}</button>)}</div>
-    {pick ? <div className="tr-prev"><b>{label(pick)}</b> · {dur(pick)}{notes.length ? notes.map((x, i) => <div key={i} className="tr-mut">{trHM(x.t)} 공지 · {x.n.text}{x.n.place ? ' (' + x.n.place + ')' : ''} — 지나감(멈추지 않음)</div>) : <div className="tr-mut">그 사이 공지 없음</div>}</div> : null}
+    {pick ? <div className="tr-prev"><b>{label(pick)}</b> · {dur(pick)}{notes.length ? notes.map((x, i) => <div key={i} className="tr-mut">{trHM(x.t)} 공지 · {x.n.text}{x.n.place ? ' (' + x.n.place + ')' : ''} — 공지에서는 멈추지 않지만, 그 시각에 소집 같은 사건이 일어나면 거기서 멈춤</div>) : <div className="tr-mut">그 사이 공지 없음</div>}</div> : null}
     <button className="tr-big" disabled={busy || !pick} onClick={() => onSkip(pick, true)} style={pick && Math.floor(pick / D) > Math.floor(now / D) ? { borderColor: '#d07070' } : null}>{!pick ? '시각을 고르세요' : Math.floor(pick / D) > Math.floor(now / D) ? '이미 지난 시각 → 내일 ' + trHM(pick) + '까지 건너뛰기' : trHM(pick) + '까지 건너뛰기'}</button>
   </div>;
 }
