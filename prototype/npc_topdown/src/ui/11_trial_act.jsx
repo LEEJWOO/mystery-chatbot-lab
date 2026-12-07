@@ -1,6 +1,6 @@
 //@조각 11_trial_act — 본체 안 — 재판 처리(trialRight/Wrong·쟁점 카드·castVote·trReel·sendRebut) (원래 component.jsx 774~823줄. build.mjs가 src/ui/*.jsx를 이름순으로 이어 붙이고 이 첫 줄은 뺀다)
   // ---------- 재판 ----------
-  const resetTv = { idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', voted: false, g: {}, votes: null, vn: 0, rl: 0, objc: 0 };
+  const resetTv = { idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', voted: false, g: {}, votes: null, vn: 0, rl: 0, objc: 0, ij: false };
   const trKey = st => st && st.trial ? st.trial.i + ':' + st.trial.phase : '';
   const trAt = key => key && trKey(stRef.current) === key; // 타이머가 돌 때 아직 그 재판·그 단계인가
   const trNextIf = key => setState(v => trKey(v) === key ? TroemereiNPC.trialStep(TN_WORLD, v, 'NEXT') : v);
@@ -47,6 +47,23 @@
     const here = state.npcs.filter(n => trHere(state, n.id)).map(n => trNpc(n.id).name);
     const ctx = [meLine(next), ...(ph.ctx || []), '함께 있는 사람: ' + here.join(', '), '응답: 이 자리의 몇 명이 자연스럽게 반응(2~5줄). 태그 끝에 l=\'의도적 거짓말 횟수(0~9, 판정이 어려우면 ?)\'. 판정 값·이유는 대사에 쓰지 않는다.'].filter(Boolean);
     const message = TroemereiTalk.handoff({ kind: 'S', target: ph.npc ? trNpc(ph.npc).name : '', where: TR.stage || trArea(state.player.x, state.player.y), time: next.day + '일 ' + trHM(next.clock), marks: TroemereiNPC.markers(TN_WORLD, next), ctx, text: msg, code: TroemereiCodec.pack(TN_WORLD, next) });
+    if (typeof sendMessage !== 'function') { setManual(message); return; }
+    try { const r = sendMessage(message); setSent(message); setTrText(''); if (r && typeof r.then === 'function') r.then(v => { if (v === false) setSent(''); }, () => { setSent(''); setToast('전송 실패 · 다시 보내 주세요'); }); }
+    catch (err) { setToast('전송 실패: ' + err.message); }
+  }
+  // 장면 속 끼어들기(J, 12-07): 고정 장면 대사 도중 플레이어가 끼어든다. 지금 줄 번호를 trial.sub에 남겨, 반응을 본 뒤 그 줄부터 원래 장면으로 돌아온다.
+  // AI에는 직전 대사와 아직 나오지 않은 대사를 함께 준다(먼저 말하거나 결과를 바꾸지 않게). 거짓말 판정·관계 변화는 없다(성향 p만).
+  function sendInterject(all, idx) {
+    const msg = trText.trim(); if (!msg || busy) return;
+    const TR = TN_WORLD.trials[state.trial.i], next = { ...TroemereiNPC.clone(state), pend: null, pk: 'J', pc: Array.from(msg).length };
+    next.trial = { ...next.trial, sub: idx };
+    const say = L => (L.who === 'host' ? TR_HOST.name : L.who === 'me' ? '나' : L.who ? (L.name || trNpc(L.who).name) : '서술') + ': ' + trUserName(state, String(L.text)).replace(/\[\[|\]\]|<<|>>|\(\(|\)\)/g, '');
+    const here = state.npcs.filter(n => trHere(state, n.id)).map(n => trNpc(n.id).name);
+    const ctx = [meLine(next), '장면: ' + TR.title + ' · ' + (TR.stage || '') + ' · 진행 중인 고정 장면에 플레이어가 끼어들었다', '함께 있는 사람: ' + here.join(', ') + ', 지배인',
+      '지금까지(마지막 줄까지 들었다): ' + all.slice(Math.max(0, idx - 4), idx + 1).map(say).join(' / '),
+      idx + 1 < all.length ? '이어질 내용(아직 나오지 않음 — 먼저 말하지 말 것): ' + all.slice(idx + 1, idx + 7).map(say).join(' / ') : '',
+      '응답: 이 자리의 몇 명이 1~4줄로 반응하고, 원래 이야기로 돌아갈 여지를 남긴다. 장면의 결론·결정을 바꾸지 않는다. 흐름을 크게 벗어나는 행동은 그 자리 인물이나 지배인이 말리거나 넘긴다.'].filter(Boolean);
+    const message = TroemereiTalk.handoff({ kind: 'J', target: '', where: TR.stage || trArea(state.player.x, state.player.y), time: next.day + '일 ' + trHM(next.clock), marks: TroemereiNPC.markers(TN_WORLD, next), ctx, text: msg, code: TroemereiCodec.pack(TN_WORLD, next) });
     if (typeof sendMessage !== 'function') { setManual(message); return; }
     try { const r = sendMessage(message); setSent(message); setTrText(''); if (r && typeof r.then === 'function') r.then(v => { if (v === false) setSent(''); }, () => { setSent(''); setToast('전송 실패 · 다시 보내 주세요'); }); }
     catch (err) { setToast('전송 실패: ' + err.message); }

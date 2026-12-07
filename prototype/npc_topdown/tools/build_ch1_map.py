@@ -133,6 +133,8 @@ if __name__ == '__main__':
     w['trials'] = D1.trials() + w['trials']
     w['cases'] = D1.cases(SCH.CASE['gather']['weights']) + w['cases']
     w['flagNames'] = sorted(set(w['flagNames'] + D1.flags()))
+    _st = D1.search_tasks()   # 12-07 전지 찾기 수색 중 인물들이 둘러보는 방(임시)
+    for n in w['npcs']: n['agenda'] = n.get('agenda', []) + _st.get(n['id'], [])
     # 조사 단계는 종류로 찾는다(앞에 자유 선택 단계가 끼어도 지급이 빠지지 않게). K1은 재판장에 들어가야 열린다(defer).
     SCH.CASE_TRIAL['then'] = [{'code': 'K1', 'defer': True}]; next(p for p in SCH.CASE_TRIAL['phases'] if p['type'] == 'investigate')['grant'] = TRI.GRANT
     # 마중 대사(AI 없음): fetch[부탁 차례]. {{user}} = 플레이어 이름. 화보다 걱정 위주, 인물 말투대로.

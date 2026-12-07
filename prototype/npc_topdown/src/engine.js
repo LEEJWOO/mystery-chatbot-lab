@@ -79,7 +79,8 @@ const TroemereiNPC = (() => {
     if(!w.cases)return;if(!s.cases)s.cases={};
     for(const c of w.cases){
       const st=s.cases[c.id];
-      if(c.at!=null&&c.gather){if(!st&&s.clock>=c.at)startGatherOf(w,s,c);else if(st&&st[0]===3)gatherStep(w,s,c,st);continue;}   // 12-03: 1일 18:30 연회장 소집처럼 시각으로 여는 모임
+      // 12-03: 1일 18:30 연회장 소집처럼 시각으로 여는 모임 · 12-07: onFlag(이 깃발이 서면 — 시각이 있으면 둘 다 맞아야) 예: 전지 찾기가 끝나면 분배 장면
+      if((c.at!=null||c.onFlag)&&c.gather){if(!st&&(c.at==null||s.clock>=c.at)&&(!c.onFlag||s.flags[c.onFlag]))startGatherOf(w,s,c);else if(st&&st[0]===3)gatherStep(w,s,c,st);continue;}
       const l=landmark(w,c.spot);if(!l)continue;
       if(!st){
         if(!s.flags[c.flag]||(c.from&&s.clock%DAY<secs(c.from)))continue;
@@ -132,7 +133,7 @@ const TroemereiNPC = (() => {
       addLog(w,s,'지배인이 당신을 '+G.area+'으로 모셔 갔다.','world');return;
     }
     // 마중: 동행 중이거나 이미 누가 오는 중이면 기다린다
-    if(s.block||s.npcs.some(n=>n.mode==='accompany'||(n.intent&&n.intent.fetch)))return;
+    if(!G.fetchTask||s.block||s.npcs.some(n=>n.mode==='accompany'||(n.intent&&n.intent.fetch)))return;   // fetchTask 없으면 마중 없이 공지만
     const fid=G.fetchTask.id;let cnt=0,last=st[1];
     for(const n of s.npcs){cnt+=((n.asks||{})[fid])||0;const lc=(n.lastCompleted||{})[fid];if(lc!=null&&n.completed.includes(fid))last=Math.max(last,lc);}
     if(cnt>=(G.fetchMax||3)||s.clock-last<(cnt===0?(G.fetchAfter||180):(G.fetchGap||120)))return;
@@ -689,7 +690,7 @@ const TroemereiNPC = (() => {
     if(!s.player.given)s.player.given={};
     for(const id of ph.grant||[])if(s.player.items[id]===undefined){s.player.items[id]=s.clock;s.player.given[id]=1;}
     for(const n of s.npcs){const g=n.queued.find(t=>/^gather_/.test(t.id));if(g){n.queued=n.queued.filter(t=>t!==g);}
-      if(n.intent&&/^gather_/.test(n.intent.id)){n.intent=null;n.mode='idle';n.route=[];n.busyUntil=0;n.nextMoveAt=s.clock+3;}}
+      if((n.intent&&/^gather_/.test(n.intent.id))||(w.trials[T.i].scene&&n.mode==='busy'&&!n.intent)){n.intent=null;n.mode='idle';n.route=[];n.busyUntil=0;n.nextMoveAt=s.clock+3;}}   // 12-07 장면 속 수색: 자리에 앉아 있던 사람도 풀어 줌
     addLog(w,s,'조사 시간이 시작되었다. 마감 '+clock(T.sub).slice(0,5),'world');
   }
   function trialNext(w,s){
@@ -707,7 +708,12 @@ const TroemereiNPC = (() => {
   }
   function inInvestigation(w,s){const T=s.trial;return !!(T&&(w.trials[T.i].phases[T.phase]||{}).type==='investigate');}
   // 시간이 흐를 때: 조사 마감이 되면 개정
-  function checkDeadline(w,s){if(inInvestigation(w,s)&&s.clock>=s.trial.sub){addLog(w,s,'조사 시간이 끝났다. 재판장으로 모인다.','world');trialNext(w,s);}}
+  // 12-07 장면 속 수색(ph.find): 마감까지 플레이어가 못 찾으면 ph.timeout(깃발·공지)으로 다른 사람이 찾은 것으로 하고 끝낸다
+  function checkDeadline(w,s){if(inInvestigation(w,s)&&s.clock>=s.trial.sub){const ph=w.trials[s.trial.i].phases[s.trial.phase],to=ph.timeout;
+    if(to){if(to.flag)s.flags[to.flag]=true;addLog(w,s,to.log||'수색 시간이 끝났다.','world');}else addLog(w,s,'조사 시간이 끝났다. 재판장으로 모인다.','world');trialNext(w,s);}}
+  // 수색 단계에서 찾을 곳(ph.find.landmark)을 조사하면: 깃발·공지 → 다음 단계(장면이 끝나면 각자 일정으로, 이어지는 모임은 cases.onFlag)
+  function findHit(w,s,lmId){if(!inInvestigation(w,s))return false;const ph=w.trials[s.trial.i].phases[s.trial.phase],f=ph.find;if(!f||f.landmark!==lmId)return false;
+    if(f.flag)s.flags[f.flag]=true;addLog(w,s,f.log||'찾았다.','player');trialNext(w,s);return true;}
   // 틀림: 체력 -1. 0이 되면 꿈(노멀)에서는 그 단계로 되감기고, 현실(진엔딩)에서는 실패로 끝난다.
   function applySpeak(w,state,l){
     const s=clone(state),T=s.trial,ph=T&&(w.trials[T.i].phases[T.phase]||{});
@@ -824,6 +830,7 @@ const TroemereiNPC = (() => {
       const wasInv=inInvestigation(w,s);
       const t=advance(w,s,w.searchSeconds||20);s=t;
       if(wasInv&&!inInvestigation(w,s)){addLog(w,s,'조사하던 도중 마감이 되었다. 아무것도 챙기지 못했다.','player');return s;}
+      if(findHit(w,s,l.id))return s;
       const found=itemsAt(w,s,l.id);
       if(!s.player.items)s.player.items={};
       for(const it of found)s.player.items[it.id]=s.clock;
