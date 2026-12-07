@@ -77,10 +77,12 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
       // 마음 변화(r): 대화(T·I)·반론(R) 상대에게만, 척도마다 ±1단계까지
       let rc = null; if (r && base.pend && ['T', 'I', 'R'].includes(base.pk)) { const x = TroemereiNPC.applyRel(TN_WORLD, base, base.pend, r); base = x.state; if (Object.keys(x.changed).length) rc = { id: base.pend, changed: x.changed }; }
       // 성향 변화(p): 플레이어가 말이나 행동을 보낸 응답에만(T·I·R·P·A), 축마다 한 번에 조금씩
-      let pcg = null; if (pTag && ['T', 'I', 'R', 'P', 'A', 'S'].includes(base.pk)) { const x = TroemereiNPC.applyPers(TN_WORLD, base, pTag); base = x.state; if (Object.keys(x.changed).length) pcg = x.changed; }
+      let pcg = null; if (pTag && ['T', 'I', 'R', 'P', 'A', 'S', 'J'].includes(base.pk)) { const x = TroemereiNPC.applyPers(TN_WORLD, base, pTag); base = x.state; if (Object.keys(x.changed).length) pcg = x.changed; }
       if (pcg) rc = { ...(rc || {}), pers: pcg };
       // 재판 반론(R)의 응답: 사건 코드가 인정되면 다음 단계(applyEvent가 처리), 아니면 재판 체력 -1. 재판 중에는 시간이 흐르지 않는다.
       // 장면 속 자유 발언(S)의 응답: 거짓말 판정 l이 맞는 형식이면 다음 단계, 아니면 같은 입력 창으로(다시 보내기). 시간은 흐르지 않는다.
+      // 장면 속 끼어들기(J, 12-07)의 응답: 반응 대사를 보여 준 뒤 끼어들었던 줄(trial.sub)부터 원래 장면을 잇는다. 시간·단계는 그대로.
+      if (base.pk === 'J' && base.trial) return { base: TroemereiNPC.applyTalk(TN_WORLD, base, 0), error: '', ev, heard, rmode: true, tres: '', jres: true, rc };
       if (base.pk === 'S') { const x = TroemereiNPC.applySpeak(TN_WORLD, base, lTag); if (x.ok) base = x.state;
         return { base: TroemereiNPC.applyTalk(TN_WORLD, base, 0), error: '', ev, heard, rmode: true, tres: x.ok ? 'ok' : 'retry', rc }; }
       if (base.pk === 'R') {
@@ -101,7 +103,7 @@ function Troemerei({ s = '', t = '', d = '', e = '', k = '', f = '', r = '', p: 
   // 받은 응답의 대화 시간을 이미 반영했는지(대사가 있으면 다 읽거나 끊을 때 반영).
   const [consumed, setConsumed] = useState(() => !lines.length || free || !!boot.rmode);
   // 재판 화면 상태(화면 안에서만 쓰는 값)
-  const [tv, setTv] = useState(() => ({ reply: !!boot.rmode && lines.length > 0, idx: 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: boot.rmode && !lines.length ? boot.tres : '', voted: false, g: {} }));
+  const [tv, setTv] = useState(() => ({ reply: !!boot.rmode && lines.length > 0, idx: boot.jres && !lines.length ? (boot.base.trial.sub || 0) : 0, shown: 0, stmt: 0, drawer: false, vote: '', ev: '', fx: boot.rmode && !lines.length ? boot.tres : '', voted: false, g: {} }));
   const [trText, setTrText] = useState('');
   // 재판 대사 타자 효과(대사별 속도)
   const typeRef = useRef(null);

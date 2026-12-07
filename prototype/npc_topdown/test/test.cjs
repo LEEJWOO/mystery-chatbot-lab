@@ -718,8 +718,20 @@ test('1일 저녁 장면(12-03): 18:30·19:00 연회장 소집 → 들어가면 
   s = E.advance(w, s, 30 * 60 + 5); assert.equal((s.cases.D1A || [])[0], 3, '18:30 연회장 소집'); assert.ok(s.npcs.some(n => (n.queued || []).some(t => t.id === 'gather_D1A') || (n.intent && n.intent.id === 'gather_D1A')));
   const c = cellIn(s); s.player.x = c.x; s.player.y = c.y; s.player.route = []; s = E.advance(w, s, 5);
   assert.equal(code(s), 'D1A', '연회장에 들어가면 규칙 안내 장면'); const t0 = s.clock; s = E.advance(w, s, 600); assert.equal(s.clock, t0, '장면 중에는 시간이 멈춤');
-  s = E.trialStep(w, s, 'NEXT'); assert.equal(s.trial, null); assert.ok(s.flags.d1a_done);
-  assert.ok(!s.npcs.some(n => n.intent && /^gather_D1A/.test(n.intent.id)), '장면이 끝나면 모였던 사람을 풀어 줌');
+  // 12-07 전지 찾기: 규칙 안내 대사 → 수색(조사 단계, 지도로 풀림) → 프런트를 조사하면 찾음 → 장면 끝 → 연회장에 다시 모여 분배(D1S) → 19:00 저녁
+  s = E.trialStep(w, s, 'NEXT'); assert.equal(w.trials[s.trial.i].phases[s.trial.phase].type, 'investigate', '대사 뒤 수색'); assert.ok(s.flags.bat_search);
+  assert.ok(!s.npcs.some(n => n.intent && /^gather_D1A/.test(n.intent.id)), '수색이 시작되면 모였던 사람을 풀어 줌');
+  const s0 = s; s = E.advance(w, s, 120); assert.ok(s.npcs.some(n => n.intent && /^bat_search_/.test(n.intent.id)), '다른 사람도 방을 둘러봄');
+  const fr = w.map.landmarks.find(l => l.id === 'front'), fc = [[fr.x, fr.y], ...(fr.hit || [])].map(([x, y]) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]).flat().find(([x, y]) => E.walkable(w, x, y));
+  s.player.x = fc[0]; s.player.y = fc[1]; s.player.route = []; s = E.dispatch(w, s, { type: 'SEARCH', landmark: 'front' });
+  assert.ok(s.flags.bat_by_me && !s.flags.bat_by_npc, '플레이어가 찾음'); assert.equal(s.trial, null); assert.ok(s.flags.d1a_done);
+  s = E.advance(w, s, 5); assert.equal((s.cases.D1S || [])[0], 3, '찾으면 연회장으로 다시 모임');
+  const c2 = cellIn(s); s.player.x = c2.x; s.player.y = c2.y; s.player.route = []; s = E.advance(w, s, 5); assert.equal(code(s), 'D1S', '분배 장면');
+  s = E.trialStep(w, s, 'NEXT'); assert.equal(s.trial, null); assert.ok(s.flags.d1s_done);
+  // 마감까지 못 찾으면 카림이 찾은 것으로
+  let m = E.advance(w, s0, (w.trials[s0.trial.i].phases[s0.trial.phase].minutes + 1) * 60); assert.ok(m.flags.bat_by_npc && !m.flags.bat_by_me && m.flags.d1a_done, '마감 → 다른 사람이 찾음');
+  // 장면 끼어들기(J): 줄 번호(sub)·종류가 상태 코드에 남는다
+  const jj = { ...s0, pk: 'J', pend: null, pc: 5, trial: { ...s0.trial, phase: 0, sub: 17 } }, jb = C.unpack(w, C.pack(w, jj)); assert.equal(jb.pk, 'J'); assert.equal(jb.trial.sub, 17);
   s = E.advance(w, s, 7200); assert.equal(code(s), 'D1B', '19:00 저녁 장면(이미 연회장 안)');
   s = E.trialStep(w, s, 'NEXT'); assert.equal(E.clock(s.clock).slice(0, 5), '19:00', '자막 단계에서 19:00');
   s = E.trialStep(w, s, 'NEXT'); assert.equal(w.trials[s.trial.i].phases[s.trial.phase].type, 'speak');

@@ -3,16 +3,18 @@
     const T = state.trial, TR = TN_WORLD.trials[T.i], ph = trFill(state, TR.phases[T.phase] || { type: 'talk', lines: [] });
     const evid = (TR.evidence || []).filter(id => (state.player.items || {})[id] !== undefined).map(id => TN_WORLD.items.find(x => x.id === id));
     // 대사 줄: 대본(조건부 변형 alt) 또는 AI 반론 응답
-    let cur = null, total = 0, onEnd = null;
+    let cur = null, total = 0, onEnd = null, sceneAll = null;
     if (tv.reply && lines.length) {
       const L = lines[Math.min(tv.idx, lines.length - 1)]; total = lines.length;
       cur = { who: L.narration ? '' : trIdByName(L.speaker), name: L.speaker, face: L.expression, pose: L.pose || '', text: L.text };
       onEnd = () => { const fl = boot.tres === 'ok' ? flyFor(state, state.trial.phase - 1) : null, P0 = (TN_WORLD.trials[state.trial.i].phases || [])[state.trial.phase];
         // 반론 개편: 자유 입력이 조건을 못 맞추면(hit) 같은 입력 창으로 — 그 전에 내 독백 한 줄(겹치지 않게)
         const g2 = boot.tres === 'hit' && P0 && P0.type === 'rebut' && P0.lines && P0.lines.length ? { rb: 2, mono: trMono(state, P0, 'rb') } : {};
-        setTv(v => ({ ...v, reply: false, ...resetTv, g: g2, fx: boot.tres || '', fly: flyGo(fl) })); if (boot.tres === 'hit' || boot.tres === 'ok') setTimeout(() => setTv(v => ({ ...v, fx: v.fx === boot.tres ? '' : v.fx })), 1000); };
+        // 장면 끼어들기(J) 응답이 끝나면 끼어들었던 줄부터 다시(그 줄은 처음부터 다시 흐름)
+        setTv(v => ({ ...v, reply: false, ...resetTv, idx: boot.jres ? (state.trial.sub || 0) : 0, g: g2, fx: boot.tres || '', fly: flyGo(fl) })); if (boot.tres === 'hit' || boot.tres === 'ok') setTimeout(() => setTv(v => ({ ...v, fx: v.fx === boot.tres ? '' : v.fx })), 1000); };
     } else if (ph.type === 'talk') {
       const all = ph.lines.filter(x => !(x.here && x.who && !trHere(state, x.who)) && trCond(state, x.if, x.who)).map(x => trLineOf(state, x)); total = all.length; cur = all[Math.min(tv.idx, total - 1)]; onEnd = trialNext;
+      if (TR.scene) sceneAll = all;   // 12-07: 장면(1일 연회장 등) 대사에는 끼어들기 버튼
     }
     const segs = cur ? trSegs(cur.text) : [], len = segs.reduce((n, g) => n + Array.from(g.t).length, 0), done = tv.shown >= len;
     typeRef.current = cur && !sent ? { len, ms: Math.round(30 / (cur.speed || 1)) } : null;
@@ -29,8 +31,13 @@
     const nsG = tv.g || {}, nsLi = nsG.li || 0, nsLen = nsL ? trNsParse(ph.lines[nsLi].text).reduce((n, x) => n + Array.from(x.t).length, 0) : 0;
     const nsTalk = !!nsL && !(nsG.shot || nsG.pause || nsG.miss || tv.fx) && (nsG.sh || 0) < nsLen, nsFx = nsL && nsL.fx ? nsL.fx : '';
     let body = null;
-    if (sent) body = <div className="tr-tcard"><div className="tr-mut">{ph.type === 'speak' ? '말을 전했습니다.' : '반론을 전달했습니다.'} 상대의 대답이 새 화면에서 이어집니다.</div></div>;
+    if (sent) body = <div className="tr-tcard"><div className="tr-mut">{ph.type === 'speak' ? '말을 전했습니다.' : sceneAll ? '끼어들었습니다.' : '반론을 전달했습니다.'} {sceneAll ? '반응을 본 뒤 하던 이야기가 이어집니다.' : '상대의 대답이 새 화면에서 이어집니다.'}</div></div>;
+    else if (cur && sceneAll && tv.ij) body = <div className="tr-tcard tr-speak"><b>끼어들기</b><div className="tr-mut">지금 이야기에 끼어든다 · 말이나 행동을 적는다</div>
+      <div className="tr-rbin"><textarea rows={3} autoFocus value={trText} placeholder="예: (손을 들며) 잠깐만요…" onChange={e => setTrText(e.target.value.slice(0, 400))} />
+        <button className="tr-rbgo" disabled={!trText.trim() || busy} onClick={() => sendInterject(sceneAll, Math.min(tv.idx, total - 1))}>보내기</button></div>
+      <button className="tr-ijback" onClick={() => setTv(v => ({ ...v, ij: false }))}>그냥 듣기</button></div>;
     else if (cur) body = <div className="tr-tbox2" data-adv="1" onClick={tapLine}>
+      {sceneAll ? <button className="tr-ijbtn" onClick={e => { e.stopPropagation(); setTv(v => ({ ...v, ij: true })); }}>끼어들기</button> : null}
       <div className="tr-name"><b style={{ color: cur.who && cur.who !== 'host' && cur.who !== 'me' ? trNpc(cur.who).color : '#e9c98c' }}>{cur.who === 'host' ? TR_HOST.name : cur.who === 'me' ? ((state.player.look && state.player.look.name) || '나') : cur.who ? (cur.name || trNpc(cur.who).name) : ''}</b><span>{tv.idx + 1}/{total}{done ? ' ▼' : ''}</span></div>
       <div className={'tr-ttext' + (cur.who ? '' : ' narr') + trDbgCls(cur._c)}>{trDbgChip(cur._c)}{trTyped(segs, tv.shown)}</div></div>;
     else if (ph.type === 'trans') {

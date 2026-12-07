@@ -223,14 +223,50 @@ SPEAK = {'type': 'speak', 'npc': 'killian', 'title': '능력 소개 · 내 차�
                                           '이 자리의 누구도 저스틴의 능력을 아직 모른다']}
 
 
+# 12-07 전지 찾기 탐색(사용자 문2 ㄱ: 지배인은 전지 백 개를 호텔 안에 준비해 두었다고만 하고, 다 같이 찾은 뒤 연회장에서 나눈다. 남은 4개 진열장은 그대로).
+# 규칙 안내(D1A)를 「총 백 개」 안내 뒤에서 끊고 → 수색(조사 단계, 지도로 풀림) → 찾으면(또는 마감) 연회장에 다시 모여 분배 장면(D1S) → 19:00 저녁(D1B).
+# 찾는 곳·마감·인물별 수색 방·마감 때 찾는 사람(카림)은 Claude 임시값. 「(대사 자리 …)」 줄은 동업자 대사로 바꿀 자리(Claude는 대사를 쓰지 않음).
+SEARCH_SPOT = 'front'          # 1층 로비 프런트(임시)
+SEARCH_MIN = 20                # 게임 시간 20분 안에 못 찾으면 다른 사람이 찾음
+SLOT_SEARCH = '(대사 자리 — 지배인이 전지 백 개를 호텔 안 어딘가에 준비해 두었다고 알리고, 손님들이 직접 찾아보게 한다. 주변을 살펴보자는 말로 수색이 시작된다.)'
+SLOT_FOUND_ME = '(대사 자리 — 연회장에 다시 모였다. 플레이어가 프런트 아래에서 찾은 전지 상자를 테이블에 올리고, 사람들이 반응한다.)'
+SLOT_FOUND_NPC = '(대사 자리 — 연회장에 다시 모였다. 카림이 프런트 아래에서 찾은 전지 상자를 테이블에 올리고, 사람들이 반응한다.)'
+SEARCH = {'type': 'investigate', 'minutes': SEARCH_MIN, 'setFlags': ['bat_search'], 'label': '전지 수색 중',   # 수색은 마감 시각을 띄우지 않음(시간 제한이 있다는 걸 드러내지 않게)
+          'find': {'landmark': SEARCH_SPOT, 'flag': 'bat_by_me', 'log': '프런트 아래에서 전지가 가득 든 상자를 찾았다.'},
+          'timeout': {'flag': 'bat_by_npc', 'log': '카림이 프런트 아래에서 전지 상자를 찾았다.'}}
+# 수색 중 인물들이 둘러보는 방(임시): 두 곳을 번갈아. 저스틴은 연회장에 남는다.
+SEARCH_ROOMS = {'karim': ['주방', '라운지 바'], 'clara': ['라운지 바', '1층 복도'], 'killian': ['계단홀', '로비'], 'odile': ['1층 복도', '화장실'],
+                'varun': ['로비', '계단홀'], 'suzune': ['라운지 바', '연회장'], 'mei': ['연회장', '로비'], 'freddie': ['로비', '주방'],
+                'ruoxi': ['주방', '계단홀'], 'seoha': ['1층 복도', '라운지 바'], 'justin': ['연회장']}
+
+
+def search_tasks():
+    out = {}
+    for id_, rooms in SEARCH_ROOMS.items():
+        out[id_] = [{'id': 'bat_search_%s_%d' % (id_, i), 'kind': 'visit', 'day': 1, 'from': '18:30', 'until': '20:00', 'area': room, 'spread': True,
+                     'durationSeconds': 240, 'priority': 300, 'weight': 1, 'interruptible': True, 'cooldownSeconds': 60,
+                     'ifFlag': 'bat_search', 'unlessFlag': 'd1a_done'} for i, room in enumerate(rooms)]
+    return out
+
+
+def _split_a():
+    L = lines(SCENE_A)
+    k = next(i for i, x in enumerate(L) if x['who'] == 'host' and x['text'].startswith('균등하게 분배하신다면'))
+    return L[:k], L[k:]
+
+
 def trials():
+    a1, a2 = _split_a()
     A = {'id': 'scene_d1a', 'code': 'D1A', 'kind': 'case', 'scene': True, 'title': '규칙 안내', 'stage': '연회장', 'hp': 5, 'evidence': [], 'issues': [], 'flag': 'd1a_done',
-         'phases': [{'type': 'talk', 'lines': lines(SCENE_A)}]}
+         'phases': [{'type': 'talk', 'lines': a1 + [{'who': '', 'text': SLOT_SEARCH}]}, SEARCH]}
+    S = {'id': 'scene_d1s', 'code': 'D1S', 'kind': 'case', 'scene': True, 'title': '전지 분배', 'stage': '연회장', 'hp': 5, 'evidence': [], 'issues': [], 'flag': 'd1s_done',
+         'phases': [{'type': 'talk', 'lines': [{'who': '', 'text': SLOT_FOUND_ME, 'if': {'flag': 'bat_by_me'}},
+                                              {'who': '', 'text': SLOT_FOUND_NPC, 'if': {'not': {'flag': 'bat_by_me'}}}] + a2}]}
     B = {'id': 'scene_d1b', 'code': 'D1B', 'kind': 'case', 'scene': True, 'title': '첫 저녁', 'stage': '연회장', 'hp': 5, 'evidence': [], 'issues': [], 'flag': 'd1b_done',
          'endAt': T_(1, '20:30'),
          'phases': [{'type': 'trans', 'text': '1일 19:00 · 저녁 식사', 'at': T_(1, '19:00')},
                     {'type': 'talk', 'lines': lines(SCENE_B1)}, SPEAK, {'type': 'talk', 'lines': lines(SCENE_B2)}]}
-    return [A, B]
+    return [A, S, B]
 
 
 # 1일 소집 마중 대사(Claude 임시 초안 — 재판장 마중 대사와 따로, 한 번만): 인물 말투대로, 하지메와는 서로 반말·인물 고유 말투 유지
@@ -257,8 +293,15 @@ def cases(weights):
                                'fetchAfter': 180, 'fetchGap': 120, 'fetchMax': 1, 'fetchReason': '연회장에 같이 가자고 한다', 'fetchLines': {i: [[t, f]] for i, (t, f) in FETCH.items()},
                                'calls': [360, 600, 900], 'callFlags': [k + '_call1', k + '_call2', k + '_call3'], 'forceAfter': 120, 'forceFlag': k + '_force', 'penalty': 0,
                                'weights': weights}})
+    out[1]['onFlag'] = 'd1s_done'   # 19:00 저녁은 전지 분배가 끝난 뒤에(수색이 길어지면 늦게 시작)
+    # 전지 분배(D1S): 수색이 끝나면(찾았거나 마감) 연회장으로 다시 모임. 마중 대사 없이 지배인 공지만(대사는 Claude 담당 아님).
+    out.insert(1, {'id': 'D1S', 'onFlag': 'd1a_done', 'trial': 'D1S',
+                   'gather': {'area': '연회장', 'trial': 'D1S', 'victim': None, 'flag': 'd1s_open', 'what': '전지 분배', 'place': '1층 연회장', 'door': 'table',
+                              'task': {'id': 'gather_D1S', 'kind': 'visit', 'spread': True, 'area': '연회장', 'durationSeconds': 7200, 'priority': 310, 'weight': 1, 'interruptible': False, 'once': True},
+                              'calls': [240, 420, 600], 'callFlags': ['d1s_call1', 'd1s_call2', 'd1s_call3'], 'forceAfter': 120, 'forceFlag': 'd1s_force', 'penalty': 0,
+                              'weights': weights}})
     return out
 
 
 def flags():
-    return [f for k in ('d1a', 'd1b') for f in (k + '_open', k + '_call1', k + '_call2', k + '_call3', k + '_force', k + '_done')]
+    return [f for k in ('d1a', 'd1s', 'd1b') for f in (k + '_open', k + '_call1', k + '_call2', k + '_call3', k + '_force', k + '_done')] + ['bat_search', 'bat_by_me', 'bat_by_npc']

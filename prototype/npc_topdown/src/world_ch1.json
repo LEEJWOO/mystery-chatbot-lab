@@ -5397,6 +5397,38 @@
      "area": "해안 산책로",
      "spot": 1,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_suzune_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "라운지 바",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_suzune_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "연회장",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -5832,6 +5864,38 @@
      "area": "로비",
      "spot": 1,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_mei_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "연회장",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_mei_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "로비",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -6287,6 +6351,38 @@
      "area": "로비",
      "spot": 4,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_ruoxi_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "주방",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_ruoxi_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "계단홀",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -6729,6 +6825,38 @@
      "area": "휴게 코너",
      "spot": 1,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_seoha_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "1층 복도",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_seoha_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "라운지 바",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -7172,6 +7300,38 @@
      "area": "라운지 바",
      "spot": 1,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_clara_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "라운지 바",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_clara_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "1층 복도",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -7632,6 +7792,38 @@
      "area": "로비",
      "spot": 3,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_odile_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "1층 복도",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_odile_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "화장실",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -8100,6 +8292,38 @@
      "landmark": "bench",
      "spot": 0,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_varun_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "로비",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_varun_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "계단홀",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -8727,6 +8951,22 @@
      "landmark": "crevice",
      "cooldownSeconds": 60,
      "ifFlag": "justin_dead"
+    },
+    {
+     "id": "bat_search_justin_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "연회장",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -9144,6 +9384,38 @@
      "area": "정원",
      "spot": 1,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_freddie_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "로비",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_freddie_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "주방",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -9573,6 +9845,38 @@
      "area": "라운지 바",
      "spot": 2,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_killian_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "계단홀",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_killian_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "로비",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -9988,6 +10292,38 @@
      "area": "로비",
      "spot": 2,
      "cooldownSeconds": 60
+    },
+    {
+     "id": "bat_search_karim_0",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "주방",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
+    },
+    {
+     "id": "bat_search_karim_1",
+     "kind": "visit",
+     "day": 1,
+     "from": "18:30",
+     "until": "20:00",
+     "area": "라운지 바",
+     "spread": true,
+     "durationSeconds": 240,
+     "priority": 300,
+     "weight": 1,
+     "interruptible": true,
+     "cooldownSeconds": 60,
+     "ifFlag": "bat_search",
+     "unlessFlag": "d1a_done"
     }
    ],
    "notes": [],
@@ -10025,6 +10361,9 @@
  "onComplete": [],
  "flagNames": [
   "band_thrown",
+  "bat_by_me",
+  "bat_by_npc",
+  "bat_search",
   "court_call1",
   "court_call2",
   "court_call3",
@@ -10045,6 +10384,12 @@
   "d1b_done",
   "d1b_force",
   "d1b_open",
+  "d1s_call1",
+  "d1s_call2",
+  "d1s_call3",
+  "d1s_done",
+  "d1s_force",
+  "d1s_open",
   "h1",
   "h2",
   "h3",
@@ -10581,6 +10926,62 @@
        "who": "host",
        "text": "준비된 전지는 현재 손님들께서 착용 중인 것을 포함하여 총 백 개입니다.",
        "speed": 0.9
+      },
+      {
+       "who": "",
+       "text": "(대사 자리 — 지배인이 전지 백 개를 호텔 안 어딘가에 준비해 두었다고 알리고, 손님들이 직접 찾아보게 한다. 주변을 살펴보자는 말로 수색이 시작된다.)"
+      }
+     ]
+    },
+    {
+     "type": "investigate",
+     "minutes": 20,
+     "setFlags": [
+      "bat_search"
+     ],
+     "label": "전지 수색 중",
+     "find": {
+      "landmark": "front",
+      "flag": "bat_by_me",
+      "log": "프런트 아래에서 전지가 가득 든 상자를 찾았다."
+     },
+     "timeout": {
+      "flag": "bat_by_npc",
+      "log": "카림이 프런트 아래에서 전지 상자를 찾았다."
+     }
+    }
+   ]
+  },
+  {
+   "id": "scene_d1s",
+   "code": "D1S",
+   "kind": "case",
+   "scene": true,
+   "title": "전지 분배",
+   "stage": "연회장",
+   "hp": 5,
+   "evidence": [],
+   "issues": [],
+   "flag": "d1s_done",
+   "phases": [
+    {
+     "type": "talk",
+     "lines": [
+      {
+       "who": "",
+       "text": "(대사 자리 — 연회장에 다시 모였다. 플레이어가 프런트 아래에서 찾은 전지 상자를 테이블에 올리고, 사람들이 반응한다.)",
+       "if": {
+        "flag": "bat_by_me"
+       }
+      },
+      {
+       "who": "",
+       "text": "(대사 자리 — 연회장에 다시 모였다. 카림이 프런트 아래에서 찾은 전지 상자를 테이블에 올리고, 사람들이 반응한다.)",
+       "if": {
+        "not": {
+         "flag": "bat_by_me"
+        }
+       }
       },
       {
        "who": "host",
@@ -13613,6 +14014,56 @@
    }
   },
   {
+   "id": "D1S",
+   "onFlag": "d1a_done",
+   "trial": "D1S",
+   "gather": {
+    "area": "연회장",
+    "trial": "D1S",
+    "victim": null,
+    "flag": "d1s_open",
+    "what": "전지 분배",
+    "place": "1층 연회장",
+    "door": "table",
+    "task": {
+     "id": "gather_D1S",
+     "kind": "visit",
+     "spread": true,
+     "area": "연회장",
+     "durationSeconds": 7200,
+     "priority": 310,
+     "weight": 1,
+     "interruptible": false,
+     "once": true
+    },
+    "calls": [
+     240,
+     420,
+     600
+    ],
+    "callFlags": [
+     "d1s_call1",
+     "d1s_call2",
+     "d1s_call3"
+    ],
+    "forceAfter": 120,
+    "forceFlag": "d1s_force",
+    "penalty": 0,
+    "weights": {
+     "suzune": 30,
+     "killian": 27,
+     "karim": 24,
+     "mei": 21,
+     "odile": 18,
+     "varun": 15,
+     "ruoxi": 12,
+     "clara": 9,
+     "freddie": 6,
+     "seoha": 3
+    }
+   }
+  },
+  {
    "id": "D1B",
    "at": 68400,
    "trial": "D1B",
@@ -13736,7 +14187,8 @@
      "freddie": 6,
      "seoha": 3
     }
-   }
+   },
+   "onFlag": "d1s_done"
   },
   {
    "id": "J1",

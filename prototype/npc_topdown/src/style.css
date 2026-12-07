@@ -135,7 +135,10 @@
 .tr-issue i{font-style:normal;flex:none;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:#2a2230;font-size:9px}
 .tr-issue.now{border-color:#f2c46d;color:#f6ead2;box-shadow:0 0 8px #f2c46d55;flex:2}.tr-issue.now i{background:#f2c46d;color:#120f1e}
 .tr-issue.done{border-color:#9a7ad8;color:#d9ccf5}.tr-issue.done i{background:#9a7ad8;color:#120f1e}
-.tr-tbox2{padding:9px 11px;background:#0a0813f0;border:1px solid #8a7550;border-radius:10px;min-height:118px;animation:trin .2s ease-out;box-shadow:0 -6px 20px #0009}
+.tr-tbox2{padding:9px 11px;background:#0a0813f0;border:1px solid #8a7550;border-radius:10px;min-height:118px;animation:trin .2s ease-out;box-shadow:0 -6px 20px #0009;position:relative}
+.tr-ijbtn{position:absolute;right:8px;bottom:8px;height:26px;padding:0 12px;border-radius:13px;border:1px solid #c9a86a;background:#2a1f12e6;color:#f1d9a6;font-size:12px;font-weight:700;letter-spacing:.5px;z-index:2}
+.tr-ijbtn:active{background:#4a3520}
+.tr-ijback{margin-top:6px;height:26px;padding:0 12px;border-radius:7px;border:1px solid #b9a99a;background:transparent;color:#cdbfae;font-size:12px}
 .trm-em{color:#ff8a7a;font-weight:800}.trm-big{font-size:18px;color:#ffe3a0;font-weight:800}.trm-wh{font-size:12px;color:#9a90b0;font-style:italic}
 .tr-trans{align-self:stretch;margin-bottom:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:200px;border-radius:14px;background:linear-gradient(135deg,#2a2140ee,#120f1eee);border:1px solid #9a7ad8;animation:trtrans .6s ease-out;text-align:center}
 .tr-trans-n{font-size:13px;letter-spacing:.4em;color:#c9b6f0}.tr-trans-q{font-size:22px;font-weight:800;color:#ffe3a0;padding:0 16px;text-shadow:0 0 14px #f2c46d66}

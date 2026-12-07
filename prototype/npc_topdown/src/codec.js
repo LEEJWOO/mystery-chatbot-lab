@@ -8,7 +8,7 @@ const TroemereiCodec = (() => {
   const VERSION = 16;   // 16: 플레이어 거짓말 판정 횟수(1일 능력 소개, 화면 비공개) · 13: 플레이어 성향(pers) · 14: 경로의 건너뛰는 칸(계단·정문) 저장 · 15: 성향 사건 사용 표시·자유 판정 남은 간격
   // 플레이어 외형 항목(체크인): 성별·앞머리·뒷머리·머리색·눈 모양·눈동자색·피부·옷·옷 색·장신구
   const LOOK_KEYS = ['g', 'hf', 'hb', 'hc', 'eye', 'ec', 'sk', 'of', 'oc', 'ac'];
-  const KINDS = ['', 'T', 'I', 'A', 'P', 'R', 'S'];   // S: 장면 속 자유 발언(12-03, 1일 능력 소개)
+  const KINDS = ['', 'T', 'I', 'A', 'P', 'R', 'S', 'J'];   // S: 장면 속 자유 발언(12-03, 1일 능력 소개) · J: 장면 속 끼어들기(12-07, 반응 뒤 trial.sub 줄로 복귀)
 
   function hash32(text) { let h = 0x811c9dc5; for (const ch of text) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
   const hash16 = text => { const h = hash32(text); return (h ^ (h >>> 16)) & 0xffff; };

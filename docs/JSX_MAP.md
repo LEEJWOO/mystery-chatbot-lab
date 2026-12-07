@@ -69,7 +69,7 @@ src/style.css · engine.js · codec.js · dialogue.js · ui/*.jsx(화면 조각 
 | `02_rel` | 관계·성향 표시·분기 색, 디버그 대화 `trDebugTalk`, 비켜 달라는 말, 실루엣 |
 | `03_script` | 재판 대본 도우미(`trCond`·`trLineOf`·`trSegs`·증거 그림·논스톱 빗나감/독백·꿈 조각 기본값), 인물 그림 `trActor` |
 | `10_main` | **본체 `Troemerei` 시작**: 상태·효과·입력·AI 인계·휴식 `skipTo` |
-| `11_trial_act` | (본체 안) 재판 처리: `trialRight/Wrong`·`flyFor`·`castVote`·`trReel`·`sendRebut` |
+| `11_trial_act` | (본체 안) 재판 처리: `trialRight/Wrong`·`flyFor`·`castVote`·`trReel`·`sendSpeak`(장면 자유 발언 S)·`sendInterject`(장면 끼어들기 J — 줄 번호를 `trial.sub`에 남기고 응답 뒤 그 줄부터, 12-07)·`sendRebut` |
 | `12_checkin` | (본체 안) 체크인 4쪽 `trCheckin` |
 | `13_minigames` | (본체 안) 미니게임: `trNonstop`·`trChoice`·`trLogs`·`trTable`·`trDreamMix`·`trDreamSentence`·`trDream`·`trRebut` |
 | `14_trial_screen` | (본체 안) 재판 총괄 화면 `trTrialScreen` |
